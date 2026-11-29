@@ -1,0 +1,118 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { ENGINE_CONFIG } from "../config.js";
+import {
+  formatPace,
+  paceAt,
+  PACE_ZONES,
+  trainingPaces,
+  vdotFromRace,
+  velocityAtVo2,
+  vo2AtVelocity,
+} from "./vdot.js";
+
+const config = ENGINE_CONFIG.run;
+const time = (h: number, m: number, s: number) => h * 3600 + m * 60 + s;
+
+describe("vdotFromRace", () => {
+  it("gives about 49.8 for a 20:00 5K (SPEC §5.2 fixture)", () => {
+    expect(vdotFromRace(5000, time(0, 20, 0))).toBeCloseTo(49.8, 1);
+  });
+
+  // Race equivalents from Daniels' published VDOT tables.
+  it.each([
+    [40, 5000, time(0, 24, 8)],
+    [40, 42195, time(3, 49, 45)],
+    [50, 5000, time(0, 19, 57)],
+    [50, 10000, time(0, 41, 21)],
+    [50, 21097.5, time(1, 31, 35)],
+    [50, 42195, time(3, 10, 49)],
+    [60, 5000, time(0, 17, 3)],
+    [60, 10000, time(0, 35, 22)],
+    [60, 42195, time(2, 43, 25)],
+  ])("matches the VDOT %i table for %i m", (vdot, metres, seconds) => {
+    expect(Math.abs(vdotFromRace(metres, seconds) - vdot)).toBeLessThan(0.2);
+  });
+
+  it("rises as the same distance gets faster", () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 1500, max: 42195, noNaN: true }),
+        fc.double({ min: 240, max: 18000, noNaN: true }),
+        fc.double({ min: 1, max: 600, noNaN: true }),
+        (metres, seconds, faster) => {
+          fc.pre(seconds - faster > 120);
+          expect(vdotFromRace(metres, seconds - faster)).toBeGreaterThan(
+            vdotFromRace(metres, seconds),
+          );
+        },
+      ),
+    );
+  });
+});
+
+describe("velocityAtVo2", () => {
+  it("inverts the oxygen cost", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 50, max: 500, noNaN: true }), (v) => {
+        expect(velocityAtVo2(vo2AtVelocity(v))).toBeCloseTo(v, 6);
+      }),
+    );
+  });
+});
+
+describe("trainingPaces", () => {
+  const byZone = (vdot: number, unit: "mi" | "km") =>
+    Object.fromEntries(
+      trainingPaces(vdot, unit, config).map((p) => [p.zone, p]),
+    );
+
+  // VDOT 50 in Daniels' tables: easy 8:15–9:04/mi, threshold 6:51/mi.
+  it("matches published paces for VDOT 50", () => {
+    const paces = byZone(50, "mi");
+    expect(Math.abs(paces.easy!.pace.min - time(0, 8, 15))).toBeLessThan(3);
+    expect(Math.abs(paces.easy!.pace.max - time(0, 9, 4))).toBeLessThan(3);
+    expect(Math.abs(paceAt(50, 0.88, "mi") - time(0, 6, 51))).toBeLessThan(3);
+    expect(paces.threshold!.pace.min).toBeLessThan(time(0, 6, 51));
+    expect(paces.threshold!.pace.max).toBeGreaterThan(time(0, 6, 51));
+  });
+
+  it("converts between miles and kilometres", () => {
+    expect(paceAt(50, 0.88, "mi") / paceAt(50, 0.88, "km")).toBeCloseTo(
+      1.609344,
+      6,
+    );
+  });
+
+  it("gives every zone a cue, and gets faster zone by zone", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 25, max: 85, noNaN: true }), (vdot) => {
+        const paces = trainingPaces(vdot, "km", config);
+        expect(paces.map((p) => p.zone)).toEqual(PACE_ZONES);
+        for (const [i, p] of paces.entries()) {
+          expect(p.pace.min).toBeLessThan(p.pace.max);
+          expect(p.talk).not.toBe("");
+          expect(p.rpe.min).toBeLessThanOrEqual(p.rpe.max);
+          const next = paces[i + 1];
+          if (next) expect(next.pace.max).toBeLessThanOrEqual(p.pace.max);
+        }
+      }),
+    );
+  });
+
+  it("is faster at a higher VDOT", () => {
+    expect(byZone(55, "mi").threshold!.pace.min).toBeLessThan(
+      byZone(50, "mi").threshold!.pace.min,
+    );
+  });
+});
+
+describe("formatPace", () => {
+  it.each([
+    [495, "8:15"],
+    [411.4, "6:51"],
+    [59.6, "1:00"],
+  ])("formats %d s as %s", (seconds, text) => {
+    expect(formatPace(seconds)).toBe(text);
+  });
+});

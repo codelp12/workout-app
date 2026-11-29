@@ -1,3 +1,4 @@
+import type { PaceZone } from "./run/vdot.js";
 /**
  * Every engine threshold, in one place (SPEC §5.0). Defaults come from SPEC
  * §5.1–5.3; later tasks let settings override them.
@@ -80,11 +81,7 @@ export type EngineConfig = {
       longCutDays: number;
     };
   };
-  run: {
-    /** Share of weekly distance per run when there is no history (§5.2). */
-    share: Record<RunWorkoutType, number>;
-    targetRpe: Record<RunWorkoutType, Range>;
-  };
+  run: Run;
   climb: {
     /** Hard-attempt cap in a limit session (§5.3). */
     maxHardAttempts: number;
@@ -93,6 +90,14 @@ export type EngineConfig = {
 };
 
 export type Range = { min: number; max: number };
+
+export type Run = {
+  /** Share of weekly distance per run when there is no history (§5.2). */
+  share: Record<RunWorkoutType, number>;
+  targetRpe: Record<RunWorkoutType, Range>;
+  /** Each pace zone as a share of VDOT, with its RPE (§5.2 Paces). */
+  paces: Record<PaceZone, { vdot: Range; rpe: Range }>;
+};
 
 export const RUN_WORKOUT_TYPES = [
   "easy",
@@ -155,6 +160,14 @@ export const ENGINE_CONFIG: EngineConfig = {
       threshold: { min: 7, max: 7 },
       intervals: { min: 8, max: 8 },
       long: { min: 4, max: 5 },
+    },
+    // SPEC's approximate shares, with a 2-point spread on the single ones.
+    paces: {
+      easy: { vdot: { min: 0.62, max: 0.7 }, rpe: { min: 3, max: 4 } },
+      marathon: { vdot: { min: 0.78, max: 0.82 }, rpe: { min: 5, max: 6 } },
+      threshold: { vdot: { min: 0.86, max: 0.9 }, rpe: { min: 6, max: 7 } },
+      interval: { vdot: { min: 0.98, max: 1.02 }, rpe: { min: 8, max: 9 } },
+      repetition: { vdot: { min: 1.03, max: 1.07 }, rpe: { min: 9, max: 9 } },
     },
   },
   climb: {
