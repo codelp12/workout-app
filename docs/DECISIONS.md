@@ -522,3 +522,10 @@ Options considered:
 - **e1RM compares the state before last week's Monday with the state after last Sunday**, folding earlier lift logs in date order and starting from onboarding when present.
 - **Hard sets count once for every primary muscle on each working set.** Secondary muscles do not count; the cap is the engine's weekly hard-set cap.
 - **This week's targets and reasons come from the underlying planned rows**, not owner overrides.
+
+## 2026-11-29: Per-session climbing grade scales (#119)
+
+- **Grades name their own scale.** `V4` is V-scale and `5.10a` is YDS (`disciplineOf` in `grades.ts`), so ascents and projects need no new column, and existing ascents keep their grades.
+- **Each climb session picks its scale.** The player has V-scale / YDS chips. The pick is remembered on the device for that session; otherwise the session uses the scale of its last logged climb, then the plan's scale, then onboarding.
+- **The climb stub keeps state per scale** (`stub-2`). Setup grades belong to the onboarding scale. Each scale has its own last hardest send. A session type (limit or volume) follows the scale most of its latest logged climbs were on, so if Saturday's volume session is logged in YDS, next Saturday's targets are in YDS. A scale with no setup grades is climbed by feel.
+- **Pyramids, hardest sends and project pickers never mix scales.** There is one pyramid per scale, and the log sheet only offers projects on the sheet's scale.

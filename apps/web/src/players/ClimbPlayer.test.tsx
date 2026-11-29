@@ -79,6 +79,7 @@ const pyramidRow = (name: string) =>
   );
 
 beforeEach(async () => {
+  localStorage.clear();
   await Promise.all(localDb.tables.map((t) => t.clear()));
   await localDb.rows("planned_session").put(limit);
   await localDb.rows("planned_item").put(block);
@@ -86,6 +87,41 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe("ClimbPlayer", () => {
+  it("switches grade scales, keeps a pyramid per scale and remembers the pick (#119)", async () => {
+    const user = userEvent.setup();
+    renderPlayer();
+    const grades = await screen.findByRole("group", { name: "Grades" });
+    await user.click(within(grades).getByRole("button", { name: "V4" }));
+    await screen.findByRole("listitem", { name: "V4: 1 send" });
+
+    const scale = screen.getByRole("radiogroup", { name: "Scale" });
+    await user.click(within(scale).getByRole("radio", { name: "YDS" }));
+    const routes = screen.getByRole("group", { name: "Grades" });
+    expect(within(routes).queryByRole("button", { name: "V4" })).toBeNull();
+    await user.click(within(routes).getByRole("button", { name: "5.10a" }));
+
+    const boulders = await screen.findByRole("region", {
+      name: "V-scale pyramid",
+    });
+    expect(
+      within(boulders).getByRole("listitem", { name: "V4: 1 send" }),
+    ).toBeTruthy();
+    const yds = screen.getByRole("region", { name: "YDS pyramid" });
+    expect(
+      await within(yds).findByRole("listitem", { name: "5.10a: 1 send" }),
+    ).toBeTruthy();
+    expect(within(yds).queryByText(/V4/)).toBeNull();
+
+    cleanup();
+    renderPlayer();
+    const again = await screen.findByRole("radiogroup", { name: "Scale" });
+    expect(
+      within(again)
+        .getByRole("radio", { name: "YDS" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
   it("shows the plan and updates the pyramid live as grades are tapped", async () => {
     const user = userEvent.setup();
     renderPlayer();

@@ -1,4 +1,4 @@
-import { GRADE_SCALES } from "@workout-app/engine";
+import { disciplineOf, GRADE_SCALES } from "@workout-app/engine";
 import {
   ASCENT_STYLES,
   type Ascent,
@@ -25,6 +25,8 @@ import {
   discardClimb,
   editAscent,
   hardestSend,
+  readScale,
+  rememberScale,
   isSend,
   logAscent,
   plural,
@@ -178,12 +180,15 @@ function AscentSheet({
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const firstTry = style === "flash" || style === "onsight";
+  const scale = disciplineOf(initial.grade) ?? discipline;
   const projectOptions = [
     { value: "none", label: "None" },
     ...projects
       .filter(
         (p) =>
-          p.project.status === "active" || p.project.id === initial.projectId,
+          p.project.id === initial.projectId ||
+          (p.project.status === "active" &&
+            disciplineOf(p.project.grade) === scale),
       )
       .map((p) => ({
         value: p.project.id,
@@ -214,7 +219,7 @@ function AscentSheet({
         type="single"
         label="Grade"
         modality="climb"
-        options={GRADE_SCALES[discipline].map((g) => ({ value: g, label: g }))}
+        options={GRADE_SCALES[scale].map((g) => ({ value: g, label: g }))}
         value={grade}
         onValueChange={setGrade}
       />
@@ -303,17 +308,19 @@ function AscentSheet({
 export function Pyramid({
   ascents,
   discipline,
+  title = "Pyramid",
 }: {
   ascents: readonly Ascent[];
   discipline: ClimbDiscipline;
+  title?: string;
 }) {
   const rows = pyramid(ascents, discipline);
   const most = Math.max(1, ...rows.map((r) => r.sends));
   const sends = ascents.filter((a) => isSend(a.style)).length;
   const tries = ascents.reduce((sum, a) => sum + a.attempts, 0);
   return (
-    <section aria-label="Pyramid" className={`${card} flex flex-col gap-2`}>
-      <h2 className="font-semibold">Pyramid</h2>
+    <section aria-label={title} className={`${card} flex flex-col gap-2`}>
+      <h2 className="font-semibold">{title}</h2>
       {rows.length === 0 ? (
         <p className="text-fg-muted">Your sends show up here.</p>
       ) : (
@@ -347,6 +354,34 @@ export function Pyramid({
       )}
     </section>
   );
+}
+
+const SCALE_OPTIONS: { value: ClimbDiscipline; label: string }[] = [
+  { value: "boulder", label: "V-scale" },
+  { value: "route", label: "YDS" },
+];
+
+/** One pyramid per grade scale, so V-scale and YDS grades never mix (#119). */
+function Pyramids({
+  ascents,
+  discipline,
+}: {
+  ascents: readonly Ascent[];
+  discipline: ClimbDiscipline;
+}) {
+  const shown = SCALE_OPTIONS.filter(
+    ({ value }) =>
+      value === discipline ||
+      ascents.some((a) => disciplineOf(a.grade) === value),
+  );
+  return shown.map(({ value, label }) => (
+    <Pyramid
+      key={value}
+      ascents={ascents.filter((a) => disciplineOf(a.grade) === value)}
+      discipline={value}
+      title={shown.length > 1 ? `${label} pyramid` : "Pyramid"}
+    />
+  ));
 }
 
 function Projects({ projects }: { projects: readonly ProjectView[] }) {
@@ -417,14 +452,18 @@ function ClimbLogger({
   view,
   data,
   discipline,
+  onScale,
 }: {
   view: SessionView;
   data: ClimbSession;
   discipline: ClimbDiscipline;
+  onScale: (discipline: ClimbDiscipline) => void;
 }) {
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [status, setStatus] = useState("");
-  const planned = (view.items[0]?.targets as ClimbTargets | undefined)?.grades;
+  const targets = view.items[0]?.targets as ClimbTargets | undefined;
+  const planned =
+    targets?.discipline === discipline ? targets.grades : undefined;
   const blank = (grade: string): AscentEntry => ({
     grade,
     style: "send",
@@ -469,6 +508,14 @@ function ClimbLogger({
           Tap a grade to log a send. Hold it for flash, attempts, tags or a
           project.
         </p>
+        <ChipGroup
+          type="single"
+          label="Scale"
+          modality="climb"
+          options={SCALE_OPTIONS}
+          value={discipline}
+          onValueChange={(value) => value && onScale(value)}
+        />
         <div role="group" aria-label="Grades" className="flex flex-wrap gap-2">
           {GRADE_SCALES[discipline].map((grade) => (
             <GradeChip
@@ -485,7 +532,9 @@ function ClimbLogger({
           onClick={() =>
             setSheet({
               initial: blank(
-                data.ascents.at(-1)?.grade ??
+                data.ascents.findLast(
+                  (a) => disciplineOf(a.grade) === discipline,
+                )?.grade ??
                   planned?.min ??
                   GRADE_SCALES[discipline][0]!,
               ),
@@ -544,16 +593,12 @@ function ClimbLogger({
   );
 }
 
-function ClimbFinished({
-  data,
-  discipline,
-}: {
-  data: ClimbSession;
-  discipline: ClimbDiscipline;
-}) {
+function ClimbFinished({ data }: { data: ClimbSession }) {
   const log = data.log!;
   const sends = data.ascents.filter((a) => isSend(a.style)).length;
-  const hardest = hardestSend(data.ascents, discipline);
+  const hardest = SCALE_OPTIONS.flatMap(
+    ({ value }) => hardestSend(data.ascents, value) ?? [],
+  ).join(", ");
   const minutes = Math.max(
     1,
     Math.round((log.endedAt! - log.startedAt) / 60_000),
@@ -589,17 +634,26 @@ export function ClimbPlayer({ view }: { view: SessionView }) {
   );
   const data = useLiveQuery<ClimbSession | undefined>(query, undefined);
   const settings = useLiveQuery(readSettings, null);
+  const [picked, setPicked] = useState(() => readScale(sessionId));
   if (!data || !settings) return <section aria-label="Climb player" />;
+  const last = data.ascents.at(-1);
+  // This session's pick, else the scale it was logged on, else the plan's.
   const discipline =
+    picked ??
+    (last && disciplineOf(last.grade)) ??
     (view.items[0]?.targets as ClimbTargets | undefined)?.discipline ??
     settings.onboarding?.climb?.discipline ??
     "boulder";
+  const pick = (value: ClimbDiscipline) => {
+    rememberScale(sessionId, value);
+    setPicked(value);
+  };
   return (
     <section aria-label="Climb player" className="flex flex-col gap-3">
       <PlannedClimb view={view} />
       {data.log?.endedAt != null ? (
         <>
-          <ClimbFinished data={data} discipline={discipline} />
+          <ClimbFinished data={data} />
           <StretchChecklist session={view.session} log={data.log} />
         </>
       ) : (
@@ -609,10 +663,15 @@ export function ClimbPlayer({ view }: { view: SessionView }) {
             checked={data.log?.checked ?? []}
             startOpen={data.ascents.length === 0}
           />
-          <ClimbLogger view={view} data={data} discipline={discipline} />
+          <ClimbLogger
+            view={view}
+            data={data}
+            discipline={discipline}
+            onScale={pick}
+          />
         </>
       )}
-      <Pyramid ascents={data.ascents} discipline={discipline} />
+      <Pyramids ascents={data.ascents} discipline={discipline} />
       <Projects projects={data.projects} />
     </section>
   );

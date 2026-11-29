@@ -457,6 +457,48 @@ describe("climb stub", () => {
     );
   });
 
+  it("keeps each session type on the scale it was last climbed on (#119)", () => {
+    let state = climbStub.initState(onboarding);
+    state = climbStub.update(state, {
+      session: { localDate: "2026-11-05" },
+      workoutType: "limit",
+      ascents: [{ grade: "V5", style: "send" }],
+    });
+    state = climbStub.update(state, {
+      session: { localDate: "2026-11-07" },
+      workoutType: "volume",
+      ascents: [
+        { grade: "5.10a", style: "send" },
+        { grade: "5.9", style: "flash" },
+        { grade: "V2", style: "send" },
+      ],
+    });
+    const limit = climbStub.prescribe(state, { workoutType: "limit" }, ctx);
+    expect(limit).toMatchObject({
+      discipline: "boulder",
+      grades: { min: "V3", max: "V5" },
+    });
+    expect(limit.reasons.at(-1)?.text).toBe(
+      "Last hardest send: V2 (2026-11-07).",
+    );
+    const volume = climbStub.prescribe(state, { workoutType: "volume" }, ctx);
+    expect(volume).toMatchObject({ discipline: "route", grades: null });
+    expect(codes(volume.reasons)).toEqual(["no_history", "last_send"]);
+    expect(volume.reasons.at(-1)?.text).toBe(
+      "Last hardest send: 5.10a (2026-11-07).",
+    );
+  });
+
+  it("keeps the setup scale for logs without a session type", () => {
+    const state = climbStub.update(climbStub.initState(onboarding), {
+      session: { localDate: "2026-11-05" },
+      ascents: [{ grade: "5.10a", style: "send" }],
+    });
+    expect(
+      climbStub.prescribe(state, { workoutType: "volume" }, ctx).discipline,
+    ).toBe("boulder");
+  });
+
   it("climbs by feel with no grades", () => {
     const limit = climbStub.prescribe(
       climbStub.initState(null),

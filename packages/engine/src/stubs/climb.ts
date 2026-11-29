@@ -5,17 +5,25 @@ import type {
   SessionLog,
 } from "@workout-app/shared";
 import type { ClimbWorkoutType, Range } from "../config.js";
-import { gradeAt, gradeIndex } from "../grades.js";
+import { disciplineOf, gradeAt, gradeIndex } from "../grades.js";
 import type { ModalityEngine, Reason } from "../types.js";
 
 export type ClimbIntent = { workoutType: ClimbWorkoutType };
 
-export type ClimbState = {
-  discipline: ClimbDiscipline;
+/** What the stub knows about one grade scale. */
+export type ScaleState = {
   limitGrade: string | null;
   volumeGrade: string | null;
-  /** Hardest send of the latest session, if it had one. */
+  /** Hardest send on this scale of the latest session that had one. */
   lastSend: { date: string; grade: string } | null;
+};
+
+export type ClimbState = {
+  /** The setup scale, for session types that haven't logged one yet. */
+  discipline: ClimbDiscipline;
+  scales: Record<ClimbDiscipline, ScaleState>;
+  /** Each session type's scale, from its latest session with graded climbs (#119). */
+  sessionScales: Partial<Record<ClimbWorkoutType, ClimbDiscipline>>;
 };
 
 export type ClimbPrescription = {
@@ -31,37 +39,72 @@ export type ClimbPrescription = {
 
 export type ClimbSessionLog = {
   session: Pick<SessionLog, "localDate">;
+  /** The planned session's type, when the log came from one. */
+  workoutType?: ClimbWorkoutType;
   ascents: readonly Pick<Ascent, "grade" | "style">[];
+};
+
+const emptyScale: ScaleState = {
+  limitGrade: null,
+  volumeGrade: null,
+  lastSend: null,
 };
 
 function initState(onboarding: Onboarding | null): ClimbState {
   const climb = onboarding?.climb;
-  return {
-    discipline: climb?.discipline ?? "boulder",
-    limitGrade: climb?.limitGrade ?? null,
-    volumeGrade: climb?.volumeGrade ?? null,
-    lastSend: null,
-  };
+  const discipline = climb?.discipline ?? "boulder";
+  const scales = { boulder: emptyScale, route: emptyScale };
+  if (climb) {
+    scales[discipline] = {
+      limitGrade: climb.limitGrade,
+      volumeGrade: climb.volumeGrade,
+      lastSend: null,
+    };
+  }
+  return { discipline, scales, sessionScales: {} };
 }
 
 function update(state: ClimbState, log: ClimbSessionLog): ClimbState {
-  let best: number | null = null;
+  const date = log.session.localDate;
+  let scales = state.scales;
+  for (const discipline of ["boulder", "route"] as const) {
+    let best: number | null = null;
+    for (const ascent of log.ascents) {
+      if (ascent.style === "attempt") continue;
+      const index = gradeIndex(discipline, ascent.grade);
+      if (index !== null && (best === null || index > best)) best = index;
+    }
+    const scale = scales[discipline];
+    if (best === null || (scale.lastSend && scale.lastSend.date > date)) {
+      continue;
+    }
+    scales = {
+      ...scales,
+      [discipline]: {
+        ...scale,
+        lastSend: { date, grade: gradeAt(discipline, best) },
+      },
+    };
+  }
+  // The session type keeps the scale most of its latest climbs were on.
+  const counts = { boulder: 0, route: 0 };
   for (const ascent of log.ascents) {
-    if (ascent.style === "attempt") continue;
-    const index = gradeIndex(state.discipline, ascent.grade);
-    if (index !== null && (best === null || index > best)) best = index;
+    const discipline = disciplineOf(ascent.grade);
+    if (discipline) counts[discipline]++;
   }
-  if (best === null) return state;
-  if (state.lastSend && state.lastSend.date > log.session.localDate) {
-    return state;
-  }
-  return {
-    ...state,
-    lastSend: {
-      date: log.session.localDate,
-      grade: gradeAt(state.discipline, best),
-    },
-  };
+  const scale =
+    counts.boulder === counts.route
+      ? null
+      : counts.boulder > counts.route
+        ? "boulder"
+        : "route";
+  const sessionScales =
+    log.workoutType && scale
+      ? { ...state.sessionScales, [log.workoutType]: scale }
+      : state.sessionScales;
+  return scales === state.scales && sessionScales === state.sessionScales
+    ? state
+    : { ...state, scales, sessionScales };
 }
 
 /** Phase 1 climbing stub: fixed bands around the setup grades (SPEC §5.3). */
@@ -72,15 +115,15 @@ export const climbStub: ModalityEngine<
   ClimbSessionLog
 > = {
   modality: "climb",
-  version: "stub-1",
+  version: "stub-2",
   initState,
   prescribe: (state, { workoutType }, ctx) => {
-    const { discipline } = state;
+    const discipline = state.sessionScales[workoutType] ?? state.discipline;
+    const { limitGrade, volumeGrade, lastSend } = state.scales[discipline];
     const problems = ctx.config.climb.problems[workoutType];
     const maxHardAttempts =
       workoutType === "limit" ? ctx.config.climb.maxHardAttempts : null;
-    const grade =
-      workoutType === "limit" ? state.limitGrade : state.volumeGrade;
+    const grade = workoutType === "limit" ? limitGrade : volumeGrade;
     const index = grade === null ? null : gradeIndex(discipline, grade);
     const reasons: Reason[] = [];
     let grades: ClimbPrescription["grades"] = null;
@@ -110,10 +153,10 @@ export const climbStub: ModalityEngine<
         text: `Stop at ${maxHardAttempts} hard attempts, or sooner if quality drops.`,
       });
     }
-    if (state.lastSend) {
+    if (lastSend) {
       reasons.push({
         code: "last_send",
-        text: `Last hardest send: ${state.lastSend.grade} (${state.lastSend.date}).`,
+        text: `Last hardest send: ${lastSend.grade} (${lastSend.date}).`,
       });
     }
     return {
