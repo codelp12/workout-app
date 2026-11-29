@@ -109,6 +109,14 @@ export type Run = {
     /** Cut from the base in a deload week. */
     deloadCut: number;
   };
+  /** The long run (§5.2 Volume progression). */
+  longRun: {
+    /** Share of weekly volume; `target` is used unless a cap cuts it. */
+    share: Range & { target: number };
+    maxMinutes: number;
+    /** Most it grows over last week's long run, in minutes. */
+    maxIncreaseMinutes: number;
+  };
 };
 
 export const RUN_WORKOUT_TYPES = [
@@ -187,6 +195,11 @@ export const ENGINE_CONFIG: EngineConfig = {
       earlyRise: 0.05,
       earlyWeeks: 2,
       deloadCut: 0.2,
+    },
+    longRun: {
+      share: { min: 0.35, max: 0.45, target: 0.4 },
+      maxMinutes: 150,
+      maxIncreaseMinutes: 10,
     },
   },
   climb: {
