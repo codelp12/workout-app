@@ -1,4 +1,5 @@
-import type { DayAvailability } from "@workout-app/shared";
+import { vdotFromSetup } from "@workout-app/engine";
+import type { DayAvailability, Onboarding } from "@workout-app/shared";
 import { Link } from "react-router";
 import { ChipGroup } from "../components/ChipGroup";
 import { Skeleton } from "../components/Skeleton";
@@ -221,11 +222,23 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
             ? "Update your working weights, recent run and climbing grades."
             : "Tell the coach your working weights, a recent run and your climbing grades."}
         </p>
+        <SetupVdot run={settings.onboarding?.run ?? null} />
         <Link to="/onboarding" className={`${button} min-h-tap self-start`}>
           {settings.onboarding ? "Run setup again" : "Start setup"}
         </Link>
       </Section>
     </>
+  );
+}
+
+function SetupVdot({ run }: { run: Onboarding["run"] }) {
+  const vdot = vdotFromSetup(run);
+  if (!vdot) return null;
+  return (
+    <p className="text-sm text-fg-muted">
+      VDOT {vdot.value.toFixed(1)} from your setup run
+      {vdot.date ? ` on ${vdot.date}` : ""}.
+    </p>
   );
 }
 

@@ -544,3 +544,9 @@ Options considered:
 - **Engine module:** `packages/engine/src/run/vdot.ts` has the Daniels–Gilbert equations as written in SPEC §5.2: `vdotFromRace`, `paceAt`, and `trainingPaces`, which returns each zone's pace range with its RPE and talk-test cue. Nothing plans runs from it yet; that's #182–#185.
 - **Pace ranges:** easy keeps SPEC's 62–70% of VDOT. The zones SPEC gives as one share (marathon 80%, threshold 88%, interval 100%, repetition 105%) get ±2 points, for example threshold at 86–90%, so every pace shows as a range. The shares and RPEs live in `ENGINE_CONFIG.run.paces`.
 - **Fixtures:** the 20:00 5K ≈ 49.8 fixture, race equivalents from Daniels' VDOT 40/50/60 tables, and the VDOT 50 easy (8:15–9:04/mi) and threshold (6:51/mi) paces.
+
+## Run setup: VDOT from a race or time trial (#181)
+
+- **Setup asks for a race or time trial**, not just "a hard effort", because VDOT assumes an all-out run. The run gets an optional `date`. Answers saved before this have no date, so the schema keeps `date` optional and no migration is needed. The default RPE is now 9.
+- **VDOT lives in the run engine state** (`RunState.vdot`: value, date, source `setup`). It's derived from the synced onboarding answers each time, the same way lift e1RMs start from setup. Runs under 1500 m give no VDOT, because Daniels' tables start there. Nothing prescribes from VDOT yet, so the run engine version stays `stub-1`.
+- **Setup shows the VDOT and the paces** as you edit the run, and Settings → Setup shows the VDOT you saved. "Run setup again" updates it.

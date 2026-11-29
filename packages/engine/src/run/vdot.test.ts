@@ -7,6 +7,7 @@ import {
   PACE_ZONES,
   trainingPaces,
   vdotFromRace,
+  vdotFromSetup,
   velocityAtVo2,
   vo2AtVelocity,
 } from "./vdot.js";
@@ -114,5 +115,38 @@ describe("formatPace", () => {
     [59.6, "1:00"],
   ])("formats %d s as %s", (seconds, text) => {
     expect(formatPace(seconds)).toBe(text);
+  });
+});
+
+describe("vdotFromSetup", () => {
+  const run = {
+    distanceValue: 5,
+    distanceUnit: "km" as const,
+    durationSec: time(0, 20, 0),
+    rpe: 9,
+    weeklyDistance: 20,
+  };
+
+  it("reads VDOT, with its date, from the setup run", () => {
+    const vdot = vdotFromSetup({ ...run, date: "2026-11-01" });
+    expect(vdot?.value).toBeCloseTo(49.8, 1);
+    expect(vdot).toMatchObject({ date: "2026-11-01", source: "setup" });
+  });
+
+  it("converts miles, and has no date for older answers", () => {
+    const vdot = vdotFromSetup({
+      ...run,
+      distanceValue: 5 / 1.609344,
+      distanceUnit: "mi",
+    });
+    expect(vdot?.value).toBeCloseTo(49.8, 1);
+    expect(vdot?.date).toBeNull();
+  });
+
+  it("skips no run, or one shorter than 1500 m", () => {
+    expect(vdotFromSetup(null)).toBeNull();
+    expect(
+      vdotFromSetup({ ...run, distanceValue: 1.4, durationSec: 300 }),
+    ).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
-import type { DistanceUnit } from "@workout-app/shared";
+import type { DistanceUnit, Onboarding } from "@workout-app/shared";
 import type { Range, Run } from "../config.js";
+import { toDistanceUnit } from "../units.js";
 
 // Daniels–Gilbert VDOT model (SPEC §5.2 Paces). Velocities are metres per
 // minute and times are minutes, as in the published equations.
@@ -37,6 +38,30 @@ export function velocityAtVo2(vo2: number): number {
 export function vdotFromRace(metres: number, seconds: number): number {
   const t = seconds / 60;
   return vo2AtVelocity(metres / t) / vo2maxFraction(t);
+}
+
+/** Shortest effort VDOT is read from; Daniels' tables start at 1500 m. */
+export const MIN_VDOT_METRES = 1500;
+
+export type Vdot = {
+  value: number;
+  /** When the race or time trial was, if known. */
+  date: string | null;
+  source: "setup";
+};
+
+/** VDOT from the setup run, or `null` without one long enough to read. */
+export function vdotFromSetup(run: Onboarding["run"]): Vdot | null {
+  if (!run) return null;
+  const metres =
+    toDistanceUnit({ value: run.distanceValue, unit: run.distanceUnit }, "km") *
+    1000;
+  if (metres < MIN_VDOT_METRES) return null;
+  return {
+    value: vdotFromRace(metres, run.durationSec),
+    date: run.date ?? null,
+    source: "setup",
+  };
 }
 
 /** Seconds per `unit` at `fraction` of VDOT. */
