@@ -379,6 +379,47 @@ describe("lift engine state", () => {
     );
   });
 
+  it("never lowers the e1RM below a session's lower bound", () => {
+    const start = initLiftEngineState(onboarding, config);
+    const before = start.exercises[squat]!.e1rm!.value;
+    const state = updateLiftEngineState(
+      start,
+      session("2026-11-02", squat, [
+        { load: 40, reps: 8, rir: 2 },
+        { load: 45, reps: 9, rir: 3 },
+      ]),
+      config,
+    );
+    expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(
+      before - 0.5 * (before - e1rmOf(45, 9, 3)),
+    );
+  });
+
+  it("takes the capped rise when every set tops the range at 3+", () => {
+    const start = initLiftEngineState(onboarding, config);
+    const before = start.exercises[squat]!.e1rm!.value;
+    const logged = session("2026-11-02", squat, [
+      { load: 40, reps: 8, rir: 3 },
+    ]);
+    const target = {
+      load: { value: 40, unit: "lb" as const },
+      band: null,
+      sets: 1,
+      repMin: 6,
+      repMax: 8,
+      targetRir: 3,
+    };
+    const state = updateLiftEngineState(
+      start,
+      { ...logged, targets: { [squat]: target } },
+      config,
+    );
+    // e1rmOf(40, 8, 3) is below the e1RM, but the lifter outgrew the load.
+    expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(
+      before + config.alphaUp * before * config.maxRise,
+    );
+  });
+
   it("keeps the e1RM when a session has no loaded hard set", () => {
     const start = initLiftEngineState(onboarding, config);
     const state = updateLiftEngineState(

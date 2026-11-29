@@ -167,6 +167,22 @@ describe("judgeExposure", () => {
   });
 });
 
+it("reads a target above RIR 3 as 3+, which the logger can reach", () => {
+  expect(
+    judgeExposure(
+      sets(3, 25, 12, 3).map(([load, reps, rir]) => ({
+        load: { value: load as number, unit: "lb" as const },
+        band: null,
+        reps,
+        rir,
+      })),
+      target(25, { targetRir: 4 }),
+      0,
+      config,
+    ),
+  ).toBe("top");
+});
+
 describe("miss, stall and plateau bookkeeping", () => {
   it("counts misses and stalls, and a top set resets the stall count", () => {
     expect(history("curl", missed(25))).toMatchObject({

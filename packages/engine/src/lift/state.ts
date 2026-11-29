@@ -238,19 +238,24 @@ export function judgeExposure(
     return "missed";
   }
   const rirOf = (set: LiftSet) => loggedRir(set, config);
+  // A target above the top chip reads as 3+, which the logger can reach.
+  const targetRir =
+    target.targetRir === null
+      ? null
+      : Math.min(target.targetRir, config.maxRir);
   const top =
     atTarget.length >= target.sets &&
     atTarget.every(
       (s) =>
         s.reps >= target.repMax &&
-        (target.targetRir === null || rirOf(s) >= target.targetRir),
+        (targetRir === null || rirOf(s) >= targetRir),
     );
   if (!top) return "done";
   const margin = config.progression.beatRirMargin;
   const beat = atTarget.every(
     (s) =>
       s.reps > target.repMax ||
-      (target.targetRir !== null && rirOf(s) >= target.targetRir + margin),
+      (targetRir !== null && rirOf(s) >= targetRir + margin),
   );
   return beat ? "beat" : "top";
 }
@@ -513,12 +518,26 @@ function foldExposure(
   // A lower bound only moves the estimate up: a "3+" set shows the lifter
   // is at least that strong, not how much stronger.
   const { exact, bound } = sessionEstimates(exposure.sets, unit, config);
-  const estimate =
+  // Every set at the top of the range at 3+ hides how much stronger the
+  // lifter got, so take the capped rise instead of stalling on the bound.
+  const outgrown =
+    !exposure.deload &&
+    exact === null &&
     bound !== null &&
-    (exact === null || bound > exact) &&
-    (previous.e1rm === null || bound > previous.e1rm.value)
-      ? bound
-      : exact;
+    previous.e1rm !== null &&
+    (next.lastOutcome === "top" || next.lastOutcome === "beat");
+  let estimate: number | null;
+  if (outgrown) {
+    estimate = Math.max(bound, previous.e1rm!.value * (1 + config.maxRise));
+  } else if (exact === null) {
+    estimate =
+      bound !== null && (previous.e1rm === null || bound > previous.e1rm.value)
+        ? bound
+        : null;
+  } else {
+    // A weaker exact set can lower the estimate, but not below the bound.
+    estimate = bound === null ? exact : Math.max(exact, bound);
+  }
   if (estimate === null) return next;
   next.confidence = raiseConfidence(previous.confidence, config);
   if (previous.e1rm === null) {
