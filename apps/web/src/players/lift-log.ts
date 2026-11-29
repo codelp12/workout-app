@@ -5,6 +5,7 @@ import {
   roundToLoadable,
   toWeightUnit,
   type WeightImplement,
+  ENGINE_CONFIG,
 } from "@workout-app/engine";
 import {
   localDateAt,
@@ -23,6 +24,12 @@ import type { LiftTargets, SessionView } from "../plan/sessions";
 import type { LocalDb } from "../sync/local-db";
 import { deleteRow, saveRow } from "../sync/writes";
 import { absorbedTicks, mergeChecked } from "./checklist";
+
+/** The logger's top RIR chip, which means "or more" (§5.1). */
+export const MAX_RIR = ENGINE_CONFIG.lift.maxRir;
+
+export const rirLabel = (rir: number): string =>
+  rir >= MAX_RIR ? `${MAX_RIR}+` : String(rir);
 
 /** What the owner has dialled in for the next set. */
 export type SetValues = {
@@ -245,7 +252,7 @@ export function describeSet(
       : bodyweight
         ? `Bodyweight + ${load}`
         : load;
-  return `${what} × ${set.reps}${timed ? " s" : ""}${set.rir === null ? "" : ` · RIR ${set.rir}`}`;
+  return `${what} × ${set.reps}${timed ? " s" : ""}${set.rir === null ? "" : ` · RIR ${rirLabel(set.rir)}`}`;
 }
 
 const TIMED_HOLDS = new Set(["Plank", "Side_Bridge", "Kneeling_Hip_Flexor"]);
@@ -432,7 +439,7 @@ export function prefill(card: LiftCard, settings: PlayerSettings): SetValues {
     load: defaultSetLoad(card, settings),
     band: last ? last.band : card.targets.band,
     reps: last ? last.reps : card.targets.repMax,
-    rir: last?.rir ?? null,
+    rir: last?.rir == null ? null : Math.min(last.rir, MAX_RIR),
   });
 }
 

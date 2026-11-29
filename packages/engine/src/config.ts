@@ -16,6 +16,8 @@ export type EngineConfig = {
     maxRise: number;
     /** Sets where reps + RIR exceed this don't estimate e1RM. */
     maxRepsPlusRir: number;
+    /** Highest RIR the logger offers; it reads as "or more" (§5.1). */
+    maxRir: number;
     /** Exposures kept per exercise. */
     exposuresKept: number;
     /** How far each exposure closes the gap between confidence and 1. */
@@ -110,6 +112,7 @@ export const ENGINE_CONFIG: EngineConfig = {
     alphaDown: 0.5,
     maxRise: 0.03,
     maxRepsPlusRir: 12,
+    maxRir: 3,
     exposuresKept: 6,
     confidenceStep: 0.3,
     calibration: { days: 14, maxRise: 0.015, missToleranceReps: 1 },

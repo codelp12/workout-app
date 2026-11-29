@@ -236,7 +236,7 @@ describe("LiftPlayer", () => {
       name: "Reps in reserve",
     });
     expect(within(card).getByText("Reps in reserve")).toBeTruthy();
-    await user.click(within(rir).getByRole("radio", { name: "3" }));
+    await user.click(within(rir).getByRole("radio", { name: "3+" }));
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
     await user.click(within(card).getByRole("button", { name: "Add set" }));
@@ -244,7 +244,7 @@ describe("LiftPlayer", () => {
 
     expect(
       within(card)
-        .getByRole("radio", { name: "3" })
+        .getByRole("radio", { name: "3+" })
         .getAttribute("aria-checked"),
     ).toBe("true");
     const log = within(card).getByRole("button", { name: "Log set" });

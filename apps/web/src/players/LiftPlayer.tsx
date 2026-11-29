@@ -50,6 +50,8 @@ import {
   warmupCards,
   warmupPlan,
   weightStep,
+  MAX_RIR,
+  rirLabel,
   type LiftCard,
   type LiftSession,
   type PlayerPosition,
@@ -68,9 +70,9 @@ const IMPLEMENT_NAMES: Record<WeightImplement, string> = {
   stack: "cable or machine stack",
 };
 
-const RIR_OPTIONS = ["0", "1", "2", "3", "4"].map((value) => ({
-  value,
-  label: value,
+const RIR_OPTIONS = Array.from({ length: MAX_RIR + 1 }, (_, rir) => ({
+  value: String(rir),
+  label: rirLabel(rir),
 }));
 
 // A horizontal drag this far (px) flips to the next or previous card.
@@ -427,7 +429,11 @@ function SetRow({
         showLabel
         modality="lift"
         options={RIR_OPTIONS}
-        value={values.rir === null ? undefined : String(values.rir)}
+        value={
+          values.rir === null
+            ? undefined
+            : String(Math.min(values.rir, MAX_RIR))
+        }
         onValueChange={(rir) => onValues({ ...values, rir: Number(rir) })}
       />
       <button

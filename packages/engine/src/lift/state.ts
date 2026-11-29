@@ -18,7 +18,7 @@ import type {
 import { toWeightUnit } from "../units.js";
 
 /** Stored with every `fitness_state` row the lift engine writes. */
-export const LIFT_ENGINE_VERSION = "lift-3";
+export const LIFT_ENGINE_VERSION = "lift-4";
 
 /** One exercise's engine state (SPEC §5.1). */
 export type ExerciseState = {
@@ -119,24 +119,51 @@ export function prescribedLoad(
 }
 
 /**
- * A session's e1RM estimate, in `unit`: the best hard set's (§5.1). Sets
- * without a load, or where reps + RIR exceed `maxRepsPlusRir`, are skipped.
- * A set logged without RIR counts as RIR 0, the lower estimate.
+ * A logged set's RIR for estimates: `maxRir` means "or more", so it and
+ * anything older above it count as `maxRir`. No RIR counts as 0.
  */
+export const loggedRir = (set: LiftSet, config: Lift): number =>
+  Math.min(set.rir ?? 0, config.maxRir);
+
+/**
+ * A session's e1RM estimates, in `unit`, from its best hard sets (§5.1).
+ * `exact` comes from sets at RIR 0–2 within `maxRepsPlusRir`. `bound` comes
+ * from "3+" sets, or sets past `maxRepsPlusRir` counted at RIR
+ * `maxRepsPlusRir - reps`: the true e1RM is at least that. Sets without a
+ * load or over `maxRepsPlusRir` reps are skipped. A set logged without RIR
+ * counts as RIR 0, the lower estimate.
+ */
+export function sessionEstimates(
+  sets: readonly LiftSet[],
+  unit: WeightUnit,
+  config: Lift,
+): { exact: number | null; bound: number | null } {
+  let exact: number | null = null;
+  let bound: number | null = null;
+  for (const set of sets) {
+    if (set.load === null || set.load.value <= 0 || set.reps < 1) continue;
+    if (set.reps > config.maxRepsPlusRir) continue;
+    const logged = loggedRir(set, config);
+    const rir = Math.min(logged, config.maxRepsPlusRir - set.reps);
+    const estimate = e1rmOf(toWeightUnit(set.load, unit), set.reps, rir);
+    if (logged >= config.maxRir || rir < logged) {
+      if (bound === null || estimate > bound) bound = estimate;
+    } else if (exact === null || estimate > exact) {
+      exact = estimate;
+    }
+  }
+  return { exact, bound };
+}
+
+/** A session's best e1RM estimate, exact or lower bound ({@link sessionEstimates}). */
 export function sessionEstimate(
   sets: readonly LiftSet[],
   unit: WeightUnit,
   config: Lift,
 ): number | null {
-  let best: number | null = null;
-  for (const set of sets) {
-    const rir = set.rir ?? 0;
-    if (set.load === null || set.load.value <= 0 || set.reps < 1) continue;
-    if (set.reps + rir > config.maxRepsPlusRir) continue;
-    const estimate = e1rmOf(toWeightUnit(set.load, unit), set.reps, rir);
-    if (best === null || estimate > best) best = estimate;
-  }
-  return best;
+  const { exact, bound } = sessionEstimates(sets, unit, config);
+  if (exact === null) return bound;
+  return bound === null ? exact : Math.max(exact, bound);
 }
 
 /** Whether an exercise is still in calibration mode on `date` (§5.0). */
@@ -210,7 +237,7 @@ export function judgeExposure(
   if (atTarget.some((s) => s.reps < target.repMin - missToleranceReps)) {
     return "missed";
   }
-  const rirOf = (set: LiftSet) => set.rir ?? 0;
+  const rirOf = (set: LiftSet) => loggedRir(set, config);
   const top =
     atTarget.length >= target.sets &&
     atTarget.every(
@@ -483,7 +510,15 @@ function foldExposure(
     previous.e1rm?.unit ??
     exposure.sets.find((s) => s.load !== null)?.load?.unit;
   if (unit === undefined) return next;
-  const estimate = sessionEstimate(exposure.sets, unit, config);
+  // A lower bound only moves the estimate up: a "3+" set shows the lifter
+  // is at least that strong, not how much stronger.
+  const { exact, bound } = sessionEstimates(exposure.sets, unit, config);
+  const estimate =
+    bound !== null &&
+    (exact === null || bound > exact) &&
+    (previous.e1rm === null || bound > previous.e1rm.value)
+      ? bound
+      : exact;
   if (estimate === null) return next;
   next.confidence = raiseConfidence(previous.confidence, config);
   if (previous.e1rm === null) {
