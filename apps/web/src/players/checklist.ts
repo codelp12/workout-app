@@ -5,6 +5,7 @@ import {
   type ChecklistKind,
   type ChecklistSessionType,
   type PlannedSession,
+  type SessionLog,
 } from "@workout-app/shared";
 import type { SessionView } from "../plan/sessions";
 import type { LocalDb } from "../sync/local-db";
@@ -68,6 +69,45 @@ export async function toggleStretchChecked(
   });
 }
 
+/**
+ * The absorbed lift's own unfinished log when it holds ticks, which happens
+ * when a device ticked warm-ups there before it saw the combination (#166).
+ */
+export async function absorbedTicks(
+  db: LocalDb,
+  view: Pick<SessionView, "combinedWith">,
+): Promise<SessionLog | null> {
+  if (!view.combinedWith) return null;
+  const log = await db.rows("session_log").get(sessionLogId(view.combinedWith));
+  return log &&
+    log.deletedAt === null &&
+    log.endedAt === null &&
+    log.checked.length > 0
+    ? log
+    : null;
+}
+
+/** Both logs' ticks, in order, without repeats. */
+export const mergeChecked = (
+  own: readonly string[],
+  absorbed: SessionLog | null,
+): string[] => [...new Set([...own, ...(absorbed?.checked ?? [])])];
+
+/** Moves the absorbed log's ticks onto the combined workout's log. */
+export async function clearAbsorbedTicks(
+  db: LocalDb,
+  absorbed: SessionLog | null,
+  now: number,
+): Promise<void> {
+  if (!absorbed) return;
+  await saveRow(
+    db,
+    "session_log",
+    { ...absorbed, checked: [], updatedAt: now },
+    now,
+  );
+}
+
 async function applyToggle(
   db: LocalDb,
   view: SessionView,
@@ -78,6 +118,7 @@ async function applyToggle(
   const id = sessionLogId(view.session.id);
   const existing = await db.rows("session_log").get(id);
   const live = existing && existing.deletedAt === null ? existing : null;
+  const absorbed = await absorbedTicks(db, view);
   await saveRow(
     db,
     "session_log",
@@ -94,10 +135,11 @@ async function applyToggle(
       timezone: live?.timezone ?? timezone,
       rpe: live?.rpe ?? null,
       notes: live?.notes ?? null,
-      checked: toggleItem(live?.checked ?? [], itemId),
+      checked: toggleItem(mergeChecked(live?.checked ?? [], absorbed), itemId),
     },
     now,
   );
+  await clearAbsorbedTicks(db, absorbed, now);
 }
 
 let queue: Promise<void> = Promise.resolve();

@@ -486,6 +486,7 @@ Options considered:
 
 - **Two unstarted lifts in the same date and AM/PM slot can be combined after confirmation.** Opening either lift lets the owner combine it with the other. A synced `combine` plan override records the pair; the selected lift owns the single log, and both original plans get completion credit. No database migration is needed. (§3.1, §5.4 exception approved by the owner)
 - **The selected lift comes first.** When both include the same exercise, it appears once with the active set targets added together and the first active prescription's other targets. The selected lift supplies the session-level warm-up and stretch checklists.
+- **Ticks made on the absorbed lift's own log join the combined workout** (#166). A device that hadn't seen the combination can tick warm-ups on the absorbed lift without logging sets, which leaves the combination in place. The combined workout shows both logs' ticks, and the next tick or finish moves them onto the selected lift's log.
 
 ## 2026-11-23: Blocks and deloads on the global calendar (#146)
 

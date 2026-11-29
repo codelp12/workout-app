@@ -22,6 +22,7 @@ import { itemOverrides, type AddedItem } from "../plan/item-overrides";
 import type { LiftTargets, SessionView } from "../plan/sessions";
 import type { LocalDb } from "../sync/local-db";
 import { deleteRow, saveRow } from "../sync/writes";
+import { absorbedTicks, clearAbsorbedTicks, mergeChecked } from "./checklist";
 
 /** What the owner has dialled in for the next set. */
 export type SetValues = {
@@ -57,6 +58,8 @@ export type LiftCard = {
 
 export type LiftSession = {
   log: SessionLog | null;
+  /** Ticked checklist items, including ones made on the absorbed lift's own log. */
+  checked: string[];
   /** Planned exercises, then the ones the owner added. */
   cards: LiftCard[];
   /** Every lift and mobility exercise, to swap to or add, by name. */
@@ -179,8 +182,10 @@ export async function readLiftSession(
       lastTime: exerciseId ? lastTime(exerciseId) : [],
     };
   });
+  const ownLog = log && log.deletedAt === null ? log : null;
   return {
-    log: log && log.deletedAt === null ? log : null,
+    log: ownLog,
+    checked: mergeChecked(ownLog?.checked ?? [], await absorbedTicks(db, view)),
     cards: view.combinedWith ? mergeDuplicateCards(cards) : cards,
     library: exercises.sort((a, b) => a.name.localeCompare(b.name)),
   };
@@ -574,6 +579,7 @@ export async function finishSession(
 ): Promise<void> {
   const log = await db.rows("session_log").get(sessionLogId(view.session.id));
   if (!log || log.deletedAt !== null) throw new Error("Nothing logged yet");
+  const absorbed = await absorbedTicks(db, view);
   await saveRow(
     db,
     "session_log",
@@ -590,10 +596,11 @@ export async function finishSession(
       timezone: log.timezone,
       rpe,
       notes: notes?.trim() || null,
-      checked: log.checked,
+      checked: mergeChecked(log.checked, absorbed),
     },
     now,
   );
+  await clearAbsorbedTicks(db, absorbed, now);
   forgetPlayer(view.session.id);
 }
 

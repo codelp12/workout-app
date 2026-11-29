@@ -14,7 +14,7 @@ import {
   toggleChecked,
   toggleStretchChecked,
 } from "./checklist";
-import { finishSession } from "./lift-log";
+import { finishSession, readLiftSession, startLift } from "./lift-log";
 
 const sync = {
   userId: 1,
@@ -225,5 +225,73 @@ describe("overlapping toggles", () => {
     ]);
     const log = await db.rows("session_log").get(sessionLogId(session.id));
     expect(log?.checked).toEqual(["a", "b"]);
+  });
+});
+
+describe("combined workout ticks (#166)", () => {
+  const db = openLocalDb("checklist-combined-test");
+  const primary = plannedSession();
+  const absorbed = plannedSession({ workoutType: "pull_a" });
+  const view: SessionView = { ...viewOf(primary), combinedWith: absorbed.id };
+  const absorbedLogId = sessionLogId(absorbed.id);
+
+  // A device that hadn't seen the combination ticked a warm-up on the absorbed lift.
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((t) => t.clear()));
+    await db.rows("session_log").put({
+      id: absorbedLogId,
+      userId: 1,
+      createdAt: 500,
+      updatedAt: 500,
+      deletedAt: null,
+      serverSeq: 3,
+      plannedSessionId: absorbed.id,
+      modality: "lift",
+      startedAt: 500,
+      endedAt: null,
+      localDate: "2026-11-17",
+      timezone: "UTC",
+      rpe: null,
+      notes: null,
+      checked: ["band-pull-aparts"],
+    });
+  });
+
+  const checkedOf = async (id: string) =>
+    (await db.rows("session_log").get(id))?.checked;
+
+  it("shows the absorbed lift's ticks in the combined workout", async () => {
+    expect((await readLiftSession(db, view)).checked).toEqual([
+      "band-pull-aparts",
+    ]);
+    expect((await readLiftSession(db, viewOf(primary))).checked).toEqual([]);
+  });
+
+  it("moves them onto the combined log on the next tick", async () => {
+    await toggleChecked(db, view, "arm-circles", "UTC", 1000);
+    expect(await checkedOf(sessionLogId(primary.id))).toEqual([
+      "band-pull-aparts",
+      "arm-circles",
+    ]);
+    expect(await checkedOf(absorbedLogId)).toEqual([]);
+    expect((await readLiftSession(db, view)).checked).toEqual([
+      "band-pull-aparts",
+      "arm-circles",
+    ]);
+  });
+
+  it("unticks one made on the absorbed lift", async () => {
+    await toggleChecked(db, view, "band-pull-aparts", "UTC", 1000);
+    expect(await checkedOf(sessionLogId(primary.id))).toEqual([]);
+    expect(await checkedOf(absorbedLogId)).toEqual([]);
+  });
+
+  it("keeps them when the combined workout is finished", async () => {
+    await startLift(db, view, { timezone: "UTC" }, 1000);
+    await finishSession(db, view, { rpe: 7, notes: null }, 2000);
+    expect(await checkedOf(sessionLogId(primary.id))).toEqual([
+      "band-pull-aparts",
+    ]);
+    expect(await checkedOf(absorbedLogId)).toEqual([]);
   });
 });
