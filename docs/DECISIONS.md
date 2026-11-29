@@ -538,3 +538,9 @@ Options considered:
 - **Topping the range at 3+ takes the capped rise.** A lifter who stops at the top of the range at 3+ every session hides how much stronger they got, and the bound alone left the #151 simulation's bench stuck at 35 lb. When every set of a non-deload exposure tops the range at the target RIR or easier and there's no exact set, e1RM rises by the full +3% cap (+1.5% while calibrating), without smoothing.
 - **Targets above RIR 3 read as 3+** when judging an exposure, so a template slot at RIR 4 can still reach the top of its range.
 - **An accessory can't beat its target by RIR any more.** Accessories target RIR 2 and a beat needs 2 above target. They still beat it by going past the top of the rep range.
+
+## VDOT and training paces (#180)
+
+- **Engine module:** `packages/engine/src/run/vdot.ts` has the Daniels–Gilbert equations as written in SPEC §5.2: `vdotFromRace`, `paceAt`, and `trainingPaces`, which returns each zone's pace range with its RPE and talk-test cue. Nothing plans runs from it yet; that's #182–#185.
+- **Pace ranges:** easy keeps SPEC's 62–70% of VDOT. The zones SPEC gives as one share (marathon 80%, threshold 88%, interval 100%, repetition 105%) get ±2 points, for example threshold at 86–90%, so every pace shows as a range. The shares and RPEs live in `ENGINE_CONFIG.run.paces`.
+- **Fixtures:** the 20:00 5K ≈ 49.8 fixture, race equivalents from Daniels' VDOT 40/50/60 tables, and the VDOT 50 easy (8:15–9:04/mi) and threshold (6:51/mi) paces.
