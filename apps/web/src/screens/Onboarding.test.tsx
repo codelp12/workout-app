@@ -158,7 +158,7 @@ describe("Onboarding", () => {
     await user.click(await screen.findByRole("button", { name: "Next" }));
     await user.click(next());
     expect(
-      (screen.getByRole("spinbutton", { name: "Distance" }) as HTMLInputElement)
+      screen.getByRole<HTMLInputElement>("spinbutton", { name: "Distance" })
         .value,
     ).toBe("4.99");
   });
