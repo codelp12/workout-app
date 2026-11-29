@@ -562,3 +562,8 @@ Options considered:
 - **Deload:** 20% off the base (the low end of SPEC's 20–25%). If last loading week's plan is lower than the base, the 20% comes off that instead.
 - **Missed runs:** a missed run counts as 0 miles, so it lowers the next week rather than being added on top.
 - Readiness is green until the Phase 5 check-in (#67).
+
+## Long run (#183)
+
+- **`longRun`** (`packages/engine/src/run/long-run.ts`) sizes the long run at 40% of the week's planned volume, the middle of SPEC's 35–45%. It's timed at easy pace. It's capped at 150 minutes and at most 10 minutes longer than last week's long run, the low end of SPEC's +10–15. A cap wins over the share, so a capped long run can be under 35%. With no VDOT there is no pace, so only the share applies. Nothing calls it yet; #185 wires it in.
+- **Never ramp all three at once:** when weekly volume rises more than the early 5% and quality steps up in the same week, the long run is no longer than last week's. The caller passes this in as `othersRamping`. The quality progression that sets it comes in #184.
