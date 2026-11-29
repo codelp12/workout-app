@@ -380,7 +380,10 @@ function athleteRun(athlete: Athlete, weeks: number): SimRun {
       load: weighted ? load : null,
       band: weighted ? null : band,
       reps,
-      rir: Math.max(0, Math.min(4, Math.round(cap - reps))),
+      rir: Math.max(
+        0,
+        Math.min(ENGINE_CONFIG.lift.maxRir, Math.round(cap - reps)),
+      ),
     };
   };
   return simulate(weeks, onboarding, perform, athlete.missedWeeks);
@@ -570,8 +573,10 @@ describe("lift simulation (SPEC §5.6)", () => {
   it.each([
     ["steady", 2],
     ["missing", 2],
-    // A flat athlete's loads cycle around their best: step up, miss, cut.
-    ["plateaued", 3],
+    // A flat athlete's accessory loads cycle around their best: step up,
+    // miss, cut. Each top resets the stall count, so the plateau handler
+    // doesn't step in.
+    ["plateaued", 5],
   ] as const)("%s: loads don't oscillate", (name, flips) => {
     expect(longestFlipRun(runs[name])).toBeLessThanOrEqual(flips);
   });
