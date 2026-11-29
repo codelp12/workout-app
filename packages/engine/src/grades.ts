@@ -32,3 +32,10 @@ export function gradeAt(discipline: ClimbDiscipline, index: number): string {
   const clamped = Math.min(Math.max(Math.round(index), 0), scale.length - 1);
   return scale[clamped] ?? "";
 }
+
+/** The scale a grade belongs to: V-scale for boulders, YDS for routes. */
+export function disciplineOf(grade: string): ClimbDiscipline | null {
+  if (gradeIndex("boulder", grade) !== null) return "boulder";
+  if (gradeIndex("route", grade) !== null) return "route";
+  return null;
+}

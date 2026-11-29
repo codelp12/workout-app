@@ -1,4 +1,4 @@
-import { GRADE_SCALES, gradeIndex } from "@workout-app/engine";
+import { disciplineOf, GRADE_SCALES, gradeIndex } from "@workout-app/engine";
 import {
   localDateAt,
   newId,
@@ -54,11 +54,29 @@ export function describeAscent(
     .join(" · ");
 }
 
-/** The scale a grade belongs to: V-scale for boulders, YDS for routes. */
-export function disciplineOf(grade: string): ClimbDiscipline | null {
-  if (gradeIndex("boulder", grade) !== null) return "boulder";
-  if (gradeIndex("route", grade) !== null) return "route";
-  return null;
+export { disciplineOf };
+
+const scaleKey = (sessionId: string) => `climb-scale:${sessionId}`;
+
+/** The grade scale picked on this device for the session, if any (#119). */
+export function readScale(sessionId: string): ClimbDiscipline | null {
+  try {
+    const value = localStorage.getItem(scaleKey(sessionId));
+    return value === "boulder" || value === "route" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberScale(
+  sessionId: string,
+  discipline: ClimbDiscipline,
+): void {
+  try {
+    localStorage.setItem(scaleKey(sessionId), discipline);
+  } catch {
+    // Private mode: the pick lasts until the player closes.
+  }
 }
 
 /** A project with its attempts summed over every session. */

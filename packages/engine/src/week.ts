@@ -226,6 +226,17 @@ export function groupLogs(rows: {
     forSession[item.exerciseId] ??= target;
     targets.set(item.plannedSessionId, forSession);
   }
+  const climbTypes = new Map<string, ClimbWorkoutType>();
+  for (const item of live(rows.items ?? [])) {
+    const type = item.targets.workoutType;
+    if (
+      item.exerciseId === null &&
+      typeof item.targets.discipline === "string" &&
+      (type === "limit" || type === "volume")
+    ) {
+      climbTypes.set(item.plannedSessionId, type);
+    }
+  }
   const logs: PlanLogs = { lift: [], run: [], climb: [] };
   const sessions = [...live(rows.sessions)].sort(
     (a, b) =>
@@ -245,7 +256,14 @@ export function groupLogs(rows: {
     } else if (s.modality === "run") {
       for (const run of runs.get(s.id) ?? []) logs.run.push({ session, run });
     } else if (s.modality === "climb") {
-      logs.climb.push({ session, ascents: ascents.get(s.id) ?? [] });
+      const workoutType = s.plannedSessionId
+        ? climbTypes.get(s.plannedSessionId)
+        : undefined;
+      logs.climb.push({
+        session,
+        ...(workoutType ? { workoutType } : {}),
+        ascents: ascents.get(s.id) ?? [],
+      });
     }
   }
   return logs;
