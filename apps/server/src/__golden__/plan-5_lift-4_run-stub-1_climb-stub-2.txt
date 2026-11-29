@@ -1,0 +1,450 @@
+# week 0 2026-01-05 block f7969084 #0 loading
+## 2026-01-05 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-01-05 pm lift push_a support
+- Dumbbell Bench Press: 40lb - 3×6–10 @3 [from_e1rm, calibrating, block_rir]
+- Standing Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, calibrating, block_rir]
+- Side Lateral Raise: - - 2×12–15 @2 [no_history]
+- Standing Dumbbell Triceps Extension: - - 2×10–15 @2 [no_history]
+## 2026-01-06 am lift pull_a support
+- Dumbbell Incline Row: 35lb - 2×10–12 @3 [from_e1rm, calibrating, block_rir]
+- Reverse Flyes: - - 2×12–15 @2 [no_history]
+- Dumbbell Bicep Curl: - - 1×10–12 @2 [no_history]
+## 2026-01-06 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-01-07 pm lift legs_a key
+- Split Squat with Dumbbells: 35lb - 2×8–10 @3 [from_e1rm, calibrating, block_rir]
+- Kettlebell One-Legged Deadlift: - - 2×8–10 @3 [no_history, block_rir]
+- Butt Lift (Bridge): - - 2×10–15 @2 [no_history]
+- Standing Dumbbell Calf Raise: - - 2×12–15 @2 [no_history]
+- Side Bridge: - - 2×20–30 @2 [no_history]
+- Single Leg Glute Bridge: - - 2×8–12 @2 [no_history]
+## 2026-01-09 am run threshold key
+- {"workoutType":"threshold","distance":null,"targetRpe":{"min":7,"max":7}} No running history yet: run by feel. Aim for RPE 7; paces arrive with the running engine.
+## 2026-01-09 pm lift push_b support
+- Incline Dumbbell Press: 35lb - 3×8–12 @3 [from_e1rm, calibrating, block_rir]
+- Seated Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, calibrating, block_rir]
+- Side Lateral Raise: 30lb - 2×12–15 @2 [increase, calibrating]
+- Standing Dumbbell Triceps Extension: 30lb - 2×10–15 @2 [increase, calibrating]
+- Hip Circles (prone): - - 2×8–12 @2 [no_history]
+- Rear Leg Raises: - - 2×8–12 @2 [no_history]
+- Hip Flexion with Band: - - 2×8–12 @2 [no_history]
+## 2026-01-10 am lift pull_b support
+- One-Arm Dumbbell Row: 35lb - 2×8–12 @3 [from_e1rm, calibrating, block_rir]
+- Reverse Flyes: 30lb - 2×12–15 @2 [increase, calibrating]
+- Hammer Curls: - - 2×10–12 @2 [no_history]
+## 2026-01-10 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-01-11 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-01-11 pm lift legs_b recovery
+- Glute Kickback: - - 2×8–12 @2 [no_history]
+- Monster Walk: - - 2×8–12 @2 [no_history]
+- Side Bridge: - - 2×20–32 @2 [progress_reps, calibrating]
+- Standing Hip Circles: - - 2×8–12 @2 [no_history]
+- Kneeling Hip Flexor: - - 2×20–30 @2 [no_history]
+# week 1 2026-01-12 block f7969084 #1 loading
+## 2026-01-12 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-01-12 pm lift push_a support
+- Dumbbell Bench Press: 40lb - 4×6–10 @2 [from_e1rm, calibrating, block_rir, ramp_set]
+- Standing Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
+- Side Lateral Raise: 35lb - 2×12–15 @2 [increase, calibrating]
+- Standing Dumbbell Triceps Extension: 35lb - 2×10–15 @2 [increase, calibrating]
+## 2026-01-13 am lift pull_a support
+- Dumbbell Incline Row: 35lb - 3×10–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
+- Reverse Flyes: 35lb - 3×12–15 @2 [increase, calibrating, ramp_set]
+- Dumbbell Bicep Curl: 30lb - 1×10–12 @2 [increase, calibrating]
+## 2026-01-13 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-01-14 pm lift legs_a key
+- Split Squat with Dumbbells: 40lb - 3×8–10 @2 [from_e1rm, calibrating, block_rir, ramp_set]
+- Kettlebell One-Legged Deadlift: 25lb - 3×8–12 @2 [progress_reps, calibrating, block_rir, ramp_set]
+- Butt Lift (Bridge): - - 2×10–17 @2 [progress_reps, calibrating]
+- Standing Dumbbell Calf Raise: 30lb - 2×12–15 @2 [increase, calibrating]
+- Side Bridge: - - 2×20–34 @2 [progress_reps, calibrating]
+- Single Leg Glute Bridge: - - 2×8–14 @2 [progress_reps, calibrating]
+## 2026-01-16 am run intervals key
+- {"workoutType":"intervals","distance":null,"targetRpe":{"min":8,"max":8}} No running history yet: run by feel. Aim for RPE 8; paces arrive with the running engine.
+## 2026-01-16 pm lift push_b support
+- Incline Dumbbell Press: 40lb - 4×8–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
+- Seated Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
+- Side Lateral Raise: 40lb - 2×12–15 @2 [increase, calibrating]
+- Standing Dumbbell Triceps Extension: 40lb - 2×10–15 @2 [increase, calibrating]
+- Hip Circles (prone): - - 2×8–14 @2 [progress_reps, calibrating]
+- Rear Leg Raises: - - 2×8–14 @2 [progress_reps, calibrating]
+- Hip Flexion with Band: - - 2×8–12 @2 [build_reps, calibrating]
+## 2026-01-17 am lift pull_b support
+- One-Arm Dumbbell Row: 40lb - 3×8–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
+- Reverse Flyes: 40lb - 3×12–15 @2 [increase, calibrating, ramp_hold]
+- Hammer Curls: 30lb - 2×10–12 @2 [increase, calibrating]
+## 2026-01-17 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-01-18 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-01-18 pm lift legs_b recovery
+- Glute Kickback: - - 3×8–14 @2 [progress_reps, calibrating, ramp_set]
+- Monster Walk: - - 2×8–12 @2 [build_reps, calibrating]
+- Side Bridge: - - 3×20–34 @2 [progress_sets, calibrating]
+- Standing Hip Circles: - - 2×8–14 @2 [progress_reps, calibrating]
+- Kneeling Hip Flexor: - - 2×20–32 @2 [progress_reps, calibrating]
+# week 2 2026-01-19 block f7969084 #2 loading
+## 2026-01-19 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-01-19 pm lift push_a support
+- Dumbbell Bench Press: 40lb - 5×6–10 @1 [from_e1rm, block_rir, ramp_set]
+- Standing Dumbbell Press: 40lb - 4×8–12 @1 [from_e1rm, block_rir, ramp_set]
+- Side Lateral Raise: 45lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 45lb - 2×10–15 @2 [increase]
+## 2026-01-20 am lift pull_a support
+- Dumbbell Incline Row: 40lb - 4×10–12 @1 [from_e1rm, block_rir, ramp_set]
+- Reverse Flyes: 45lb - 4×12–15 @2 [increase, ramp_set]
+- Dumbbell Bicep Curl: 35lb - 1×10–12 @2 [increase]
+## 2026-01-20 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-01-21 pm lift legs_a key
+- Split Squat with Dumbbells: 40lb - 4×8–10 @1 [from_e1rm, block_rir, ramp_set]
+- Kettlebell One-Legged Deadlift: 25lb - 4×8–14 @1 [progress_reps, block_rir, ramp_set]
+- Butt Lift (Bridge): - - 2×10–19 @2 [progress_reps]
+- Standing Dumbbell Calf Raise: 35lb - 2×12–15 @2 [increase]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Single Leg Glute Bridge: - - 2×8–16 @2 [progress_reps]
+## 2026-01-23 am run threshold key
+- {"workoutType":"threshold","distance":null,"targetRpe":{"min":7,"max":7}} No running history yet: run by feel. Aim for RPE 7; paces arrive with the running engine.
+## 2026-01-23 pm lift push_b support
+- Incline Dumbbell Press: 40lb - 5×8–12 @1 [from_e1rm, block_rir, ramp_set]
+- Seated Dumbbell Press: 40lb - 4×8–12 @1 [from_e1rm, block_rir, ramp_set]
+- Side Lateral Raise: 50lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 50lb - 2×10–15 @2 [increase]
+- Hip Circles (prone): - - 2×8–16 @2 [progress_reps]
+- Rear Leg Raises: - - 2×8–16 @2 [progress_reps]
+- Hip Flexion with Band: - - 2×8–12 @2 [build_reps]
+## 2026-01-24 am lift pull_b support
+- One-Arm Dumbbell Row: 40lb - 4×8–12 @1 [from_e1rm, block_rir, ramp_set]
+- Reverse Flyes: 50lb - 4×12–15 @2 [increase, ramp_hold]
+- Hammer Curls: 35lb - 2×10–12 @2 [increase]
+## 2026-01-24 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-01-25 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-01-25 pm lift legs_b recovery
+- Glute Kickback: - - 4×8–16 @2 [progress_reps, ramp_set]
+- Monster Walk: - - 2×8–12 @2 [build_reps]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Standing Hip Circles: - - 2×8–16 @2 [progress_reps]
+- Kneeling Hip Flexor: - - 2×20–34 @2 [progress_reps]
+# week 3 2026-01-26 block f7969084 #3 deload
+## 2026-01-26 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-01-26 pm lift push_a support
+- Dumbbell Bench Press: 35lb - 2×6–10 @3 [from_e1rm, deload, deload_load]
+- Standing Dumbbell Press: 30lb - 1×8–12 @3 [from_e1rm, deload, deload_load]
+- Side Lateral Raise: 20lb - 1×12–15 @3 [increase, deload, deload_load]
+- Standing Dumbbell Triceps Extension: 20lb - 1×10–15 @3 [increase, deload, deload_load]
+## 2026-01-27 am lift pull_a support
+- Dumbbell Incline Row: 30lb - 1×10–12 @3 [from_e1rm, deload, deload_load]
+- Reverse Flyes: 20lb - 1×12–15 @3 [increase, deload, deload_load]
+- Dumbbell Bicep Curl: 20lb - 1×10–12 @3 [increase, deload, deload_load]
+## 2026-01-27 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-01-28 pm lift legs_a key
+- Split Squat with Dumbbells: 30lb - 1×8–10 @3 [from_e1rm, deload, deload_load]
+- Kettlebell One-Legged Deadlift: 23lb - 2×8–14 @3 [harder_variation, deload, deload_load]
+- Butt Lift (Bridge): - - 2×10–19 @3 [harder_variation, deload]
+- Standing Dumbbell Calf Raise: 20lb - 1×12–15 @3 [increase, deload, deload_load]
+- Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
+- Single Leg Glute Bridge: - - 2×8–16 @3 [harder_variation, deload]
+## 2026-01-30 am run intervals key
+- {"workoutType":"intervals","distance":null,"targetRpe":{"min":8,"max":8}} No running history yet: run by feel. Aim for RPE 8; paces arrive with the running engine.
+## 2026-01-30 pm lift push_b support
+- Incline Dumbbell Press: 30lb - 2×8–12 @3 [from_e1rm, deload, deload_load]
+- Seated Dumbbell Press: 30lb - 1×8–12 @3 [from_e1rm, deload, deload_load]
+- Side Lateral Raise: 25lb - 1×12–15 @3 [increase, deload, deload_load]
+- Standing Dumbbell Triceps Extension: 25lb - 1×10–15 @3 [increase, deload, deload_load]
+- Hip Circles (prone): - - 2×8–16 @3 [harder_variation, deload]
+- Rear Leg Raises: - - 2×8–16 @3 [harder_variation, deload]
+- Hip Flexion with Band: - - 2×8–12 @3 [build_reps, deload]
+## 2026-01-31 am lift pull_b support
+- One-Arm Dumbbell Row: 30lb - 1×8–12 @3 [from_e1rm, deload, deload_load]
+- Reverse Flyes: 25lb - 1×12–15 @3 [increase, deload, deload_load]
+- Hammer Curls: 20lb - 1×10–12 @3 [increase, deload, deload_load]
+## 2026-01-31 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-02-01 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-02-01 pm lift legs_b recovery
+- Glute Kickback: - - 2×8–16 @3 [harder_variation, deload]
+- Monster Walk: - - 2×8–12 @3 [build_reps, deload]
+- Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
+- Standing Hip Circles: - - 2×8–16 @3 [harder_variation, deload]
+- Kneeling Hip Flexor: - - 2×20–34 @3 [harder_variation, deload]
+# week 4 2026-02-02 block 3deda4d5 #0 loading
+## 2026-02-02 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-02-02 pm lift push_a support
+- Dumbbell Bench Press: 40lb - 3×6–10 @3 [from_e1rm, block_rir]
+- Standing Dumbbell Press: 40lb - 2×8–12 @3 [from_e1rm, block_rir]
+- Side Lateral Raise: 55lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 55lb - 2×10–15 @2 [increase]
+## 2026-02-03 am lift pull_a support
+- Dumbbell Incline Row: 35lb - 2×10–12 @3 [from_e1rm, block_rir]
+- Reverse Flyes: 55lb - 2×12–15 @2 [increase]
+- Dumbbell Bicep Curl: 40lb - 1×10–12 @2 [increase]
+## 2026-02-03 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-02-04 pm lift legs_a key
+- Split Squat with Dumbbells: 40lb - 2×8–10 @3 [from_e1rm, block_rir]
+- Kettlebell One-Legged Deadlift: 25lb - 3×8–14 @3 [harder_variation, block_rir]
+- Butt Lift (Bridge): - - 3×10–19 @2 [progress_sets]
+- Standing Dumbbell Calf Raise: 40lb - 2×12–15 @2 [increase]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Single Leg Glute Bridge: - - 3×8–16 @2 [progress_sets]
+## 2026-02-06 am run threshold key
+- {"workoutType":"threshold","distance":null,"targetRpe":{"min":7,"max":7}} No running history yet: run by feel. Aim for RPE 7; paces arrive with the running engine.
+## 2026-02-06 pm lift push_b support
+- Incline Dumbbell Press: 40lb - 3×8–12 @3 [from_e1rm, block_rir]
+- Seated Dumbbell Press: 40lb - 2×8–12 @3 [from_e1rm, block_rir]
+- Side Lateral Raise: 60lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 60lb - 2×10–15 @2 [increase]
+- Hip Circles (prone): - - 3×8–16 @2 [progress_sets]
+- Rear Leg Raises: - - 3×8–16 @2 [progress_sets]
+- Hip Flexion with Band: - - 2×8–12 @2 [block_stall, build_reps]
+## 2026-02-07 am lift pull_b support
+- One-Arm Dumbbell Row: 40lb - 2×8–12 @3 [from_e1rm, block_rir]
+- Reverse Flyes: 60lb - 2×12–15 @2 [increase]
+- Hammer Curls: 40lb - 2×10–12 @2 [increase]
+## 2026-02-07 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-02-08 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-02-08 pm lift legs_b recovery
+- Glute Kickback: - - 3×8–16 @2 [harder_variation]
+- Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Standing Hip Circles: - - 3×8–16 @2 [progress_sets]
+- Kneeling Hip Flexor: - - 3×20–34 @2 [progress_sets]
+# week 5 2026-02-09 block 3deda4d5 #1 loading
+## 2026-02-09 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-02-09 pm lift push_a support
+- Dumbbell Bench Press: 40lb - 4×6–10 @2 [from_e1rm, block_rir, ramp_set]
+- Standing Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, block_rir, ramp_set]
+- Side Lateral Raise: 65lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 65lb - 2×10–15 @2 [increase]
+## 2026-02-10 am lift pull_a support
+- Dumbbell Incline Row: 40lb - 3×10–12 @2 [from_e1rm, block_rir, ramp_set]
+- Reverse Flyes: 65lb - 3×12–15 @2 [increase, ramp_set]
+- Dumbbell Bicep Curl: 45lb - 1×10–12 @2 [increase]
+## 2026-02-10 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-02-11 pm lift legs_a key
+- Split Squat with Dumbbells: 40lb - 3×8–10 @2 [from_e1rm, block_rir, ramp_set]
+- Kettlebell One-Legged Deadlift: 25lb - 4×8–14 @2 [progress_sets, block_rir, ramp_set]
+- Butt Lift (Bridge): - - 3×10–19 @2 [harder_variation]
+- Standing Dumbbell Calf Raise: 45lb - 2×12–15 @2 [increase]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Single Leg Glute Bridge: - - 3×8–16 @2 [harder_variation]
+## 2026-02-13 am run intervals key
+- {"workoutType":"intervals","distance":null,"targetRpe":{"min":8,"max":8}} No running history yet: run by feel. Aim for RPE 8; paces arrive with the running engine.
+## 2026-02-13 pm lift push_b support
+- Incline Dumbbell Press: 40lb - 4×8–12 @2 [from_e1rm, block_rir, ramp_set]
+- Seated Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, block_rir, ramp_set]
+- Side Lateral Raise: 70lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 70lb - 2×10–15 @2 [increase]
+- Hip Circles (prone): - - 3×8–16 @2 [harder_variation]
+- Rear Leg Raises: - - 3×8–16 @2 [harder_variation]
+- Hip Flexion with Band: - - 2×8–12 @2 [build_reps]
+## 2026-02-14 am lift pull_b support
+- One-Arm Dumbbell Row: 40lb - 3×8–12 @2 [from_e1rm, block_rir, ramp_set]
+- Reverse Flyes: 70lb - 3×12–15 @2 [increase, ramp_hold]
+- Hammer Curls: 45lb - 2×10–12 @2 [increase]
+## 2026-02-14 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-02-15 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-02-15 pm lift legs_b recovery
+- Glute Kickback: - - 4×8–16 @2 [progress_sets, ramp_set]
+- Monster Walk: - - 2×8–12 @2 [build_reps]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Standing Hip Circles: - - 3×8–16 @2 [harder_variation]
+- Kneeling Hip Flexor: - - 3×20–34 @2 [harder_variation]
+# week 6 2026-02-16 block 3deda4d5 #2 loading
+## 2026-02-16 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-02-16 pm lift push_a support
+- Dumbbell Bench Press: 40lb - 4×6–10 @2 [hold_after_miss, block_rir, ramp_hold]
+- Standing Dumbbell Press: 40lb - 3×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
+- Side Lateral Raise: 75lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 75lb - 2×10–15 @2 [increase]
+## 2026-02-17 am lift pull_a support
+- Dumbbell Incline Row: 40lb - 3×10–12 @2 [hold_after_miss, block_rir, ramp_hold]
+- Reverse Flyes: 75lb - 4×12–15 @2 [increase, ramp_set]
+- Dumbbell Bicep Curl: 50lb - 1×10–12 @2 [increase]
+## 2026-02-17 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-02-18 pm lift legs_a key
+- Split Squat with Dumbbells: 40lb - 3×8–10 @2 [hold_after_miss, block_rir, ramp_hold]
+- Kettlebell One-Legged Deadlift: 25lb - 3×8–10 @2 [hold_after_miss, block_rir, ramp_hold]
+- Butt Lift (Bridge): - - 3×10–19 @2 [harder_variation]
+- Standing Dumbbell Calf Raise: 50lb - 2×12–15 @2 [increase]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Single Leg Glute Bridge: - - 3×8–16 @2 [harder_variation]
+## 2026-02-20 am run threshold key
+- {"workoutType":"threshold","distance":null,"targetRpe":{"min":7,"max":7}} No running history yet: run by feel. Aim for RPE 7; paces arrive with the running engine.
+## 2026-02-20 pm lift push_b support
+- Incline Dumbbell Press: 40lb - 4×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
+- Seated Dumbbell Press: 40lb - 3×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
+- Side Lateral Raise: 80lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 80lb - 2×10–15 @2 [increase]
+- Hip Circles (prone): - - 3×8–16 @2 [harder_variation]
+- Rear Leg Raises: - - 3×8–16 @2 [harder_variation]
+- Hip Flexion with Band: - - 2×8–12 @2 [build_reps]
+## 2026-02-21 am lift pull_b support
+- One-Arm Dumbbell Row: 40lb - 3×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
+- Reverse Flyes: 80lb - 4×12–15 @2 [increase, ramp_hold]
+- Hammer Curls: 50lb - 2×10–12 @2 [increase]
+## 2026-02-21 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-02-22 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-02-22 pm lift legs_b recovery
+- Glute Kickback: - - 5×8–16 @2 [progress_sets, ramp_set]
+- Monster Walk: - - 2×8–12 @2 [build_reps]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Standing Hip Circles: - - 3×8–16 @2 [harder_variation]
+- Kneeling Hip Flexor: - - 3×20–34 @2 [harder_variation]
+# week 7 2026-02-23 block 3deda4d5 #3 deload
+## 2026-02-23 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-02-23 pm lift push_a support
+- Dumbbell Bench Press: 35lb - 2×6–10 @3 [from_e1rm, stall, deload, deload_load]
+- Standing Dumbbell Press: 35lb - 1×8–12 @3 [from_e1rm, stall, deload, deload_load]
+- Side Lateral Raise: 50lb - 1×12–15 @3 [increase, deload, deload_load]
+- Standing Dumbbell Triceps Extension: 50lb - 1×10–15 @3 [increase, deload, deload_load]
+## 2026-02-24 am lift pull_a support
+- Dumbbell Incline Row: 30lb - 1×10–12 @3 [from_e1rm, stall, deload, deload_load]
+- Reverse Flyes: 50lb - 1×12–15 @3 [increase, deload, deload_load]
+- Dumbbell Bicep Curl: 35lb - 1×10–12 @3 [increase, deload, deload_load]
+## 2026-02-24 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-02-25 pm lift legs_a key
+- Split Squat with Dumbbells: 35lb - 1×8–10 @3 [from_e1rm, stall, deload, deload_load]
+- Kettlebell One-Legged Deadlift: 23lb - 1×8–10 @3 [cut_after_stall, deload, deload_load]
+- Butt Lift (Bridge): - - 2×10–19 @3 [harder_variation, deload]
+- Standing Dumbbell Calf Raise: 35lb - 1×12–15 @3 [increase, deload, deload_load]
+- Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
+- Single Leg Glute Bridge: - - 2×8–16 @3 [harder_variation, deload]
+## 2026-02-27 am run intervals key
+- {"workoutType":"intervals","distance":null,"targetRpe":{"min":8,"max":8}} No running history yet: run by feel. Aim for RPE 8; paces arrive with the running engine.
+## 2026-02-27 pm lift push_b support
+- Incline Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, deload, deload_load]
+- Seated Dumbbell Press: 35lb - 1×8–12 @3 [from_e1rm, stall, deload, deload_load]
+- Side Lateral Raise: 55lb - 1×12–15 @3 [increase, deload, deload_load]
+- Standing Dumbbell Triceps Extension: 55lb - 1×10–15 @3 [increase, deload, deload_load]
+- Hip Circles (prone): - - 2×8–16 @3 [harder_variation, deload]
+- Rear Leg Raises: - - 2×8–16 @3 [harder_variation, deload]
+- Hip Flexion with Band: - - 2×8–12 @3 [build_reps, deload]
+## 2026-02-28 am lift pull_b support
+- One-Arm Dumbbell Row: 35lb - 1×8–12 @3 [from_e1rm, stall, deload, deload_load]
+- Reverse Flyes: 55lb - 1×12–15 @3 [increase, deload, deload_load]
+- Hammer Curls: 35lb - 1×10–12 @3 [increase, deload, deload_load]
+## 2026-02-28 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-03-01 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-03-01 pm lift legs_b recovery
+- Glute Kickback: - - 2×8–16 @3 [harder_variation, deload]
+- Monster Walk: - - 2×8–12 @3 [build_reps, deload]
+- Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
+- Standing Hip Circles: - - 2×8–16 @3 [harder_variation, deload]
+- Kneeling Hip Flexor: - - 2×20–34 @3 [harder_variation, deload]
+# week 8 2026-03-02 block f9075b92 #0 loading
+## 2026-03-02 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-03-02 pm lift push_a support
+- Dumbbell Bench Press: 35lb - 3×6–10 @3 [from_e1rm, stall, block_rir]
+- Standing Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, block_rir]
+- Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
+## 2026-03-03 am lift pull_a support
+- Dumbbell Incline Row: 35lb - 2×10–12 @3 [from_e1rm, stall, block_rir]
+- Reverse Flyes: 85lb - 2×12–15 @2 [increase]
+- Dumbbell Bicep Curl: 55lb - 1×10–12 @2 [increase]
+## 2026-03-03 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-03-04 pm lift legs_a key
+- Split Squat with Dumbbells: 35lb - 2×8–10 @3 [from_e1rm, stall, block_rir]
+- Kettlebell One-Legged Deadlift: 25lb - 2×8–10 @3 [cut_after_stall, block_rir]
+- Butt Lift (Bridge): - - 3×10–19 @2 [block_stall, harder_variation]
+- Standing Dumbbell Calf Raise: 55lb - 2×12–15 @2 [increase]
+- Side Bridge: - - 3×20–34 @2 [block_stall, harder_variation]
+- Single Leg Glute Bridge: - - 3×8–16 @2 [block_stall, harder_variation]
+## 2026-03-06 am run threshold key
+- {"workoutType":"threshold","distance":null,"targetRpe":{"min":7,"max":7}} No running history yet: run by feel. Aim for RPE 7; paces arrive with the running engine.
+## 2026-03-06 pm lift push_b support
+- Incline Dumbbell Press: 35lb - 3×8–12 @3 [from_e1rm, stall, block_rir]
+- Seated Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, block_rir]
+- Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
+- Hip Circles (prone): - - 3×8–16 @2 [block_stall, harder_variation]
+- Rear Leg Raises: - - 3×8–16 @2 [block_stall, harder_variation]
+- Hip Flexion with Band: - - 2×8–12 @2 [block_stall, build_reps]
+## 2026-03-07 am lift pull_b support
+- One-Arm Dumbbell Row: 35lb - 2×8–12 @3 [from_e1rm, stall, block_rir]
+- Reverse Flyes: 85lb - 2×12–15 @2 [increase]
+- Hammer Curls: 55lb - 2×10–12 @2 [increase]
+## 2026-03-07 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-03-08 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-03-08 pm lift legs_b recovery
+- Glute Kickback: - - 3×8–16 @2 [block_stall, harder_variation]
+- Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
+- Side Bridge: - - 3×20–34 @2 [block_stall, harder_variation]
+- Standing Hip Circles: - - 3×8–16 @2 [block_stall, harder_variation]
+- Kneeling Hip Flexor: - - 3×20–34 @2 [block_stall, harder_variation]
+# week 9 2026-03-09 block f9075b92 #1 loading
+## 2026-03-09 am run easy support
+- {"workoutType":"easy","distance":null,"targetRpe":{"min":3,"max":4}} No running history yet: run by feel. Aim for RPE 3–4; paces arrive with the running engine.
+## 2026-03-09 pm lift push_a support
+- Dumbbell Bench Press: 30lb - 3×6–10 @2 [from_e1rm, stall, block_rir, layoff_short]
+- Standing Dumbbell Press: 30lb - 2×8–12 @2 [from_e1rm, stall, block_rir, layoff_short]
+- Side Lateral Raise: 80lb - 2×12–15 @2 [increase, layoff_short]
+- Standing Dumbbell Triceps Extension: 80lb - 2×10–15 @2 [increase, layoff_short]
+## 2026-03-10 am lift pull_a support
+- Dumbbell Incline Row: 35lb - 2×10–12 @2 [from_e1rm, stall, block_rir]
+- Reverse Flyes: 85lb - 2×12–15 @2 [increase]
+- Dumbbell Bicep Curl: 55lb - 1×10–12 @2 [increase]
+## 2026-03-10 pm climb limit key
+- {"workoutType":"limit","discipline":"boulder","grades":null,"problems":{"min":3,"max":5},"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Stop at 12 hard attempts, or sooner if quality drops.
+## 2026-03-11 pm lift legs_a key
+- Split Squat with Dumbbells: 35lb - 2×8–10 @2 [from_e1rm, stall, block_rir]
+- Kettlebell One-Legged Deadlift: 25lb - 2×8–10 @2 [cut_after_stall, block_rir]
+- Butt Lift (Bridge): - - 3×10–19 @2 [block_stall, harder_variation]
+- Standing Dumbbell Calf Raise: 55lb - 2×12–15 @2 [increase]
+- Side Bridge: - - 3×20–34 @2 [block_stall, harder_variation]
+- Single Leg Glute Bridge: - - 3×8–16 @2 [block_stall, harder_variation]
+## 2026-03-13 am run intervals key
+- {"workoutType":"intervals","distance":null,"targetRpe":{"min":8,"max":8}} No running history yet: run by feel. Aim for RPE 8; paces arrive with the running engine.
+## 2026-03-13 pm lift push_b support
+- Incline Dumbbell Press: 35lb - 3×8–12 @2 [from_e1rm, stall, block_rir]
+- Seated Dumbbell Press: 35lb - 2×8–12 @2 [from_e1rm, stall, block_rir]
+- Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
+- Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
+- Hip Circles (prone): - - 3×8–16 @2 [block_stall, harder_variation]
+- Rear Leg Raises: - - 3×8–16 @2 [block_stall, harder_variation]
+- Hip Flexion with Band: - - 2×8–12 @2 [block_stall, build_reps]
+## 2026-03-14 am lift pull_b support
+- One-Arm Dumbbell Row: 35lb - 2×8–12 @2 [from_e1rm, stall, block_rir]
+- Reverse Flyes: 90lb - 3×12–15 @2 [increase, ramp_set]
+- Hammer Curls: 55lb - 2×10–12 @2 [increase]
+## 2026-03-14 pm climb volume support
+- {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
+## 2026-03-15 am run long key
+- {"workoutType":"long","distance":null,"targetRpe":{"min":4,"max":5}} No running history yet: run by feel. Aim for RPE 4–5; paces arrive with the running engine.
+## 2026-03-15 pm lift legs_b recovery
+- Glute Kickback: - - 3×8–16 @2 [block_stall, harder_variation]
+- Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
+- Side Bridge: - - 3×20–34 @2 [harder_variation]
+- Standing Hip Circles: - - 3×8–16 @2 [block_stall, harder_variation]
+- Kneeling Hip Flexor: - - 3×20–34 @2 [block_stall, harder_variation]
