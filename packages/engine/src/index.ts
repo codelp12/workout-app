@@ -12,3 +12,4 @@ export * from "./lift/progression.js";
 export * from "./lift/block.js";
 export * from "./lift/review.js";
 export * from "./run/vdot.js";
+export * from "./run/volume.js";

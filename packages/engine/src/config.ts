@@ -97,6 +97,18 @@ export type Run = {
   targetRpe: Record<RunWorkoutType, Range>;
   /** Each pace zone as a share of VDOT, with its RPE (§5.2 Paces). */
   paces: Record<PaceZone, { vdot: Range; rpe: Range }>;
+  /** Weekly volume progression (§5.2 Volume progression). */
+  volume: {
+    /** Loading weeks averaged for the base. */
+    trailingWeeks: number;
+    /** Most a week rises over the base. */
+    maxRise: number;
+    /** The rise in the first `earlyWeeks` run weeks, or on a yellow day. */
+    earlyRise: number;
+    earlyWeeks: number;
+    /** Cut from the base in a deload week. */
+    deloadCut: number;
+  };
 };
 
 export const RUN_WORKOUT_TYPES = [
@@ -168,6 +180,13 @@ export const ENGINE_CONFIG: EngineConfig = {
       threshold: { vdot: { min: 0.86, max: 0.9 }, rpe: { min: 6, max: 7 } },
       interval: { vdot: { min: 0.98, max: 1.02 }, rpe: { min: 8, max: 9 } },
       repetition: { vdot: { min: 1.03, max: 1.07 }, rpe: { min: 9, max: 9 } },
+    },
+    volume: {
+      trailingWeeks: 4,
+      maxRise: 0.1,
+      earlyRise: 0.05,
+      earlyWeeks: 2,
+      deloadCut: 0.2,
     },
   },
   climb: {
