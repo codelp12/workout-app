@@ -151,7 +151,8 @@ describe("judgeExposure", () => {
     ["done", sets(3, 25, 12, 1), 0],
     ["done", sets(3, 25, 12, null), 0],
     ["beat", sets(3, 25, 13), 0],
-    ["beat", sets(3, 25, 12, 4), 0],
+    // RIR 4 reads as 3+, one above target: not a beat.
+    ["top", sets(3, 25, 12, 4), 0],
     [null, sets(3, 20, 6), 0],
     ["top", sets(3, 30, 12), 0],
   ] as const)("%s for %j with %i reps of slack", (outcome, s, slack) => {
@@ -164,6 +165,22 @@ describe("judgeExposure", () => {
     }));
     expect(judgeExposure(logged, t, slack, config)).toBe(outcome);
   });
+});
+
+it("reads a target above RIR 3 as 3+, which the logger can reach", () => {
+  expect(
+    judgeExposure(
+      sets(3, 25, 12, 3).map(([load, reps, rir]) => ({
+        load: { value: load as number, unit: "lb" as const },
+        band: null,
+        reps,
+        rir,
+      })),
+      target(25, { targetRir: 4 }),
+      0,
+      config,
+    ),
+  ).toBe("top");
 });
 
 describe("miss, stall and plateau bookkeeping", () => {

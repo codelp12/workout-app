@@ -530,3 +530,11 @@ Options considered:
 - **Each climb session picks its scale.** The player has V-scale / YDS chips. The pick is remembered on the device for that session; otherwise the session uses the scale of its last logged climb, then the plan's scale, then onboarding.
 - **The climb stub keeps state per scale** (`stub-2`). Setup grades belong to the onboarding scale. Each scale has its own last hardest send. A session type (limit or volume) follows the scale most of its latest logged climbs were on, so if Saturday's volume session is logged in YDS, next Saturday's targets are in YDS. A scale with no setup grades is climbed by feel.
 - **Pyramids, hardest sends and project pickers never mix scales.** There is one pyramid per scale, and the log sheet only offers projects on the sheet's scale.
+
+## RIR is 0, 1, 2 or 3+ (#151)
+
+- **The logger offers RIR 0, 1, 2 and 3+.** The owner can't tell 4 from 5 RIR, so anything past 2 is "more". 3+ saves as 3, and older sets logged at 4 read as 3+. The top chip has to be 3+ because week 1 and deload weeks target RIR 3.
+- **3+ sets and sets past reps + RIR 12 are lower bounds.** A set where reps + RIR exceeds 12 counts at RIR 12 − reps, so 35 lb × 10 at 3+ counts as × 10 at RIR 2. These sets used to be skipped, which left a lift that had outgrown its load stuck forever (found by the #151 simulation). A lower bound only raises e1RM: a 3+ deload set says nothing about a drop. An exact set can lower e1RM, but not below the session's bound. Sets over 12 reps are still skipped. The lift engine is now `lift-4`.
+- **Topping the range at 3+ takes the capped rise.** A lifter who stops at the top of the range at 3+ every session hides how much stronger they got, and the bound alone left the #151 simulation's bench stuck at 35 lb. When every set of a non-deload exposure tops the range at the target RIR or easier and there's no exact set, e1RM rises by the full +3% cap (+1.5% while calibrating), without smoothing.
+- **Targets above RIR 3 read as 3+** when judging an exposure, so a template slot at RIR 4 can still reach the top of its range.
+- **An accessory can't beat its target by RIR any more.** Accessories target RIR 2 and a beat needs 2 above target. They still beat it by going past the top of the rep range.

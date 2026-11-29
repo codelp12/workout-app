@@ -17,6 +17,7 @@ import {
   loadFor,
   prescribedLoad,
   sessionEstimate,
+  sessionEstimates,
   smoothE1rm,
   updateLiftEngineState,
   type LiftEngineState,
@@ -190,11 +191,28 @@ describe("sessionEstimate", () => {
   });
 
   it.each([
-    ["reps + RIR over 12", [set(30, 12, 1)]],
+    ["over 12 reps", [set(30, 13, 0)]],
     ["no load", [set(null, 10, 2)]],
     ["no sets", []],
   ])("ignores sets with %s", (_name, sets) => {
     expect(sessionEstimate(sets, "lb", config)).toBeNull();
+  });
+
+  it("counts 3+ RIR, and reps + RIR over 12, as a lower bound", () => {
+    expect(sessionEstimates([set(35, 10, 3)], "lb", config)).toEqual({
+      exact: null,
+      bound: e1rmOf(35, 10, 2),
+    });
+    expect(sessionEstimates([set(30, 12, 1)], "lb", config).bound).toBe(
+      e1rmOf(30, 12, 0),
+    );
+    // Older sets logged at RIR 4 read as 3+.
+    expect(sessionEstimates([set(30, 6, 4)], "lb", config).bound).toBe(
+      e1rmOf(30, 6, 3),
+    );
+    expect(sessionEstimate([set(30, 6, 2), set(30, 6, 4)], "lb", config)).toBe(
+      e1rmOf(30, 6, 3),
+    );
   });
 
   it("counts reps + RIR of exactly 12", () => {
@@ -358,6 +376,47 @@ describe("lift engine state", () => {
     expect(after(14)).toBeCloseTo(e1rmOf(40, 8, 2));
     expect(after(13)).toBeCloseTo(
       e1rmOf(60, 8, 2) - 0.5 * (e1rmOf(60, 8, 2) - e1rmOf(40, 8, 2)),
+    );
+  });
+
+  it("never lowers the e1RM below a session's lower bound", () => {
+    const start = initLiftEngineState(onboarding, config);
+    const before = start.exercises[squat]!.e1rm!.value;
+    const state = updateLiftEngineState(
+      start,
+      session("2026-11-02", squat, [
+        { load: 40, reps: 8, rir: 2 },
+        { load: 45, reps: 9, rir: 3 },
+      ]),
+      config,
+    );
+    expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(
+      before - 0.5 * (before - e1rmOf(45, 9, 3)),
+    );
+  });
+
+  it("takes the capped rise when every set tops the range at 3+", () => {
+    const start = initLiftEngineState(onboarding, config);
+    const before = start.exercises[squat]!.e1rm!.value;
+    const logged = session("2026-11-02", squat, [
+      { load: 40, reps: 8, rir: 3 },
+    ]);
+    const target = {
+      load: { value: 40, unit: "lb" as const },
+      band: null,
+      sets: 1,
+      repMin: 6,
+      repMax: 8,
+      targetRir: 3,
+    };
+    const state = updateLiftEngineState(
+      start,
+      { ...logged, targets: { [squat]: target } },
+      config,
+    );
+    // e1rmOf(40, 8, 3) is below the e1RM, but the lifter outgrew the load.
+    expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(
+      before * (1 + config.calibration.maxRise),
     );
   });
 
