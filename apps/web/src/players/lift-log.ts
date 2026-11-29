@@ -22,7 +22,7 @@ import { itemOverrides, type AddedItem } from "../plan/item-overrides";
 import type { LiftTargets, SessionView } from "../plan/sessions";
 import type { LocalDb } from "../sync/local-db";
 import { deleteRow, saveRow } from "../sync/writes";
-import { absorbedTicks, clearAbsorbedTicks, mergeChecked } from "./checklist";
+import { absorbedTicks, mergeChecked } from "./checklist";
 
 /** What the owner has dialled in for the next set. */
 export type SetValues = {
@@ -600,7 +600,6 @@ export async function finishSession(
     },
     now,
   );
-  await clearAbsorbedTicks(db, absorbed, now);
   forgetPlayer(view.session.id);
 }
 

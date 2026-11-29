@@ -267,16 +267,13 @@ describe("combined workout ticks (#166)", () => {
     expect((await readLiftSession(db, viewOf(primary))).checked).toEqual([]);
   });
 
-  it("moves them onto the combined log on the next tick", async () => {
+  it("leaves them on the absorbed log when ticking another", async () => {
     await toggleChecked(db, view, "arm-circles", "UTC", 1000);
-    expect(await checkedOf(sessionLogId(primary.id))).toEqual([
-      "band-pull-aparts",
-      "arm-circles",
-    ]);
-    expect(await checkedOf(absorbedLogId)).toEqual([]);
+    expect(await checkedOf(sessionLogId(primary.id))).toEqual(["arm-circles"]);
+    expect(await checkedOf(absorbedLogId)).toEqual(["band-pull-aparts"]);
     expect((await readLiftSession(db, view)).checked).toEqual([
-      "band-pull-aparts",
       "arm-circles",
+      "band-pull-aparts",
     ]);
   });
 
@@ -286,12 +283,12 @@ describe("combined workout ticks (#166)", () => {
     expect(await checkedOf(absorbedLogId)).toEqual([]);
   });
 
-  it("keeps them when the combined workout is finished", async () => {
+  it("copies them onto the combined log when it is finished", async () => {
     await startLift(db, view, { timezone: "UTC" }, 1000);
     await finishSession(db, view, { rpe: 7, notes: null }, 2000);
     expect(await checkedOf(sessionLogId(primary.id))).toEqual([
       "band-pull-aparts",
     ]);
-    expect(await checkedOf(absorbedLogId)).toEqual([]);
+    expect(await checkedOf(absorbedLogId)).toEqual(["band-pull-aparts"]);
   });
 });
