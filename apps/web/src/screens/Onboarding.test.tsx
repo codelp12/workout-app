@@ -136,7 +136,7 @@ describe("Onboarding", () => {
     ).toBeTruthy();
   });
 
-  it("shows a saved run in today's unit and drops a future date", async () => {
+  it("keeps a saved run's unit and drops a future date", async () => {
     const user = userEvent.setup();
     renderAt("/onboarding");
     await user.click(await screen.findByRole("button", { name: "Next" }));
@@ -160,7 +160,7 @@ describe("Onboarding", () => {
     expect(
       screen.getByRole<HTMLInputElement>("spinbutton", { name: "Distance" })
         .value,
-    ).toBe("4.99");
+    ).toBe("3.1");
   });
 
   it("skipping saves nothing but doesn't ask again on this device", async () => {

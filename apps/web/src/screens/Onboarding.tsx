@@ -3,7 +3,6 @@ import {
   formatPace,
   GRADE_SCALES,
   roundToLoadable,
-  toDistanceUnit,
   trainingPaces,
   vdotFromSetup,
 } from "@workout-app/engine";
@@ -40,6 +39,7 @@ type Run = {
   weekly: number;
   /** `YYYY-MM-DD`, or empty if unknown. */
   date: string;
+  unit: DistanceUnit;
 };
 
 const PACE_LABELS = {
@@ -50,7 +50,8 @@ const PACE_LABELS = {
   repetition: "Repetition",
 } as const;
 
-function Paces({ run, unit }: { run: Run; unit: DistanceUnit }) {
+function Paces({ run }: { run: Run }) {
+  const { unit } = run;
   const vdot = vdotFromSetup({
     distanceValue: run.distance,
     distanceUnit: unit,
@@ -231,6 +232,7 @@ function RunStep({
                   rpe: 9,
                   weekly: unit === "mi" ? 10 : 16,
                   date: today ?? "",
+                  unit,
                 }
               : null,
           )
@@ -243,7 +245,7 @@ function RunStep({
               value={run.distance}
               step={0.1}
               min={0.1}
-              unit={unit}
+              unit={run.unit}
               onValueChange={(distance) => setRun({ ...run, distance })}
             />
             <div className="grid grid-cols-2 gap-2">
@@ -271,7 +273,7 @@ function RunStep({
                 onChange={(e) => setRun({ ...run, date: e.target.value })}
               />
             </label>
-            <Paces run={run} unit={unit} />
+            <Paces run={run} />
             <Subsection title="How hard was it? (RPE)">
               <ChipGroup
                 type="single"
@@ -287,7 +289,7 @@ function RunStep({
               value={run.weekly}
               step={1}
               min={0}
-              unit={unit}
+              unit={run.unit}
               onValueChange={(weekly) => setRun({ ...run, weekly })}
             />
           </>
@@ -360,7 +362,7 @@ function ClimbStep({
   );
 }
 
-function fromAnswers(answers: Answers | null, unit: DistanceUnit) {
+function fromAnswers(answers: Answers | null) {
   const lifts = new Map<string, Lift>(
     (answers?.lifts ?? []).map((l) => [
       l.exerciseId,
@@ -370,24 +372,13 @@ function fromAnswers(answers: Answers | null, unit: DistanceUnit) {
   const r = answers?.run;
   const run: Run | null = r
     ? {
-        // Answers keep the unit they were saved in; the steppers use today's.
-        distance:
-          Math.round(
-            toDistanceUnit(
-              { value: r.distanceValue, unit: r.distanceUnit },
-              unit,
-            ) * 100,
-          ) / 100,
+        distance: r.distanceValue,
+        // Kept in the unit it was saved in, so reopening setup doesn't round it.
+        unit: r.distanceUnit,
         minutes: Math.floor(r.durationSec / 60),
         seconds: r.durationSec % 60,
         rpe: r.rpe,
-        weekly:
-          Math.round(
-            toDistanceUnit(
-              { value: r.weeklyDistance, unit: r.distanceUnit },
-              unit,
-            ) * 10,
-          ) / 10,
+        weekly: r.weeklyDistance,
         date: r.date ?? "",
       }
     : null;
@@ -400,9 +391,7 @@ function fromAnswers(answers: Answers | null, unit: DistanceUnit) {
 
 function Wizard({ settings }: { settings: SettingsData }) {
   const navigate = useNavigate();
-  const [initial] = useState(() =>
-    fromAnswers(settings.onboarding, settings.distanceUnit),
-  );
+  const [initial] = useState(() => fromAnswers(settings.onboarding));
   const today = useLocalDate(settings.timezone);
   const [step, setStep] = useState(0);
   const [lifts, setLifts] = useState(initial.lifts);
@@ -434,7 +423,7 @@ function Wizard({ settings }: { settings: SettingsData }) {
         }),
         run: run && {
           distanceValue: run.distance,
-          distanceUnit: s.distanceUnit,
+          distanceUnit: run.unit,
           durationSec: Math.max(1, run.minutes * 60 + run.seconds),
           rpe: run.rpe,
           weeklyDistance: run.weekly,
