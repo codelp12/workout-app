@@ -550,3 +550,20 @@ Options considered:
 - **Setup asks for a race or time trial**, not just "a hard effort", because VDOT assumes an all-out run. The run gets an optional `date`. Answers saved before this have no date, so the schema keeps `date` optional and no migration is needed. The default RPE is now 9.
 - **VDOT lives in the run engine state** (`RunState.vdot`: value, date, source `setup`). It's derived from the synced onboarding answers each time, the same way lift e1RMs start from setup. Runs under 1500 m give no VDOT, because Daniels' tables start there. Nothing prescribes from VDOT yet, so the run engine version stays `stub-1`.
 - **Setup shows the VDOT and the paces** as you edit the run, and Settings → Setup shows the VDOT you saved. "Run setup again" updates it.
+
+## Weekly run volume (#182)
+
+- **`weeklyVolume`** (`packages/engine/src/run/volume.ts`) plans a week's miles from what was logged. The base is the average of the last 4 loading weeks that had runs, or the setup week if there are none. Deload weeks are left out, so the week after a deload picks up where loading left off. Nothing calls it yet; #185 wires it into the plan.
+- **The rise:**
+  - **Normal weeks:** up to 10%.
+  - **First 2 run weeks or a yellow day:** 5%.
+  - **Red day:** no rise. SPEC doesn't say what red does to volume; holding steady is my default.
+  - **Cap:** never more than the rise on last loading week's plan, even after a bigger week than planned.
+- **Deload:** 20% off the base (the low end of SPEC's 20–25%). If last loading week's plan is lower than the base, the 20% comes off that instead.
+- **Missed runs:** a missed run counts as 0 miles, so it lowers the next week rather than being added on top.
+- Readiness is green until the Phase 5 check-in (#67).
+
+## Long run (#183)
+
+- **`longRun`** (`packages/engine/src/run/long-run.ts`) sizes the long run at 40% of the week's planned volume, the middle of SPEC's 35–45%. It's timed at easy pace. It's capped at 150 minutes and at most 10 minutes longer than last week's long run, the low end of SPEC's +10–15. A cap wins over the share, so a capped long run can be under 35%. With no VDOT there is no pace, so only the share applies. Nothing calls it yet; #185 wires it in.
+- **Never ramp all three at once:** when weekly volume rises more than the early 5% and quality steps up in the same week, the long run is no longer than last week's. The caller passes this in as `othersRamping`. The quality progression that sets it comes in #184.
