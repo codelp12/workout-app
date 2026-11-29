@@ -15,6 +15,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ToastProvider } from "../components/Toast";
 import { Navigation } from "../Navigation";
 import { onboardingOffered } from "../settings/onboarding-flag";
+import { updateSettings } from "../settings/settings";
 import { localDb } from "../sync";
 
 beforeAll(() => {
@@ -133,6 +134,33 @@ describe("Onboarding", () => {
     expect(
       await screen.findByText("VDOT 36.5 from your setup run on 2026-11-01."),
     ).toBeTruthy();
+  });
+
+  it("shows a saved run in today's unit and drops a future date", async () => {
+    const user = userEvent.setup();
+    renderAt("/onboarding");
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: "Add a recent run" }));
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2999-01-01" },
+    });
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: "Finish" }));
+    await screen.findByRole("heading", { level: 1, name: "Today" });
+    const run = (await saved())?.onboarding?.run;
+    expect(run).toMatchObject({ distanceValue: 3.1, distanceUnit: "mi" });
+    expect(run?.date).toBeUndefined();
+    cleanup();
+
+    await updateSettings(() => ({ distanceUnit: "km" }));
+    renderAt("/onboarding");
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await user.click(next());
+    expect(
+      (screen.getByRole("spinbutton", { name: "Distance" }) as HTMLInputElement)
+        .value,
+    ).toBe("4.99");
   });
 
   it("skipping saves nothing but doesn't ask again on this device", async () => {

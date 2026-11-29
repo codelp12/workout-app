@@ -3,6 +3,7 @@ import {
   formatPace,
   GRADE_SCALES,
   roundToLoadable,
+  toDistanceUnit,
   trainingPaces,
   vdotFromSetup,
 } from "@workout-app/engine";
@@ -359,7 +360,7 @@ function ClimbStep({
   );
 }
 
-function fromAnswers(answers: Answers | null) {
+function fromAnswers(answers: Answers | null, unit: DistanceUnit) {
   const lifts = new Map<string, Lift>(
     (answers?.lifts ?? []).map((l) => [
       l.exerciseId,
@@ -369,11 +370,24 @@ function fromAnswers(answers: Answers | null) {
   const r = answers?.run;
   const run: Run | null = r
     ? {
-        distance: r.distanceValue,
+        // Answers keep the unit they were saved in; the steppers use today's.
+        distance:
+          Math.round(
+            toDistanceUnit(
+              { value: r.distanceValue, unit: r.distanceUnit },
+              unit,
+            ) * 100,
+          ) / 100,
         minutes: Math.floor(r.durationSec / 60),
         seconds: r.durationSec % 60,
         rpe: r.rpe,
-        weekly: r.weeklyDistance,
+        weekly:
+          Math.round(
+            toDistanceUnit(
+              { value: r.weeklyDistance, unit: r.distanceUnit },
+              unit,
+            ) * 10,
+          ) / 10,
         date: r.date ?? "",
       }
     : null;
@@ -386,7 +400,10 @@ function fromAnswers(answers: Answers | null) {
 
 function Wizard({ settings }: { settings: SettingsData }) {
   const navigate = useNavigate();
-  const [initial] = useState(() => fromAnswers(settings.onboarding));
+  const [initial] = useState(() =>
+    fromAnswers(settings.onboarding, settings.distanceUnit),
+  );
+  const today = useLocalDate(settings.timezone);
   const [step, setStep] = useState(0);
   const [lifts, setLifts] = useState(initial.lifts);
   const [run, setRun] = useState(initial.run);
@@ -421,7 +438,8 @@ function Wizard({ settings }: { settings: SettingsData }) {
           durationSec: Math.max(1, run.minutes * 60 + run.seconds),
           rpe: run.rpe,
           weeklyDistance: run.weekly,
-          ...(run.date ? { date: run.date } : {}),
+          // A typed date can get past the field's max; a race is in the past.
+          ...(run.date && today && run.date <= today ? { date: run.date } : {}),
         },
         climb: climb && {
           discipline: climb.discipline,
