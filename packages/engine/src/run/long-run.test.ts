@@ -45,6 +45,13 @@ describe("longRun", () => {
     expect(plan({ lastMinutes: 90 }).minutes).toBe(80);
   });
 
+  it("checks the cap after rounding", () => {
+    // 37.42 × 40% = 14.97, which rounds up to 15.0 = 150.25 min at 10:01.
+    const run = plan({ weeklyDistance: 37.42, easyPace: 601 });
+    expect(run.distance).toBe(14.9);
+    expect((run.distance * 601) / 60).toBeLessThanOrEqual(150);
+  });
+
   it("holds when volume and quality both ramp", () => {
     expect(plan({ lastMinutes: 60, othersRamping: true }).minutes).toBe(60);
     expect(codes({ lastMinutes: 60, othersRamping: true })).toContain(
@@ -69,7 +76,7 @@ describe("longRun", () => {
             othersRamping,
           });
           const minutes = (run.distance * easyPace) / 60;
-          expect(minutes).toBeLessThanOrEqual(150);
+          expect(minutes).toBeLessThanOrEqual(150 + 1e-9);
           if (lastMinutes !== null) {
             const grow = othersRamping ? 0 : 10;
             expect(minutes).toBeLessThanOrEqual(

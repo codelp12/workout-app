@@ -71,12 +71,12 @@ export function longRun(input: LongRunInput): LongRun {
           };
     }
   }
+  // The cap is checked on the rounded distance, and a capped one is rounded
+  // down, so the run as prescribed always fits.
+  distance = tenth(distance);
   if (minutesFor(distance) > cap) {
-    // Rounded down, so the rounded run still fits under the cap.
     distance = Math.floor(((cap * 60) / easyPace) * 10) / 10;
     reasons.push(capReason);
-  } else {
-    distance = tenth(distance);
   }
   return { distance, minutes: Math.round(minutesFor(distance)), reasons };
 }
