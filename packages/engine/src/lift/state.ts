@@ -520,16 +520,22 @@ function foldExposure(
   const { exact, bound } = sessionEstimates(exposure.sets, unit, config);
   // Every set at the top of the range at 3+ hides how much stronger the
   // lifter got, so take the capped rise instead of stalling on the bound.
-  const outgrown =
-    !exposure.deload &&
+  if (
+    !foldedExposure.deload &&
     exact === null &&
     bound !== null &&
     previous.e1rm !== null &&
-    (next.lastOutcome === "top" || next.lastOutcome === "beat");
+    bound <= previous.e1rm.value &&
+    (next.lastOutcome === "top" || next.lastOutcome === "beat")
+  ) {
+    const rise = calibrating ? config.calibration.maxRise : config.maxRise;
+    next.confidence = raiseConfidence(previous.confidence, config);
+    next.e1rm = { value: previous.e1rm.value * (1 + rise), unit };
+    next.lastIncreaseDate = exposure.date;
+    return next;
+  }
   let estimate: number | null;
-  if (outgrown) {
-    estimate = Math.max(bound, previous.e1rm!.value * (1 + config.maxRise));
-  } else if (exact === null) {
+  if (exact === null) {
     estimate =
       bound !== null && (previous.e1rm === null || bound > previous.e1rm.value)
         ? bound

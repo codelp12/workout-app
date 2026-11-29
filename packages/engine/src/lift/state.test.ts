@@ -416,7 +416,7 @@ describe("lift engine state", () => {
     );
     // e1rmOf(40, 8, 3) is below the e1RM, but the lifter outgrew the load.
     expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(
-      before + config.alphaUp * before * config.maxRise,
+      before * (1 + config.calibration.maxRise),
     );
   });
 
