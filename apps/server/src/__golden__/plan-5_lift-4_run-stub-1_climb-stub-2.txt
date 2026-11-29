@@ -97,7 +97,7 @@
 - Side Lateral Raise: 45lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 45lb - 2×10–15 @2 [increase]
 ## 2026-01-20 am lift pull_a support
-- Dumbbell Incline Row: 35lb - 4×10–12 @1 [from_e1rm, block_rir, ramp_set]
+- Dumbbell Incline Row: 40lb - 4×10–12 @1 [from_e1rm, block_rir, ramp_set]
 - Reverse Flyes: 45lb - 4×12–15 @2 [increase, ramp_set]
 - Dumbbell Bicep Curl: 35lb - 1×10–12 @2 [increase]
 ## 2026-01-20 pm climb limit key
@@ -232,7 +232,7 @@
 - Side Lateral Raise: 65lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 65lb - 2×10–15 @2 [increase]
 ## 2026-02-10 am lift pull_a support
-- Dumbbell Incline Row: 35lb - 3×10–12 @2 [from_e1rm, block_rir, ramp_set]
+- Dumbbell Incline Row: 40lb - 3×10–12 @2 [from_e1rm, block_rir, ramp_set]
 - Reverse Flyes: 65lb - 3×12–15 @2 [increase, ramp_set]
 - Dumbbell Bicep Curl: 45lb - 1×10–12 @2 [increase]
 ## 2026-02-10 pm climb limit key
@@ -277,7 +277,7 @@
 - Side Lateral Raise: 75lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 75lb - 2×10–15 @2 [increase]
 ## 2026-02-17 am lift pull_a support
-- Dumbbell Incline Row: 35lb - 3×10–12 @2 [hold_after_miss, block_rir, ramp_hold]
+- Dumbbell Incline Row: 40lb - 3×10–12 @2 [hold_after_miss, block_rir, ramp_hold]
 - Reverse Flyes: 75lb - 4×12–15 @2 [increase, ramp_set]
 - Dumbbell Bicep Curl: 50lb - 1×10–12 @2 [increase]
 ## 2026-02-17 pm climb limit key
@@ -367,7 +367,7 @@
 - Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
 ## 2026-03-03 am lift pull_a support
-- Dumbbell Incline Row: 30lb - 2×10–12 @3 [from_e1rm, stall, block_rir]
+- Dumbbell Incline Row: 35lb - 2×10–12 @3 [from_e1rm, stall, block_rir]
 - Reverse Flyes: 85lb - 2×12–15 @2 [increase]
 - Dumbbell Bicep Curl: 55lb - 1×10–12 @2 [increase]
 ## 2026-03-03 pm climb limit key
@@ -412,7 +412,7 @@
 - Side Lateral Raise: 80lb - 2×12–15 @2 [increase, layoff_short]
 - Standing Dumbbell Triceps Extension: 80lb - 2×10–15 @2 [increase, layoff_short]
 ## 2026-03-10 am lift pull_a support
-- Dumbbell Incline Row: 30lb - 2×10–12 @2 [from_e1rm, stall, block_rir]
+- Dumbbell Incline Row: 35lb - 2×10–12 @2 [from_e1rm, stall, block_rir]
 - Reverse Flyes: 85lb - 2×12–15 @2 [increase]
 - Dumbbell Bicep Curl: 55lb - 1×10–12 @2 [increase]
 ## 2026-03-10 pm climb limit key
