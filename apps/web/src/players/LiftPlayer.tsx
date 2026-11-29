@@ -731,7 +731,7 @@ export function LiftPlayer({ view }: { view: SessionView }) {
   }
   const { cards } = data;
   const canFinish =
-    Boolean(data.log?.checked.length) ||
+    data.checked.length > 0 ||
     cards.some((c) => c.sets.length > 0 || c.warmups.length > 0);
   const discard = data.log && (
     <DiscardSheet
@@ -808,7 +808,7 @@ export function LiftPlayer({ view }: { view: SessionView }) {
     >
       <WarmupChecklist
         view={view}
-        checked={data.log?.checked ?? []}
+        checked={data.checked}
         startOpen={cards.every((c) => c.sets.length === 0)}
       />
       <nav

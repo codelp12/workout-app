@@ -5,6 +5,7 @@ import {
   type ChecklistKind,
   type ChecklistSessionType,
   type PlannedSession,
+  type SessionLog,
 } from "@workout-app/shared";
 import type { SessionView } from "../plan/sessions";
 import type { LocalDb } from "../sync/local-db";
@@ -68,6 +69,30 @@ export async function toggleStretchChecked(
   });
 }
 
+/**
+ * The absorbed lift's own unfinished log when it holds ticks, which happens
+ * when a device ticked warm-ups there before it saw the combination (#166).
+ */
+export async function absorbedTicks(
+  db: LocalDb,
+  view: Pick<SessionView, "combinedWith">,
+): Promise<SessionLog | null> {
+  if (!view.combinedWith) return null;
+  const log = await db.rows("session_log").get(sessionLogId(view.combinedWith));
+  return log &&
+    log.deletedAt === null &&
+    log.endedAt === null &&
+    log.checked.length > 0
+    ? log
+    : null;
+}
+
+/** Both logs' ticks, in order, without repeats. */
+export const mergeChecked = (
+  own: readonly string[],
+  absorbed: SessionLog | null,
+): string[] => [...new Set([...own, ...(absorbed?.checked ?? [])])];
+
 async function applyToggle(
   db: LocalDb,
   view: SessionView,
@@ -78,6 +103,8 @@ async function applyToggle(
   const id = sessionLogId(view.session.id);
   const existing = await db.rows("session_log").get(id);
   const live = existing && existing.deletedAt === null ? existing : null;
+  const absorbed = await absorbedTicks(db, view);
+  const unticked = mergeChecked(live?.checked ?? [], absorbed).includes(itemId);
   await saveRow(
     db,
     "session_log",
@@ -94,10 +121,25 @@ async function applyToggle(
       timezone: live?.timezone ?? timezone,
       rpe: live?.rpe ?? null,
       notes: live?.notes ?? null,
-      checked: toggleItem(live?.checked ?? [], itemId),
+      checked: unticked
+        ? (live?.checked ?? []).filter((id) => id !== itemId)
+        : [...(live?.checked ?? []), itemId],
     },
     now,
   );
+  // Only an untick touches the absorbed log, so its other ticks survive a split.
+  if (unticked && absorbed?.checked.includes(itemId)) {
+    await saveRow(
+      db,
+      "session_log",
+      {
+        ...absorbed,
+        checked: absorbed.checked.filter((id) => id !== itemId),
+        updatedAt: now,
+      },
+      now,
+    );
+  }
 }
 
 let queue: Promise<void> = Promise.resolve();
