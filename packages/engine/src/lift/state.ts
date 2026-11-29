@@ -519,13 +519,13 @@ function foldExposure(
   // is at least that strong, not how much stronger.
   const { exact, bound } = sessionEstimates(exposure.sets, unit, config);
   // Every set at the top of the range at 3+ hides how much stronger the
-  // lifter got, so take the capped rise instead of stalling on the bound.
+  // lifter got, so take the full capped rise: smoothing toward the bound
+  // would only creep up to it and stall there.
   if (
     !foldedExposure.deload &&
     exact === null &&
     bound !== null &&
     previous.e1rm !== null &&
-    bound <= previous.e1rm.value &&
     (next.lastOutcome === "top" || next.lastOutcome === "beat")
   ) {
     const rise = calibrating ? config.calibration.maxRise : config.maxRise;
