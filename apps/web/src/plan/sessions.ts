@@ -1,8 +1,11 @@
 import {
   formatAmount,
+  formatPace,
   type ClimbPrescription,
   type LiftItem,
+  type PaceZone,
   type RunPrescription,
+  type RunTargets as PlannedRun,
 } from "@workout-app/engine";
 import {
   addDays,
@@ -43,7 +46,11 @@ export type SessionView = {
 
 // Item targets are the engine's prescription minus its reasons (#47).
 export type LiftTargets = Omit<LiftItem, "exerciseId" | "reasons">;
-export type RunTargets = Omit<RunPrescription, "reasons">;
+/** Plans from before the running engine (`stub-1`) have no paces or reps. */
+export type RunTargets = Omit<RunPrescription, "reasons"> &
+  Partial<
+    Pick<PlannedRun, "pace" | "minutes" | "quality" | "strides" | "trial">
+  >;
 export type ClimbTargets = Omit<ClimbPrescription, "reasons">;
 
 const WORKOUT_NAMES: Record<string, string> = {
@@ -51,6 +58,7 @@ const WORKOUT_NAMES: Record<string, string> = {
   threshold: "Threshold run",
   intervals: "Intervals",
   long: "Long run",
+  time_trial: "Time trial",
   limit: "Limit climb",
   volume: "Volume climb",
 };
@@ -101,6 +109,38 @@ export function liftDetail(t: LiftTargets, timed = false): string {
     .join(" · ");
 }
 
+const ZONE_NAMES: Record<PaceZone, string> = {
+  easy: "easy",
+  marathon: "marathon",
+  threshold: "threshold",
+  interval: "interval",
+  repetition: "repetition",
+};
+
+const formatMinutes = (minutes: number) =>
+  minutes % 1 === 0 ? `${minutes} min` : formatRest(minutes * 60);
+
+/** `4.2 mi · about 38 min · 3 × 6 min (1:30 jog) · threshold 6:46–7:00/mi · RPE 7` */
+export function runDetail(run: RunTargets): string[] {
+  const unit = run.distance?.unit;
+  const reps = run.quality?.reps;
+  return [
+    run.distance
+      ? formatAmount(run.distance.value, run.distance.unit)
+      : "By feel",
+    run.minutes != null && `about ${run.minutes} min`,
+    run.trial &&
+      `${formatAmount(run.trial.distance.value, run.trial.distance.unit)} all-out${run.trial.goalSec === null ? "" : `, goal ${formatPace(run.trial.goalSec)}`}`,
+    reps &&
+      `${reps.count} × ${formatMinutes(reps.minutes)}${reps.recoveryMinutes > 0 ? ` (${formatMinutes(reps.recoveryMinutes)} jog)` : ""}`,
+    run.pace &&
+      unit &&
+      `${ZONE_NAMES[run.pace.zone]} ${formatPace(run.pace.min)}–${formatPace(run.pace.max)}/${unit}`,
+    `RPE ${formatRange(run.targetRpe)}`,
+    run.strides && `${run.strides.count} × ${run.strides.seconds} s strides`,
+  ].filter((part): part is string => typeof part === "string");
+}
+
 /** One line about a session's targets for the Today card. */
 export function sessionSummary({ session, items }: SessionView): string {
   if (session.modality === "lift") {
@@ -115,11 +155,8 @@ export function sessionSummary({ session, items }: SessionView): string {
   const targets = items[0]?.targets;
   if (session.modality === "run" && targets) {
     const run = targets as RunTargets;
-    return [
-      run.distance && formatAmount(run.distance.value, run.distance.unit),
-      `RPE ${formatRange(run.targetRpe)}`,
-    ]
-      .filter(Boolean)
+    return runDetail(run)
+      .filter((part) => part !== "By feel")
       .join(" · ");
   }
   if (session.modality === "climb" && targets) {

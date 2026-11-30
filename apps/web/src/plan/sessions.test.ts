@@ -124,6 +124,68 @@ describe("session summaries", () => {
     ).toBe("RPE 7");
   });
 
+  it("gives a quality run's reps, pace and time", () => {
+    const s = session({ modality: "run", workoutType: "threshold" });
+    expect(
+      sessionSummary(
+        view(s, [
+          item("run_segment", {
+            workoutType: "threshold",
+            distance: { value: 4.2, unit: "mi" },
+            targetRpe: { min: 7, max: 7 },
+            pace: { zone: "threshold", min: 406, max: 420 },
+            minutes: 38,
+            quality: {
+              work: 3000,
+              advances: 0,
+              reps: { count: 3, minutes: 6, recoveryMinutes: 1.5 },
+            },
+            strides: null,
+          }),
+        ]),
+      ),
+    ).toBe(
+      "4.2 mi · about 38 min · 3 × 6 min (1:30 jog) · threshold 6:46–7:00/mi · RPE 7",
+    );
+    expect(
+      sessionSummary(
+        view(s, [
+          item("run_segment", {
+            workoutType: "easy",
+            distance: { value: 3, unit: "km" },
+            targetRpe: { min: 3, max: 4 },
+            pace: { zone: "easy", min: 330, max: 360 },
+            minutes: 17,
+            quality: null,
+            strides: { count: 6, seconds: 20 },
+          }),
+        ]),
+      ),
+    ).toBe(
+      "3 km · about 17 min · easy 5:30–6:00/km · RPE 3–4 · 6 × 20 s strides",
+    );
+  });
+
+  it("gives a time trial's all-out distance and goal", () => {
+    const s = session({ modality: "run", workoutType: "time_trial" });
+    expect(
+      sessionSummary(
+        view(s, [
+          item("run_segment", {
+            workoutType: "time_trial",
+            distance: { value: 5, unit: "mi" },
+            targetRpe: { min: 9, max: 10 },
+            pace: null,
+            minutes: 40,
+            quality: null,
+            strides: null,
+            trial: { distance: { value: 3.11, unit: "mi" }, goalSec: 1200 },
+          }),
+        ]),
+      ),
+    ).toBe("5 mi · about 40 min · 3.11 mi all-out, goal 20:00 · RPE 9–10");
+  });
+
   it("gives a climb's grades and problem count", () => {
     const s = session({ modality: "climb", workoutType: "limit" });
     const targets = {

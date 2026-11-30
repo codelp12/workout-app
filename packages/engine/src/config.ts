@@ -98,6 +98,15 @@ export type Run = {
   targetRpe: Record<RunWorkoutType, Range>;
   /** Each pace zone as a share of VDOT, with its RPE (§5.2 Paces). */
   paces: Record<PaceZone, { vdot: Range; rpe: Range }>;
+  /** Open-block mode's fitness check and VDOT drop (§5.2). */
+  fitnessCheck: {
+    /** Weeks after the last VDOT before a time trial is due. */
+    everyWeeks: number;
+    metres: number;
+    /** Quality sessions in a row over target RPE that lower VDOT. */
+    failedSessions: number;
+    vdotDrop: number;
+  };
   /** Weekly volume progression (§5.2 Volume progression). */
   volume: {
     /** Loading weeks averaged for the base. */
@@ -141,6 +150,7 @@ export const RUN_WORKOUT_TYPES = [
   "threshold",
   "intervals",
   "long",
+  "time_trial",
 ] as const;
 export type RunWorkoutType = (typeof RUN_WORKOUT_TYPES)[number];
 
@@ -191,12 +201,25 @@ export const ENGINE_CONFIG: EngineConfig = {
   },
   run: {
     // One long run at 35–45% of the week; easy and quality split the rest.
-    share: { easy: 0.3, threshold: 0.3, intervals: 0.3, long: 0.4 },
+    share: {
+      easy: 0.3,
+      threshold: 0.3,
+      intervals: 0.3,
+      long: 0.4,
+      time_trial: 0.3,
+    },
     targetRpe: {
       easy: { min: 3, max: 4 },
       threshold: { min: 7, max: 7 },
       intervals: { min: 8, max: 8 },
       long: { min: 4, max: 5 },
+      time_trial: { min: 9, max: 10 },
+    },
+    fitnessCheck: {
+      everyWeeks: 6,
+      metres: 5000,
+      failedSessions: 3,
+      vdotDrop: 1,
     },
     // SPEC's approximate shares, with a 2-point spread on the single ones.
     paces: {

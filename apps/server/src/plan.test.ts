@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { setPassword } from "./auth.js";
 import { openDb, runMigrations, type Db } from "./db.js";
-import { planCurrentWeek, replanLifts } from "./plan.js";
+import { planCurrentWeek, replanUpcoming } from "./plan.js";
 import {
   block,
   engineDecision,
@@ -48,7 +48,70 @@ beforeEach(() => {
 describe("planCurrentWeek", () => {
   it("does not replan until the current week exists", () => {
     const now = Date.UTC(2026, 10, 4, 15);
-    expect(db.transaction((tx) => replanLifts(tx, now))).toBe(0);
+    expect(db.transaction((tx) => replanUpcoming(tx, now))).toBe(0);
+  });
+
+  it("replans upcoming runs when the setup run changes", () => {
+    seedExercises(db, 0);
+    seedTemplates(db, 0);
+    ownerIn("America/New_York");
+    const now = Date.UTC(2026, 10, 4, 15); // Wed
+    planCurrentWeek(db, now);
+    const runItems = () =>
+      db
+        .select()
+        .from(plannedSession)
+        .all()
+        .filter((s) => s.modality === "run" && s.date >= "2026-11-04")
+        .map(
+          (s) =>
+            db
+              .select()
+              .from(plannedItem)
+              .where(eq(plannedItem.plannedSessionId, s.id))
+              .get()!.targets,
+        );
+    expect(runItems().every((t) => t.pace === null)).toBe(true);
+    // As if an older plan had made Friday's quality run intervals.
+    const friday = db
+      .select()
+      .from(plannedSession)
+      .all()
+      .find((s) => s.modality === "run" && s.date === "2026-11-06")!;
+    db.update(plannedSession)
+      .set({ workoutType: "intervals" })
+      .where(eq(plannedSession.id, friday.id))
+      .run();
+
+    db.update(settings)
+      .set({
+        onboarding: {
+          completedAt: now,
+          lifts: [],
+          run: {
+            distanceValue: 5,
+            distanceUnit: "km",
+            durationSec: 20 * 60,
+            rpe: 9,
+            weeklyDistance: 20,
+            date: "2026-11-01",
+          },
+          climb: null,
+        },
+      })
+      .where(eq(settings.id, SETTINGS_ID))
+      .run();
+    expect(db.transaction((tx) => replanUpcoming(tx, now))).toBeGreaterThan(0);
+    const items = runItems();
+    expect(items).toHaveLength(2);
+    for (const t of items) expect(t.pace).not.toBeNull();
+    expect(
+      db
+        .select()
+        .from(plannedSession)
+        .where(eq(plannedSession.id, friday.id))
+        .get()!.workoutType,
+    ).toBe("threshold");
   });
 
   it("plans a week once, with the seeded templates", () => {

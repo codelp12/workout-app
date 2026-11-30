@@ -152,10 +152,11 @@ export function planCurrentWeek(db: Db, now: number): boolean {
 }
 
 /**
- * Replans only this week's upcoming, unstarted lift sessions after training
- * inputs change. The calendar, sessions and client overrides remain untouched.
+ * Replans only this week's upcoming, unstarted lift and run sessions after
+ * training inputs change, e.g. a new setup run's VDOT. The calendar, sessions
+ * and client overrides remain untouched.
  */
-export function replanLifts(tx: Tx, now: number): number {
+export function replanUpcoming(tx: Tx, now: number): number {
   const owner = ownerSettings(tx, now);
   const today = localDateAt(owner.timezone, now);
   const weekStart = weekStartOf(today);
@@ -191,7 +192,7 @@ export function replanLifts(tx: Tx, now: number): number {
     .filter(
       (session) =>
         session.deletedAt === null &&
-        session.modality === "lift" &&
+        (session.modality === "lift" || session.modality === "run") &&
         session.status === "planned" &&
         session.date >= today &&
         !liveLogs.has(session.id),
@@ -224,8 +225,18 @@ export function replanLifts(tx: Tx, now: number): number {
     decisionsByItem.set(decision.plannedItemId, decision);
   }
 
+  const plannedSessions = new Map(plan.sessions.map((s) => [s.id, s]));
   let written = 0;
   for (const session of sessions) {
+    // A run's type can change too, e.g. which quality run is due.
+    const workoutType = plannedSessions.get(session.id)?.workoutType;
+    if (workoutType && workoutType !== session.workoutType) {
+      tx.update(plannedSession)
+        .set({ workoutType, updatedAt: now, serverSeq: nextSeq(tx) })
+        .where(eq(plannedSession.id, session.id))
+        .run();
+      written++;
+    }
     const plannedItems = plannedBySession.get(session.id) ?? [];
     const plannedIds = new Set(plannedItems.map((item) => item.id));
     const existingItems = itemsBySession.get(session.id) ?? [];

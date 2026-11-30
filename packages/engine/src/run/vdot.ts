@@ -47,7 +47,8 @@ export type Vdot = {
   value: number;
   /** When the race or time trial was, if known. */
   date: string | null;
-  source: "setup";
+  /** Setup, a logged time trial, or a drop after failed quality sessions. */
+  source: "setup" | "time_trial" | "quality_drop";
 };
 
 /** VDOT from the setup run, or `null` without one long enough to read. */
@@ -112,4 +113,16 @@ export function trainingPaces(
 export function formatPace(seconds: number): string {
   const total = Math.round(seconds);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/** Seconds to race `metres` at `vdot`: `vdotFromRace` solved for time. */
+export function raceTime(vdot: number, metres: number): number {
+  let fast = 60;
+  let slow = 36000;
+  for (let i = 0; i < 60; i++) {
+    const mid = (fast + slow) / 2;
+    if (vdotFromRace(metres, mid) > vdot) fast = mid;
+    else slow = mid;
+  }
+  return (fast + slow) / 2;
 }

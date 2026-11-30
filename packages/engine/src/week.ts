@@ -57,13 +57,16 @@ import {
   type LiftSessionLog,
   type LiftTarget,
 } from "./stubs/lift.js";
-import { toWeightUnit } from "./units.js";
+import { toDistanceUnit, toWeightUnit } from "./units.js";
 import {
   progressExercise,
   type ProgressionExercise,
   type SlotScheme,
 } from "./lift/progression.js";
-import { runStub, type RunSessionLog } from "./stubs/run.js";
+import { type RunSessionLog } from "./stubs/run.js";
+import { planRunWeek, RUN_VERSION, type RunHistory } from "./run/plan.js";
+import type { QualityProgress } from "./run/quality.js";
+import { MIN_VDOT_METRES, vdotFromRace, vdotFromSetup } from "./run/vdot.js";
 import type { EngineContext, Reason } from "./types.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
@@ -237,6 +240,21 @@ export function groupLogs(rows: {
       climbTypes.set(item.plannedSessionId, type);
     }
   }
+  const runPlanned = new Map<
+    string,
+    { workoutType: unknown; progress: QualityProgress }
+  >();
+  for (const item of live(rows.items ?? [])) {
+    const quality = item.targets.quality as Record<string, unknown> | null;
+    const work = num(quality?.work);
+    const advances = num(quality?.advances);
+    if (item.exerciseId === null && work !== null && advances !== null) {
+      runPlanned.set(item.plannedSessionId, {
+        workoutType: item.targets.workoutType,
+        progress: { work, advances },
+      });
+    }
+  }
   const logs: PlanLogs = { lift: [], run: [], climb: [] };
   const sessions = [...live(rows.sessions)].sort(
     (a, b) =>
@@ -254,7 +272,18 @@ export function groupLogs(rows: {
         ...(planned ? { targets: planned } : {}),
       });
     } else if (s.modality === "run") {
-      for (const run of runs.get(s.id) ?? []) logs.run.push({ session, run });
+      const planned = s.plannedSessionId
+        ? runPlanned.get(s.plannedSessionId)
+        : undefined;
+      for (const run of runs.get(s.id) ?? []) {
+        // A run logged as another type isn't judged against this plan.
+        const matches = planned?.workoutType === run.workoutType;
+        logs.run.push({
+          session,
+          run,
+          ...(planned && matches ? { planned: planned.progress } : {}),
+        });
+      }
     } else if (s.modality === "climb") {
       const workoutType = s.plannedSessionId
         ? climbTypes.get(s.plannedSessionId)
@@ -558,6 +587,150 @@ const templateFor = (input: WeekPlanInput, key: string) =>
     (t) => t.id === defaultTemplateId(key) && t.deletedAt === null,
   );
 
+/** How many past weeks the run engine looks back over. */
+const RUN_HISTORY_WEEKS = 6;
+
+/** The run engine's view of setup and logged runs, in the plan's unit. */
+function runHistory(
+  input: WeekPlanInput,
+  calendar: LiftStateCalendar,
+  config: EngineConfig,
+): RunHistory {
+  const unit = input.settings.distanceUnit;
+  const setup = input.settings.onboarding?.run ?? null;
+  const logs = input.logs.run.filter(
+    (l) => l.session.localDate < input.weekStart,
+  );
+  const weeks = Array.from({ length: RUN_HISTORY_WEEKS }, (_, i) => {
+    const start = addDays(input.weekStart, -7 * (RUN_HISTORY_WEEKS - i));
+    const end = addDays(start, 7);
+    const actual = logs
+      .filter((l) => l.session.localDate >= start && l.session.localDate < end)
+      .reduce(
+        (sum, l) =>
+          sum +
+          (l.run.distanceValue === null
+            ? 0
+            : toDistanceUnit(
+                { value: l.run.distanceValue, unit: l.run.distanceUnit },
+                unit,
+              )),
+        0,
+      );
+    return {
+      type: calendar.weekTypeOf?.(start) ?? ("loading" as const),
+      planned: null,
+      actual,
+    };
+  });
+  const quality: RunHistory["quality"] = {};
+  let lastLongMinutes: number | null = null;
+  let lastLongDate = "";
+  let lastQualityType: RunHistory["lastQualityType"] = null;
+  let lastQualityDate = "";
+  // Open-block mode (§5.2): only time trials raise VDOT; a run of quality
+  // sessions over target RPE lowers it.
+  const check = config.run.fitnessCheck;
+  let vdot = vdotFromSetup(setup);
+  let overTarget = 0;
+  for (const { session, run, planned } of logs) {
+    const type = run.workoutType;
+    if (
+      type === "time_trial" &&
+      run.distanceValue !== null &&
+      run.durationSec !== null &&
+      run.durationSec > 0
+    ) {
+      const metres =
+        toDistanceUnit(
+          { value: run.distanceValue, unit: run.distanceUnit },
+          "km",
+        ) * 1000;
+      if (metres >= MIN_VDOT_METRES) {
+        vdot = {
+          value: vdotFromRace(metres, run.durationSec),
+          date: session.localDate,
+          source: "time_trial",
+        };
+        overTarget = 0;
+      }
+    }
+    if (
+      (type === "threshold" || type === "intervals") &&
+      planned &&
+      typeof run.rpe === "number"
+    ) {
+      if (run.rpe > config.run.targetRpe[type].max) overTarget++;
+      else overTarget = 0;
+      if (vdot && overTarget >= check.failedSessions) {
+        vdot = {
+          ...vdot,
+          value: vdot.value - check.vdotDrop,
+          source: "quality_drop",
+        };
+        overTarget = 0;
+      }
+    }
+    if (
+      (type === "threshold" || type === "intervals") &&
+      session.localDate >= lastQualityDate
+    ) {
+      lastQualityDate = session.localDate;
+      lastQualityType = type;
+    }
+    if ((type === "threshold" || type === "intervals") && planned) {
+      const previous = quality[type];
+      if (!previous || previous.date <= session.localDate) {
+        quality[type] = {
+          ...planned,
+          completed: true,
+          rpe: run.rpe ?? null,
+          date: session.localDate,
+        };
+      }
+    }
+    if (
+      type === "long" &&
+      run.durationSec !== null &&
+      session.localDate >= lastLongDate
+    ) {
+      lastLongDate = session.localDate;
+      lastLongMinutes = run.durationSec / 60;
+    }
+  }
+  const sinceCheck = vdot?.date
+    ? Math.floor(daysBetween(vdot.date, input.weekStart) / 7)
+    : null;
+  const fitnessCheckDue: RunHistory["fitnessCheckDue"] =
+    sinceCheck === null
+      ? {
+          code: "fitness_check_due",
+          text: vdot
+            ? "Fitness check: your setup run has no date."
+            : "Fitness check: no race or time trial yet.",
+        }
+      : sinceCheck >= check.everyWeeks
+        ? {
+            code: "fitness_check_due",
+            text: `Fitness check: ${sinceCheck} weeks since your last VDOT (${vdot!.date}).`,
+          }
+        : null;
+  return {
+    vdot,
+    fitnessCheckDue,
+    setupWeekly: setup
+      ? toDistanceUnit(
+          { value: setup.weeklyDistance, unit: setup.distanceUnit },
+          unit,
+        )
+      : null,
+    weeks,
+    quality,
+    lastLongMinutes,
+    lastQualityType,
+  };
+}
+
 /**
  * Plans a week (SPEC §3.2, §5.4): the block calendar position, then
  * {@link DEFAULT_WEEK}'s sessions with lift progression and the run/climb
@@ -595,8 +768,13 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     engineVersion: PLAN_VERSION,
   };
 
-  let run = runStub.initState(settings.onboarding);
-  for (const log of input.logs.run) run = runStub.update(run, log);
+  const runPlan = planRunWeek({
+    history: runHistory(input, calendar, config),
+    weekType: type,
+    readiness: "green",
+    unit: settings.distanceUnit,
+    config: config.run,
+  });
   let climb = climbStub.initState(settings.onboarding);
   for (const log of input.logs.climb) climb = climbStub.update(climb, log);
 
@@ -778,19 +956,11 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       }
     } else if (spec.modality === "run") {
       const runType: RunWorkoutType =
-        spec.workoutType === "quality"
-          ? position.index % 2 === 0
-            ? "threshold"
-            : "intervals"
-          : spec.workoutType;
+        spec.workoutType === "quality" ? runPlan.qualityType : spec.workoutType;
       workoutType = runType;
       intent = spec.intent;
-      version = runStub.version;
-      const { reasons, ...rest } = runStub.prescribe(
-        run,
-        { workoutType: runType },
-        ctx,
-      );
+      version = RUN_VERSION;
+      const { reasons, ...rest } = runPlan.plan[runType];
       targets.push({
         kind: "run_segment",
         exerciseId: null,
