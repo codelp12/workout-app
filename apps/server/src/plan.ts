@@ -225,8 +225,18 @@ export function replanUpcoming(tx: Tx, now: number): number {
     decisionsByItem.set(decision.plannedItemId, decision);
   }
 
+  const plannedSessions = new Map(plan.sessions.map((s) => [s.id, s]));
   let written = 0;
   for (const session of sessions) {
+    // A run's type can change too, e.g. which quality run is due.
+    const workoutType = plannedSessions.get(session.id)?.workoutType;
+    if (workoutType && workoutType !== session.workoutType) {
+      tx.update(plannedSession)
+        .set({ workoutType, updatedAt: now, serverSeq: nextSeq(tx) })
+        .where(eq(plannedSession.id, session.id))
+        .run();
+      written++;
+    }
     const plannedItems = plannedBySession.get(session.id) ?? [];
     const plannedIds = new Set(plannedItems.map((item) => item.id));
     const existingItems = itemsBySession.get(session.id) ?? [];

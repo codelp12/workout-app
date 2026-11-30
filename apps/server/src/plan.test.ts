@@ -72,6 +72,16 @@ describe("planCurrentWeek", () => {
               .get()!.targets,
         );
     expect(runItems().every((t) => t.pace === null)).toBe(true);
+    // As if an older plan had made Friday's quality run intervals.
+    const friday = db
+      .select()
+      .from(plannedSession)
+      .all()
+      .find((s) => s.modality === "run" && s.date === "2026-11-06")!;
+    db.update(plannedSession)
+      .set({ workoutType: "intervals" })
+      .where(eq(plannedSession.id, friday.id))
+      .run();
 
     db.update(settings)
       .set({
@@ -94,6 +104,13 @@ describe("planCurrentWeek", () => {
     const items = runItems();
     expect(items).toHaveLength(2);
     for (const t of items) expect(t.pace).not.toBeNull();
+    expect(
+      db
+        .select()
+        .from(plannedSession)
+        .where(eq(plannedSession.id, friday.id))
+        .get()!.workoutType,
+    ).toBe("threshold");
   });
 
   it("plans a week once, with the seeded templates", () => {
