@@ -240,13 +240,19 @@ export function groupLogs(rows: {
       climbTypes.set(item.plannedSessionId, type);
     }
   }
-  const runPlanned = new Map<string, QualityProgress>();
+  const runPlanned = new Map<
+    string,
+    { workoutType: unknown; progress: QualityProgress }
+  >();
   for (const item of live(rows.items ?? [])) {
     const quality = item.targets.quality as Record<string, unknown> | null;
     const work = num(quality?.work);
     const advances = num(quality?.advances);
     if (item.exerciseId === null && work !== null && advances !== null) {
-      runPlanned.set(item.plannedSessionId, { work, advances });
+      runPlanned.set(item.plannedSessionId, {
+        workoutType: item.targets.workoutType,
+        progress: { work, advances },
+      });
     }
   }
   const logs: PlanLogs = { lift: [], run: [], climb: [] };
@@ -270,7 +276,13 @@ export function groupLogs(rows: {
         ? runPlanned.get(s.plannedSessionId)
         : undefined;
       for (const run of runs.get(s.id) ?? []) {
-        logs.run.push({ session, run, ...(planned ? { planned } : {}) });
+        // A run logged as another type isn't judged against this plan.
+        const matches = planned?.workoutType === run.workoutType;
+        logs.run.push({
+          session,
+          run,
+          ...(planned && matches ? { planned: planned.progress } : {}),
+        });
       }
     } else if (s.modality === "climb") {
       const workoutType = s.plannedSessionId

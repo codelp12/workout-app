@@ -410,40 +410,47 @@ describe("planWeek", () => {
   });
 
   it("carries a quality run's planned work into the next week", () => {
-    const logs = groupLogs({
-      sessions: [
-        {
-          id: "q",
-          modality: "run",
-          localDate: "2026-10-30",
-          startedAt: 0,
-          plannedSessionId: "p1",
-          deletedAt: null,
-        },
-      ],
-      sets: [],
-      runs: [
-        {
-          sessionLogId: "q",
-          workoutType: "threshold",
-          distanceValue: 4,
-          distanceUnit: "mi",
-          durationSec: 2000,
-          rpe: 7,
-          deletedAt: null,
-        },
-      ],
-      ascents: [],
-      items: [
-        {
-          plannedSessionId: "p1",
-          exerciseId: null,
-          targets: { quality: { work: 3000, advances: 1 } },
-          deletedAt: null,
-        },
-      ],
-    });
+    const logsAs = (workoutType: string) =>
+      groupLogs({
+        sessions: [
+          {
+            id: "q",
+            modality: "run",
+            localDate: "2026-10-30",
+            startedAt: 0,
+            plannedSessionId: "p1",
+            deletedAt: null,
+          },
+        ],
+        sets: [],
+        runs: [
+          {
+            sessionLogId: "q",
+            workoutType,
+            distanceValue: 4,
+            distanceUnit: "mi",
+            durationSec: 2000,
+            rpe: 7,
+            deletedAt: null,
+          },
+        ],
+        ascents: [],
+        items: [
+          {
+            plannedSessionId: "p1",
+            exerciseId: null,
+            targets: {
+              workoutType: "threshold",
+              quality: { work: 3000, advances: 1 },
+            },
+            deletedAt: null,
+          },
+        ],
+      });
+    const logs = logsAs("threshold");
     expect(logs.run[0]?.planned).toEqual({ work: 3000, advances: 1 });
+    // Logged as intervals instead, the threshold plan doesn't carry over.
+    expect(logsAs("intervals").run[0]?.planned).toBeUndefined();
     const next = planWeek(input({ logs }));
     const quality = next.sessions.find(
       (s) =>
