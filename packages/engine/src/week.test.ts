@@ -413,7 +413,7 @@ describe("planWeek", () => {
       ascents: [],
     });
     expect(logs.run).toHaveLength(1);
-    const next = planWeek(input({ logs }));
+    const next = planWeek(input({ logs, settings: withSetup(datedSetup()) }));
     expect(
       next.items.find((i) => i.exerciseId === bench!.exerciseId)?.targets,
     ).toMatchObject({

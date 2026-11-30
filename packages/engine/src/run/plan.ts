@@ -55,6 +55,8 @@ export type RunTargets = {
       })
     | null;
   strides: { count: number; seconds: number } | null;
+  /** A fitness check's all-out part, and the time VDOT predicts for it. */
+  trial: { distance: Distance; goalSec: number | null } | null;
 };
 
 export type RunPlan = Record<
@@ -105,6 +107,7 @@ export function planRunWeek(input: {
     pace: type === "time_trial" ? null : paceOf(type),
     quality: null,
     strides: null,
+    trial: null,
   });
 
   const nextQuality = nextQualityType(history.lastQualityType);
@@ -211,12 +214,41 @@ export function planRunWeek(input: {
   };
   const threshold = qualityFor("threshold");
   const intervals = qualityFor("intervals");
+  const volumeRamping = volume.reasons.some((r) => r.code === "volume_rise");
+  const advancing =
+    qualityType === "threshold"
+      ? threshold.advancing
+      : qualityType === "intervals"
+        ? intervals.advancing
+        : false;
+  const long = longRun({
+    weeklyDistance: weekly,
+    easyPace: mid("long"),
+    lastMinutes: history.lastLongMinutes,
+    othersRamping: volumeRamping && advancing,
+    config,
+  });
+  const trialUnits = Math.round((trialMetres / metresPerUnit) * 100) / 100;
+  // The 5K plus warm-up and cool-down, shrunk to fit the week if needed.
   const trialDistance = tenth(
     Math.max(
-      weekly * config.share.time_trial,
-      (trialMetres / metresPerUnit) * 1.6,
+      trialUnits,
+      Math.min(
+        Math.max(weekly * config.share.time_trial, trialUnits * 1.6),
+        weekly - long.distance,
+      ),
     ),
   );
+  if (qualityType === "time_trial" && long.distance + trialDistance > weekly) {
+    long.distance = tenth(Math.max(0, weekly - trialDistance));
+    const longPace = mid("long");
+    long.minutes =
+      longPace === null ? null : Math.round((long.distance * longPace) / 60);
+    long.reasons.push({
+      code: "long_run_fitness_check",
+      text: "Shorter this week, to fit the fitness check in the week's volume.",
+    });
+  }
   const goal = history.vdot ? raceTime(history.vdot.value, trialMetres) : null;
   const easyMid = mid("easy");
   const timeTrial = {
@@ -225,10 +257,8 @@ export function planRunWeek(input: {
     minutes:
       goal === null || easyMid === null
         ? null
-        : Math.round(
-            (goal + (trialDistance - trialMetres / metresPerUnit) * easyMid) /
-              60,
-          ),
+        : Math.round((goal + (trialDistance - trialUnits) * easyMid) / 60),
+    trial: { distance: { value: trialUnits, unit }, goalSec: goal },
     reasons: [...volume.reasons, ...trialReasons()],
     advancing: false,
   };
@@ -239,14 +269,6 @@ export function planRunWeek(input: {
         ? threshold
         : intervals;
 
-  const volumeRamping = volume.reasons.some((r) => r.code === "volume_rise");
-  const long = longRun({
-    weeklyDistance: weekly,
-    easyPace: mid("long"),
-    lastMinutes: history.lastLongMinutes,
-    othersRamping: volumeRamping && chosen.advancing,
-    config,
-  });
   const easyDistance = tenth(
     Math.max(0, weekly - long.distance - (chosen.distance?.value ?? 0)),
   );

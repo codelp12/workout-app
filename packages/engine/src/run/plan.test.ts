@@ -117,4 +117,17 @@ describe("planRunWeek", () => {
   it("leaves strides off in a deload", () => {
     expect(plan({}, "deload").plan.easy.strides).toBeNull();
   });
+
+  it("fits a fitness check into a low-mileage week", () => {
+    const due = { code: "fitness_check_due", text: "Fitness check." };
+    const week = plan({ setupWeekly: 6, fitnessCheckDue: due });
+    expect(week.qualityType).toBe("time_trial");
+    const { long, easy, time_trial: trial } = week.plan;
+    expect(
+      long.distance!.value + easy.distance!.value + trial.distance!.value,
+    ).toBeLessThanOrEqual(6.3 + 0.05);
+    expect(trial.trial?.distance).toEqual({ value: 3.11, unit: "mi" });
+    expect(trial.trial?.goalSec).toBeCloseTo(20 * 60, -1);
+    expect(trial.pace).toBeNull();
+  });
 });
