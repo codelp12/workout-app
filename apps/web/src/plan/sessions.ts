@@ -48,7 +48,9 @@ export type SessionView = {
 export type LiftTargets = Omit<LiftItem, "exerciseId" | "reasons">;
 /** Plans from before the running engine (`stub-1`) have no paces or reps. */
 export type RunTargets = Omit<RunPrescription, "reasons"> &
-  Partial<Pick<PlannedRun, "pace" | "minutes" | "quality" | "strides">>;
+  Partial<
+    Pick<PlannedRun, "pace" | "minutes" | "quality" | "strides" | "trial">
+  >;
 export type ClimbTargets = Omit<ClimbPrescription, "reasons">;
 
 const WORKOUT_NAMES: Record<string, string> = {
@@ -127,6 +129,8 @@ export function runDetail(run: RunTargets): string[] {
       ? formatAmount(run.distance.value, run.distance.unit)
       : "By feel",
     run.minutes != null && `about ${run.minutes} min`,
+    run.trial &&
+      `${formatAmount(run.trial.distance.value, run.trial.distance.unit)} all-out${run.trial.goalSec === null ? "" : `, goal ${formatPace(run.trial.goalSec)}`}`,
     reps &&
       `${reps.count} × ${formatMinutes(reps.minutes)}${reps.recoveryMinutes > 0 ? ` (${formatMinutes(reps.recoveryMinutes)} jog)` : ""}`,
     run.pace &&
