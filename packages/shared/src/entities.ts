@@ -181,7 +181,7 @@ export const onboardingSchema = z.object({
       rir,
     }),
   ),
-  /** A recent hard run, plus typical weekly volume. */
+  /** A recent race or time trial, plus typical weekly volume. */
   run: z
     .object({
       distanceValue: z.number().positive(),
@@ -189,6 +189,8 @@ export const onboardingSchema = z.object({
       durationSec: z.int().positive(),
       rpe,
       weeklyDistance: z.number().nonnegative(),
+      /** When the run was; answers saved before #181 don't have it. */
+      date: localDate.optional(),
     })
     .nullable(),
   /** Grades like `V4` (boulder) or `5.11a` (route). */

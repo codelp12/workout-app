@@ -1,15 +1,24 @@
-import { GRADE_SCALES, roundToLoadable } from "@workout-app/engine";
+import {
+  ENGINE_CONFIG,
+  formatPace,
+  GRADE_SCALES,
+  roundToLoadable,
+  trainingPaces,
+  vdotFromSetup,
+} from "@workout-app/engine";
 import {
   MAIN_LIFTS,
   type ClimbDiscipline,
+  type DistanceUnit,
   type Onboarding as Answers,
 } from "@workout-app/shared";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { ChipGroup } from "../components/ChipGroup";
 import { Skeleton } from "../components/Skeleton";
 import { Stepper } from "../components/Stepper";
 import { EquipmentEditor } from "../settings/EquipmentEditor";
+import { useLocalDate } from "../plan/use-local-date";
 import { markOnboardingOffered } from "../settings/onboarding-flag";
 import { Section, Subsection } from "../settings/Sections";
 import {
@@ -17,7 +26,7 @@ import {
   updateSettings,
   type SettingsData,
 } from "../settings/settings";
-import { button, buttonBase, toggle } from "../ui";
+import { button, buttonBase, input, toggle } from "../ui";
 import { useLiveQuery } from "../use-live-query";
 import { Screen } from "./Screen";
 
@@ -28,7 +37,53 @@ type Run = {
   seconds: number;
   rpe: number;
   weekly: number;
+  /** `YYYY-MM-DD`, or empty if unknown. */
+  date: string;
+  unit: DistanceUnit;
 };
+
+const PACE_LABELS = {
+  easy: "Easy",
+  marathon: "Marathon",
+  threshold: "Threshold",
+  interval: "Interval",
+  repetition: "Repetition",
+} as const;
+
+function Paces({ run }: { run: Run }) {
+  const { unit } = run;
+  const vdot = vdotFromSetup({
+    distanceValue: run.distance,
+    distanceUnit: unit,
+    durationSec: Math.max(1, run.minutes * 60 + run.seconds),
+    rpe: run.rpe,
+    weeklyDistance: run.weekly,
+  });
+  if (!vdot) {
+    return (
+      <p className="text-sm text-fg-muted">
+        Paces need a run of at least 1.5 km (0.93 mi).
+      </p>
+    );
+  }
+  return (
+    <Subsection title={`VDOT ${vdot.value.toFixed(1)}`}>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        {trainingPaces(vdot.value, unit, ENGINE_CONFIG.run).map((p) => (
+          <Fragment key={p.zone}>
+            <dt className="font-medium">{PACE_LABELS[p.zone]}</dt>
+            <dd className="text-fg-muted">
+              {formatPace(p.pace.min)}–{formatPace(p.pace.max)}/{unit} · RPE{" "}
+              {p.rpe.min === p.rpe.max
+                ? p.rpe.min
+                : `${p.rpe.min}–${p.rpe.max}`}
+            </dd>
+          </Fragment>
+        ))}
+      </dl>
+    </Subsection>
+  );
+}
 type Climb = { discipline: ClimbDiscipline; limit: string; volume: string };
 
 const STEPS = ["Equipment", "Lifts", "Running", "Climbing"] as const;
@@ -157,11 +212,12 @@ function RunStep({
   setRun: (run: Run | null) => void;
 }) {
   const unit = settings.distanceUnit;
+  const today = useLocalDate(settings.timezone);
   return (
-    <Section title="A recent run">
+    <Section title="A recent race or time trial">
       <p className="text-sm text-fg-muted">
-        Your best recent hard effort, like a 5K or a 30-minute run, and how much
-        you run in a typical week.
+        A recent all-out effort, like a 5K race or a 30-minute time trial, sets
+        your training paces. Then how much you run in a typical week.
       </p>
       <Included
         label="Add a recent run"
@@ -173,8 +229,10 @@ function RunStep({
                   distance: unit === "mi" ? 3.1 : 5,
                   minutes: 25,
                   seconds: 0,
-                  rpe: 8,
+                  rpe: 9,
                   weekly: unit === "mi" ? 10 : 16,
+                  date: today ?? "",
+                  unit,
                 }
               : null,
           )
@@ -187,7 +245,7 @@ function RunStep({
               value={run.distance}
               step={0.1}
               min={0.1}
-              unit={unit}
+              unit={run.unit}
               onValueChange={(distance) => setRun({ ...run, distance })}
             />
             <div className="grid grid-cols-2 gap-2">
@@ -205,6 +263,17 @@ function RunStep({
                 onValueChange={(seconds) => setRun({ ...run, seconds })}
               />
             </div>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Date
+              <input
+                type="date"
+                className={`${input} min-h-tap`}
+                value={run.date}
+                max={today ?? undefined}
+                onChange={(e) => setRun({ ...run, date: e.target.value })}
+              />
+            </label>
+            <Paces run={run} />
             <Subsection title="How hard was it? (RPE)">
               <ChipGroup
                 type="single"
@@ -220,7 +289,7 @@ function RunStep({
               value={run.weekly}
               step={1}
               min={0}
-              unit={unit}
+              unit={run.unit}
               onValueChange={(weekly) => setRun({ ...run, weekly })}
             />
           </>
@@ -304,10 +373,13 @@ function fromAnswers(answers: Answers | null) {
   const run: Run | null = r
     ? {
         distance: r.distanceValue,
+        // Kept in the unit it was saved in, so reopening setup doesn't round it.
+        unit: r.distanceUnit,
         minutes: Math.floor(r.durationSec / 60),
         seconds: r.durationSec % 60,
         rpe: r.rpe,
         weekly: r.weeklyDistance,
+        date: r.date ?? "",
       }
     : null;
   const c = answers?.climb;
@@ -320,6 +392,7 @@ function fromAnswers(answers: Answers | null) {
 function Wizard({ settings }: { settings: SettingsData }) {
   const navigate = useNavigate();
   const [initial] = useState(() => fromAnswers(settings.onboarding));
+  const today = useLocalDate(settings.timezone);
   const [step, setStep] = useState(0);
   const [lifts, setLifts] = useState(initial.lifts);
   const [run, setRun] = useState(initial.run);
@@ -350,10 +423,12 @@ function Wizard({ settings }: { settings: SettingsData }) {
         }),
         run: run && {
           distanceValue: run.distance,
-          distanceUnit: s.distanceUnit,
+          distanceUnit: run.unit,
           durationSec: Math.max(1, run.minutes * 60 + run.seconds),
           rpe: run.rpe,
           weeklyDistance: run.weekly,
+          // A typed date can get past the field's max; a race is in the past.
+          ...(run.date && today && run.date <= today ? { date: run.date } : {}),
         },
         climb: climb && {
           discipline: climb.discipline,

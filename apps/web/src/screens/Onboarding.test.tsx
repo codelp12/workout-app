@@ -2,6 +2,7 @@
 import "fake-indexeddb/auto";
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -14,6 +15,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ToastProvider } from "../components/Toast";
 import { Navigation } from "../Navigation";
 import { onboardingOffered } from "../settings/onboarding-flag";
+import { updateSettings } from "../settings/settings";
 import { localDb } from "../sync";
 
 beforeAll(() => {
@@ -84,6 +86,12 @@ describe("Onboarding", () => {
     await user.click(screen.getByRole("button", { name: "Add a recent run" }));
     await user.click(screen.getByRole("button", { name: "Increase Minutes" }));
     await user.click(radio("Run effort (RPE)", "9"));
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2026-11-01" },
+    });
+    // 3.1 mi in 26:00.
+    expect(screen.getByText("VDOT 36.5")).toBeTruthy();
+    expect(screen.getByText("Threshold")).toBeTruthy();
     await user.click(next());
 
     expect(screen.getByText("Step 4 of 4: Climbing")).toBeTruthy();
@@ -114,11 +122,45 @@ describe("Onboarding", () => {
         durationSec: 26 * 60,
         rpe: 9,
         weeklyDistance: 10,
+        date: "2026-11-01",
       },
       climb: { discipline: "boulder", limitGrade: "V6", volumeGrade: "V4" },
     });
     expect(row?.onboarding?.completedAt).toBeGreaterThan(0);
     expect(onboardingOffered()).toBe(true);
+
+    cleanup();
+    renderAt("/settings");
+    expect(
+      await screen.findByText("VDOT 36.5 from your setup run on 2026-11-01."),
+    ).toBeTruthy();
+  });
+
+  it("keeps a saved run's unit and drops a future date", async () => {
+    const user = userEvent.setup();
+    renderAt("/onboarding");
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: "Add a recent run" }));
+    fireEvent.change(screen.getByLabelText("Date"), {
+      target: { value: "2999-01-01" },
+    });
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: "Finish" }));
+    await screen.findByRole("heading", { level: 1, name: "Today" });
+    const run = (await saved())?.onboarding?.run;
+    expect(run).toMatchObject({ distanceValue: 3.1, distanceUnit: "mi" });
+    expect(run?.date).toBeUndefined();
+    cleanup();
+
+    await updateSettings(() => ({ distanceUnit: "km" }));
+    renderAt("/onboarding");
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await user.click(next());
+    expect(
+      screen.getByRole<HTMLInputElement>("spinbutton", { name: "Distance" })
+        .value,
+    ).toBe("3.1");
   });
 
   it("skipping saves nothing but doesn't ask again on this device", async () => {

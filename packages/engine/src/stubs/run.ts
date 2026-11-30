@@ -2,6 +2,7 @@ import type { Onboarding, RunLog, SessionLog } from "@workout-app/shared";
 import type { Range, RunWorkoutType } from "../config.js";
 import { RUN_WORKOUT_TYPES } from "../config.js";
 import type { ModalityEngine, Reason } from "../types.js";
+import { vdotFromSetup, type Vdot } from "../run/vdot.js";
 import { formatAmount, toDistanceUnit, type Distance } from "../units.js";
 
 export type RunIntent = { workoutType: RunWorkoutType };
@@ -15,6 +16,8 @@ export type RunExposure = {
 export type RunState = {
   /** Typical weekly volume from onboarding. */
   weeklyDistance: Distance | null;
+  /** From the setup race or time trial; nothing prescribes from it yet. */
+  vdot: Vdot | null;
   /** The latest run of each type. */
   last: Partial<Record<RunWorkoutType, RunExposure>>;
 };
@@ -46,6 +49,7 @@ function initState(onboarding: Onboarding | null): RunState {
     weeklyDistance: run
       ? { value: run.weeklyDistance, unit: run.distanceUnit }
       : null,
+    vdot: vdotFromSetup(run ?? null),
     last: {},
   };
 }
