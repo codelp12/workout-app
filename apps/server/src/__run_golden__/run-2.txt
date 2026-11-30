@@ -1,0 +1,84 @@
+# week 0 2026-01-05 loading
+## 2026-01-05 easy: 6.3mi · 59min · easy 537–592s · - · - · RPE 3–4
+- Your setup week was 20. First weeks: 5% at most. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-01-09 threshold: 6.3mi · 57min · threshold 439–455s · W 2160m 2×5 · - · RPE 7–7
+- Your setup week was 20. First weeks: 5% at most. Starting at 10 minutes of work.
+## 2026-01-11 long: 8.4mi · 79min · easy 537–592s · - · - · RPE 4–5
+- Your setup week was 20. First weeks: 5% at most. 40% of the week's 21.
+# week 1 2026-01-12 loading
+## 2026-01-12 easy: 6.8mi · 64min · easy 537–592s · - · - · RPE 3–4
+- Your last 1 loading week averaged 21.6. First weeks: 5% at most. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-01-16 intervals: 6.8mi · 60min · interval 397–410s · W 2395m 3×3.5 · - · RPE 8–8
+- Your last 1 loading week averaged 21.6. First weeks: 5% at most. Starting at 10 minutes of work.
+## 2026-01-18 long: 9mi · 85min · easy 537–592s · - · - · RPE 4–5
+- Your last 1 loading week averaged 21.6. First weeks: 5% at most. 40% of the week's 22.6.
+# week 2 2026-01-19 loading
+## 2026-01-19 easy: 8.3mi · 78min · easy 537–592s · - · - · RPE 3–4
+- Your last 2 loading weeks averaged 21.8. Up to 10% more. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-01-23 threshold: 7.2mi · 65min · threshold 439–455s · W 2376m 2×5.5 · - · RPE 7–7
+- Your last 2 loading weeks averaged 21.8. Up to 10% more. Last one was RPE 7, at or under 7: 10% more work.
+## 2026-01-25 long: 8.5mi · 80min · easy 537–592s · - · - · RPE 4–5
+- Your last 2 loading weeks averaged 21.8. Up to 10% more. 40% of the week's 24. Volume and quality both step up this week, so the long run stays at 80 minutes.
+# week 3 2026-01-26 deload
+## 2026-01-26 easy: 5.3mi · 50min · easy 537–592s · - · - · RPE 3–4
+- Your last 3 loading weeks averaged 22.4. Deload week: 20% less. The easy run is what's left of the week.
+## 2026-01-30 intervals: 5.4mi · 47min · interval 397–410s · W 2395m 3×3.5 · - · RPE 8–8
+- Your last 3 loading weeks averaged 22.4. Deload week: 20% less. Last one was RPE 8, at or under 8: 10% more work. Capped at 8% of the week. At least 10 minutes of work. Deload week: 20% less work.
+## 2026-02-01 long: 7.2mi · 68min · easy 537–592s · - · - · RPE 4–5
+- Your last 3 loading weeks averaged 22.4. Deload week: 20% less. 40% of the week's 17.9.
+# week 4 2026-02-02 loading
+## 2026-02-02 easy: 9mi · 85min · easy 537–592s · - · - · RPE 3–4
+- Your last 3 loading weeks averaged 22.4. Up to 10% more. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-02-06 time_trial: 7.4mi · 62min · - · - · trial 3.11mi · RPE 9–10
+- Your last 3 loading weeks averaged 22.4. Up to 10% more. Fitness check: 6 weeks since your last VDOT (2025-12-22). Run 5 km all-out. VDOT 45.0 says about 21:48; log it as a time trial and your paces follow it.
+## 2026-02-08 long: 8.2mi · 77min · easy 537–592s · - · - · RPE 4–5
+- Your last 3 loading weeks averaged 22.4. Up to 10% more. 40% of the week's 24.6. At most 10 minutes longer than last week's 68.
+# week 5 2026-02-09 loading
+## 2026-02-09 easy: 8.4mi · 78min · easy 531–585s · - · - · RPE 3–4
+- Your last 4 loading weeks averaged 21.9. Up to 10% more. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-02-13 threshold: 7.2mi · 64min · threshold 434–450s · W 2613m 1×12 · - · RPE 7–7
+- Your last 4 loading weeks averaged 21.9. Up to 10% more. Last one was RPE 7, at or under 7: 10% more work.
+## 2026-02-15 long: 8.5mi · 79min · easy 531–585s · - · - · RPE 4–5
+- Your last 4 loading weeks averaged 21.9. Up to 10% more. 40% of the week's 24.1. Volume and quality both step up this week, so the long run stays at 79 minutes.
+# week 6 2026-02-16 loading
+## 2026-02-16 easy: 9.1mi · 85min · easy 531–585s · - · - · RPE 3–4
+- Your last 4 loading weeks averaged 22.5. Up to 10% more. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-02-20 intervals: 7.4mi · 64min · interval 392–405s · W 2635m 3×3.5 · - · RPE 8–8
+- Your last 4 loading weeks averaged 22.5. Up to 10% more. Last one was RPE 8, at or under 8: 10% more work.
+## 2026-02-22 long: 8.3mi · 77min · easy 531–585s · - · - · RPE 4–5
+- Your last 4 loading weeks averaged 22.5. Up to 10% more. 40% of the week's 24.8. Volume and quality both step up this week, so the long run stays at 77 minutes.
+# week 7 2026-02-23 deload
+## 2026-02-23 easy: 5.6mi · 52min · easy 531–585s · - · - · RPE 3–4
+- Your last 4 loading weeks averaged 23.3. Deload week: 20% less. The easy run is what's left of the week.
+## 2026-02-27 threshold: 5.6mi · 49min · threshold 434–450s · W 2875m 1×10.5 · - · RPE 7–7
+- Your last 4 loading weeks averaged 23.3. Deload week: 20% less. Last one was RPE 7, at or under 7: 10% more work. Deload week: 20% less work.
+## 2026-03-01 long: 7.4mi · 69min · easy 531–585s · - · - · RPE 4–5
+- Your last 4 loading weeks averaged 23.3. Deload week: 20% less. 40% of the week's 18.6.
+# week 8 2026-03-02 loading
+## 2026-03-02 easy: 10.6mi · 99min · easy 531–585s · - · - · RPE 3–4
+- Your last 4 loading weeks averaged 23.3. Up to 10% more. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-03-06 intervals: 7.7mi · 67min · interval 392–405s · W 2898m 3×4 · - · RPE 8–8
+- Your last 4 loading weeks averaged 23.3. Up to 10% more. Last one was RPE 8, at or under 8: 10% more work.
+## 2026-03-08 long: 7.3mi · 68min · easy 531–585s · - · - · RPE 4–5
+- Your last 4 loading weeks averaged 23.3. Up to 10% more. 40% of the week's 25.6. Volume and quality both step up this week, so the long run stays at 68 minutes.
+# week 9 2026-03-09 loading
+## 2026-03-09 easy: 10.5mi · 98min · easy 531–585s · - · - · RPE 3–4
+- Your last 3 loading weeks averaged 23.2. Up to 10% more. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-03-13 intervals: 7.7mi · 67min · interval 392–405s · W 2898m 3×4 · - · RPE 8–8
+- Your last 3 loading weeks averaged 23.2. Up to 10% more. Last one was RPE 8, at or under 8: 10% more work.
+## 2026-03-15 long: 7.3mi · 68min · easy 531–585s · - · - · RPE 4–5
+- Your last 3 loading weeks averaged 23.2. Up to 10% more. 40% of the week's 25.5. Volume and quality both step up this week, so the long run stays at 68 minutes.
+# week 10 2026-03-16 loading
+## 2026-03-16 easy: 11.9mi · 111min · easy 531–585s · - · - · RPE 3–4
+- Your last 3 loading weeks averaged 24.7. Up to 10% more. The easy run is what's left of the week. Optional: 6 × 20 s strides at the end.
+## 2026-03-20 threshold: 8.2mi · 72min · threshold 434–450s · W 3162m 1×14.5 · - · RPE 7–7
+- Your last 3 loading weeks averaged 24.7. Up to 10% more. Last one was RPE 7, at or under 7: 10% more work.
+## 2026-03-22 long: 7.1mi · 66min · easy 531–585s · - · - · RPE 4–5
+- Your last 3 loading weeks averaged 24.7. Up to 10% more. 40% of the week's 27.2. Volume and quality both step up this week, so the long run stays at 66 minutes.
+# week 11 2026-03-23 deload
+## 2026-03-23 easy: 6.3mi · 59min · easy 531–585s · - · - · RPE 3–4
+- Your last 3 loading weeks averaged 25.8. Deload week: 20% less. The easy run is what's left of the week.
+## 2026-03-27 intervals: 6.2mi · 54min · interval 392–405s · W 2652m 2×5 · - · RPE 8–8
+- Your last 3 loading weeks averaged 25.8. Deload week: 20% less. Last one was RPE 8, at or under 8: 10% more work. Capped at 8% of the week. Deload week: 20% less work.
+## 2026-03-29 long: 8.1mi · 75min · easy 531–585s · - · - · RPE 4–5
+- Your last 3 loading weeks averaged 25.8. Deload week: 20% less. 40% of the week's 20.6. At most 10 minutes longer than last week's 66.
