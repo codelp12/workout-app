@@ -100,4 +100,73 @@ describe("runFeedback", () => {
       "This week: 9 mi of 15 mi planned. Missed runs aren't made up.",
     );
   });
+
+  it("compares a time trial with its all-out part and goal", () => {
+    const feedback = runFeedback({
+      planned: {
+        workoutType: "time_trial",
+        distance: { value: 5, unit: "mi" },
+        minutes: 40,
+        pace: null,
+        trial: { distance: { value: 3.11, unit: "mi" }, goalSec: 1200 },
+      },
+      run: run({
+        workoutType: "time_trial",
+        distance: 3.11,
+        durationSec: 1190,
+      }),
+      week: null,
+      config,
+    });
+    expect(feedback.map((r) => r.text)).toEqual([
+      "Distance: 3.1 mi of the 3.1 mi time trial.",
+      "Time: 19:50 against a goal of about 20:00.",
+    ]);
+  });
+
+  it("compares only a quality run's reps with the target pace", () => {
+    const planned = {
+      workoutType: "intervals" as const,
+      distance: { value: 5, unit: "mi" as const },
+      pace: { zone: "interval" as const, min: 390, max: 410 },
+      quality: {
+        work: 3000,
+        advances: 0,
+        reps: { count: 3, minutes: 3, recoveryMinutes: 3 },
+      },
+    };
+    const feedback = (splits: number) =>
+      codes(
+        runFeedback({
+          planned,
+          run: run({
+            workoutType: "intervals",
+            durationSec: 5 * 540,
+            splits: Array.from({ length: splits }, () => ({
+              distanceValue: 0.5,
+              durationSec: 200,
+            })),
+          }),
+          week: null,
+          config,
+        }),
+      );
+    expect(feedback(3)).toEqual([
+      "distance_vs_plan",
+      "rep_pace_vs_plan",
+      "reps_even",
+    ]);
+    // Five mile splits for three reps aren't the reps.
+    expect(feedback(5)).toEqual(["distance_vs_plan"]);
+  });
+
+  it("doesn't compare a run logged as another type with the plan", () => {
+    const feedback = runFeedback({
+      planned: { ...easyPlan, workoutType: "intervals" },
+      run: run({ durationSec: 4 * 400 }),
+      week: null,
+      config,
+    });
+    expect(feedback).toEqual([]);
+  });
 });
