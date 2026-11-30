@@ -567,3 +567,22 @@ Options considered:
 
 - **`longRun`** (`packages/engine/src/run/long-run.ts`) sizes the long run at 40% of the week's planned volume, the middle of SPEC's 35–45%. It's timed at easy pace. It's capped at 150 minutes and at most 10 minutes longer than last week's long run, the low end of SPEC's +10–15. A cap wins over the share, so a capped long run can be under 35%. With no VDOT there is no pace, so only the share applies. Nothing calls it yet; #185 wires it in.
 - **Never ramp all three at once:** when weekly volume rises more than the early 5% and quality steps up in the same week, the long run is no longer than last week's. The caller passes this in as `othersRamping`. The quality progression that sets it comes in #184.
+
+## Quality runs (#184)
+
+- **`qualitySession`** (`packages/engine/src/run/quality.ts`) builds the week's threshold or interval run from a work total W, in metres at the target pace. `nextQualityType` alternates the two, starting with threshold. `easyStrides` gives 6 × 20 s strides on the easy run, but not in a deload week. Nothing calls these yet; #185 wires them in.
+- **Progression:**
+  - **First session:** 10 minutes of work.
+  - **Advance:** W grows 10%, the low end of SPEC's 10–15%, after a finished session at or under target RPE.
+  - **Repeat:** W stays the same after a session over target RPE, or one with no RPE logged.
+  - **Step back:** W drops one step after an unfinished session or on a red day.
+- **Repeat range:** SPEC only says to repeat when RPE is more than 1 over target. Anything over target repeats here, because advancing after a session that felt harder than planned is the riskier choice.
+- **Caps:** threshold W is at most 10% of the week. Interval W is at most 8% of the week or 10 km, whichever is less. The 10-minute floor beats a cap, so a low-volume week still gets a real session.
+- **Repetition:** the 5% / 8 km repetition cap isn't used yet, because the 3-run week has no repetition session.
+- **Reps get longer** every 2 advances:
+  - **Threshold:** 6, then 10, then 20 minutes, so 3 × 6, then 2 × 10, then 20 minutes continuous.
+  - **Intervals:** 3, then 4, then 5 minutes.
+  - **Recovery jogs:** a fifth of the rep for threshold, equal time for intervals.
+- **Deload weeks** do 20% less work, and the progression state is carried over unchanged.
+- **Hills** aren't included; SPEC lists them as optional.
+- **For the long run:** `outcome === "advance"` is the "quality steps up" signal for #183's `othersRamping`.
