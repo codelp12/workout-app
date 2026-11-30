@@ -11,6 +11,7 @@ const history = (over: Partial<RunHistory> = {}): RunHistory => ({
   weeks: [],
   quality: {},
   lastLongMinutes: null,
+  lastQualityType: null,
   ...over,
 });
 const plan = (over: Partial<RunHistory> = {}, weekType: WeekType = "loading") =>
@@ -41,19 +42,16 @@ describe("planRunWeek", () => {
   });
 
   it("alternates from the last quality session done", () => {
-    const done = { work: 2500, advances: 0, completed: true, rpe: 7 };
-    expect(
-      plan({ quality: { threshold: { ...done, date: "2026-11-20" } } })
-        .qualityType,
-    ).toBe("intervals");
-    expect(
-      plan({
-        quality: {
-          threshold: { ...done, date: "2026-11-20" },
-          intervals: { ...done, date: "2026-11-27" },
-        },
-      }).qualityType,
-    ).toBe("threshold");
+    expect(plan({ lastQualityType: "threshold" }).qualityType).toBe(
+      "intervals",
+    );
+    expect(plan({ lastQualityType: "intervals" }).qualityType).toBe(
+      "threshold",
+    );
+    // Without a VDOT there's no planned W, but the types still alternate.
+    expect(plan({ vdot: null, lastQualityType: "threshold" }).qualityType).toBe(
+      "intervals",
+    );
   });
 
   it("advances quality from the last session's RPE", () => {

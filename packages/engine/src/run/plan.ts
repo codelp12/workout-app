@@ -25,6 +25,8 @@ export type RunHistory = {
   quality: Partial<Record<QualityType, QualityExposure & { date: string }>>;
   /** Duration of the latest long run, in minutes. */
   lastLongMinutes: number | null;
+  /** The type of the latest quality run logged, planned or not. */
+  lastQualityType: QualityType | null;
 };
 
 export const RUN_VERSION = "run-1";
@@ -95,11 +97,7 @@ export function planRunWeek(input: {
     strides: null,
   });
 
-  const lastQuality = (["threshold", "intervals"] as const)
-    .map((type) => ({ type, date: history.quality[type]?.date ?? "" }))
-    .filter((q) => q.date !== "")
-    .sort((a, b) => b.date.localeCompare(a.date))[0];
-  const qualityType = nextQualityType(lastQuality?.type ?? null);
+  const qualityType = nextQualityType(history.lastQualityType);
 
   const volume = weeklyVolume({
     history: history.weeks,

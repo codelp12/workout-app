@@ -625,8 +625,17 @@ function runHistory(
   const quality: RunHistory["quality"] = {};
   let lastLongMinutes: number | null = null;
   let lastLongDate = "";
+  let lastQualityType: RunHistory["lastQualityType"] = null;
+  let lastQualityDate = "";
   for (const { session, run, planned } of logs) {
     const type = run.workoutType;
+    if (
+      (type === "threshold" || type === "intervals") &&
+      session.localDate >= lastQualityDate
+    ) {
+      lastQualityDate = session.localDate;
+      lastQualityType = type;
+    }
     if ((type === "threshold" || type === "intervals") && planned) {
       const previous = quality[type];
       if (!previous || previous.date <= session.localDate) {
@@ -658,6 +667,7 @@ function runHistory(
     weeks,
     quality,
     lastLongMinutes,
+    lastQualityType,
   };
 }
 
