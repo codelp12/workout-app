@@ -66,7 +66,7 @@ import {
 import { type RunSessionLog } from "./stubs/run.js";
 import { planRunWeek, RUN_VERSION, type RunHistory } from "./run/plan.js";
 import type { QualityProgress } from "./run/quality.js";
-import { vdotFromSetup } from "./run/vdot.js";
+import { MIN_VDOT_METRES, vdotFromRace, vdotFromSetup } from "./run/vdot.js";
 import type { EngineContext, Reason } from "./types.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
@@ -594,6 +594,7 @@ const RUN_HISTORY_WEEKS = 6;
 function runHistory(
   input: WeekPlanInput,
   calendar: LiftStateCalendar,
+  config: EngineConfig,
 ): RunHistory {
   const unit = input.settings.distanceUnit;
   const setup = input.settings.onboarding?.run ?? null;
@@ -627,8 +628,49 @@ function runHistory(
   let lastLongDate = "";
   let lastQualityType: RunHistory["lastQualityType"] = null;
   let lastQualityDate = "";
+  // Open-block mode (§5.2): only time trials raise VDOT; a run of quality
+  // sessions over target RPE lowers it.
+  const check = config.run.fitnessCheck;
+  let vdot = vdotFromSetup(setup);
+  let overTarget = 0;
   for (const { session, run, planned } of logs) {
     const type = run.workoutType;
+    if (
+      type === "time_trial" &&
+      run.distanceValue !== null &&
+      run.durationSec !== null &&
+      run.durationSec > 0
+    ) {
+      const metres =
+        toDistanceUnit(
+          { value: run.distanceValue, unit: run.distanceUnit },
+          "km",
+        ) * 1000;
+      if (metres >= MIN_VDOT_METRES) {
+        vdot = {
+          value: vdotFromRace(metres, run.durationSec),
+          date: session.localDate,
+          source: "time_trial",
+        };
+        overTarget = 0;
+      }
+    }
+    if (
+      (type === "threshold" || type === "intervals") &&
+      planned &&
+      typeof run.rpe === "number"
+    ) {
+      if (run.rpe > config.run.targetRpe[type].max) overTarget++;
+      else overTarget = 0;
+      if (vdot && overTarget >= check.failedSessions) {
+        vdot = {
+          ...vdot,
+          value: vdot.value - check.vdotDrop,
+          source: "quality_drop",
+        };
+        overTarget = 0;
+      }
+    }
     if (
       (type === "threshold" || type === "intervals") &&
       session.localDate >= lastQualityDate
@@ -656,8 +698,26 @@ function runHistory(
       lastLongMinutes = run.durationSec / 60;
     }
   }
+  const sinceCheck = vdot?.date
+    ? Math.floor(daysBetween(vdot.date, input.weekStart) / 7)
+    : null;
+  const fitnessCheckDue: RunHistory["fitnessCheckDue"] =
+    sinceCheck === null
+      ? {
+          code: "fitness_check_due",
+          text: vdot
+            ? "Fitness check: your setup run has no date."
+            : "Fitness check: no race or time trial yet.",
+        }
+      : sinceCheck >= check.everyWeeks
+        ? {
+            code: "fitness_check_due",
+            text: `Fitness check: ${sinceCheck} weeks since your last VDOT (${vdot!.date}).`,
+          }
+        : null;
   return {
-    vdot: vdotFromSetup(setup),
+    vdot,
+    fitnessCheckDue,
     setupWeekly: setup
       ? toDistanceUnit(
           { value: setup.weeklyDistance, unit: setup.distanceUnit },
@@ -709,7 +769,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
   };
 
   const runPlan = planRunWeek({
-    history: runHistory(input, calendar),
+    history: runHistory(input, calendar, config),
     weekType: type,
     readiness: "green",
     unit: settings.distanceUnit,

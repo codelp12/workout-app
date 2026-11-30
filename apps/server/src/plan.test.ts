@@ -94,6 +94,7 @@ describe("planCurrentWeek", () => {
             durationSec: 20 * 60,
             rpe: 9,
             weeklyDistance: 20,
+            date: "2026-11-01",
           },
           climb: null,
         },

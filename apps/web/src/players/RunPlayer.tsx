@@ -131,7 +131,10 @@ function PaceLine({
 }
 
 function RunForm({ view, unit }: { view: SessionView; unit: DistanceUnit }) {
-  const planned = (view.items[0]?.targets as RunTargets | undefined)?.distance;
+  const targets = view.items[0]?.targets as RunTargets | undefined;
+  // A time trial logs just its all-out part, since that sets VDOT.
+  const trial = targets?.trial?.distance;
+  const planned = trial ?? targets?.distance;
   const [workoutType, setWorkoutType] = useState(view.session.workoutType);
   const [distance, setDistance] = useState(
     planned && planned.unit === unit ? String(planned.value) : "",
@@ -203,6 +206,12 @@ function RunForm({ view, unit }: { view: SessionView; unit: DistanceUnit }) {
         value={workoutType}
         onValueChange={setWorkoutType}
       />
+      {trial && workoutType === "time_trial" && (
+        <p className="text-sm text-fg-muted">
+          Log just the timed {formatAmount(trial.value, trial.unit)}, not the
+          warm-up and cool-down: its time sets your VDOT.
+        </p>
+      )}
       <NumberField
         label={`Distance (${unit})`}
         value={distance}
