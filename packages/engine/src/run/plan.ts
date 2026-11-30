@@ -1,0 +1,233 @@
+import type { DistanceUnit, WeekType } from "@workout-app/shared";
+import type { Range, Run, RunWorkoutType } from "../config.js";
+import type { Readiness, Reason } from "../types.js";
+import { toDistanceUnit, type Distance } from "../units.js";
+import { longRun } from "./long-run.js";
+import {
+  easyStrides,
+  nextQualityType,
+  qualitySession,
+  type QualityExposure,
+  type QualityProgress,
+  type QualityType,
+} from "./quality.js";
+import { trainingPaces, type PaceZone, type Vdot } from "./vdot.js";
+import { weeklyVolume, type VolumeWeek } from "./volume.js";
+
+/** What the running engine knows from setup and logged runs. */
+export type RunHistory = {
+  vdot: Vdot | null;
+  /** Typical week from setup, in `unit`. */
+  setupWeekly: number | null;
+  /** Past weeks, oldest first, in `unit`. */
+  weeks: VolumeWeek[];
+  /** The latest planned session of each quality type and how it went. */
+  quality: Partial<Record<QualityType, QualityExposure & { date: string }>>;
+  /** Duration of the latest long run, in minutes. */
+  lastLongMinutes: number | null;
+};
+
+export const RUN_VERSION = "run-1";
+
+export type RunTargets = {
+  workoutType: RunWorkoutType;
+  /** In the plan's distance unit; null when there's nothing to base it on. */
+  distance: Distance | null;
+  targetRpe: Range;
+  /** Pace range in seconds per `distance.unit`, `min` the faster end. */
+  pace: { zone: PaceZone; min: number; max: number } | null;
+  /** Expected time at the given pace. */
+  minutes: number | null;
+  /** The work part of a quality run, built from W. */
+  quality:
+    | (QualityProgress & {
+        reps: { count: number; minutes: number; recoveryMinutes: number };
+      })
+    | null;
+  strides: { count: number; seconds: number } | null;
+};
+
+export type RunPlan = Record<
+  RunWorkoutType,
+  RunTargets & { reasons: Reason[] }
+>;
+
+const tenth = (value: number) => Math.round(value * 10) / 10;
+const ZONE: Record<RunWorkoutType, PaceZone> = {
+  easy: "easy",
+  long: "easy",
+  threshold: "threshold",
+  intervals: "interval",
+};
+
+/**
+ * The week's three runs (SPEC §5.2): weekly volume, then the long run and the
+ * quality run, with the easy run taking what's left. Quality alternates
+ * threshold and intervals from the last one done.
+ */
+export function planRunWeek(input: {
+  history: RunHistory;
+  weekType: WeekType;
+  readiness: Readiness;
+  unit: DistanceUnit;
+  config: Run;
+}): { plan: RunPlan; qualityType: QualityType } {
+  const { history, weekType, readiness, unit, config } = input;
+  const paces = history.vdot
+    ? trainingPaces(history.vdot.value, unit, config)
+    : null;
+  const paceOf = (type: RunWorkoutType) => {
+    const zone = ZONE[type];
+    const p = paces?.find((x) => x.zone === zone);
+    return p ? { zone, min: p.pace.min, max: p.pace.max } : null;
+  };
+  const mid = (type: RunWorkoutType) => {
+    const p = paceOf(type);
+    return p ? (p.min + p.max) / 2 : null;
+  };
+  const minutesAt = (distance: number, pace: number | null) =>
+    pace === null ? null : Math.round((distance * pace) / 60);
+  const base = (type: RunWorkoutType) => ({
+    workoutType: type,
+    targetRpe: config.targetRpe[type],
+    pace: paceOf(type),
+    quality: null,
+    strides: null,
+  });
+
+  const lastQuality = (["threshold", "intervals"] as const)
+    .map((type) => ({ type, date: history.quality[type]?.date ?? "" }))
+    .filter((q) => q.date !== "")
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const qualityType = nextQualityType(lastQuality?.type ?? null);
+
+  const volume = weeklyVolume({
+    history: history.weeks,
+    setupWeekly: history.setupWeekly,
+    weekType,
+    readiness,
+    config,
+  });
+  const noPace: Reason[] = paces
+    ? []
+    : [
+        {
+          code: "no_vdot",
+          text: "No race or time trial in setup yet, so no paces: run by RPE.",
+        },
+      ];
+
+  if (volume.distance === null) {
+    const empty = (type: RunWorkoutType) => ({
+      ...base(type),
+      distance: null,
+      minutes: null,
+      reasons: [...volume.reasons, ...noPace],
+    });
+    return {
+      qualityType,
+      plan: {
+        easy: empty("easy"),
+        long: empty("long"),
+        threshold: empty("threshold"),
+        intervals: empty("intervals"),
+      },
+    };
+  }
+  const weekly = volume.distance;
+  const metresPerUnit = toDistanceUnit({ value: 1, unit }, "km") * 1000;
+
+  const qualityFor = (type: QualityType) => {
+    const pace = mid(type);
+    if (pace === null) {
+      const distance = tenth(weekly * config.share[type]);
+      return {
+        ...base(type),
+        distance: { value: distance, unit },
+        minutes: null,
+        reasons: [...volume.reasons, ...noPace],
+        advancing: false,
+      };
+    }
+    const session = qualitySession({
+      type,
+      last: history.quality[type] ?? null,
+      weeklyDistance: weekly,
+      unit,
+      pace,
+      weekType,
+      readiness,
+      config,
+    });
+    const work = session.work / metresPerUnit;
+    // Warm-up and cool-down make up the rest of the run's share of the week.
+    const distance = tenth(Math.max(weekly * config.share[type], work * 1.5));
+    const easyPace = mid("easy") ?? pace;
+    return {
+      ...base(type),
+      distance: { value: distance, unit },
+      minutes: Math.round((work * pace + (distance - work) * easyPace) / 60),
+      quality: { ...session.progress, reps: session.reps },
+      reasons: [...volume.reasons, ...session.reasons],
+      advancing: session.outcome === "advance",
+    };
+  };
+  const threshold = qualityFor("threshold");
+  const intervals = qualityFor("intervals");
+  const chosen = qualityType === "threshold" ? threshold : intervals;
+
+  const volumeRamping = volume.reasons.some((r) => r.code === "volume_rise");
+  const long = longRun({
+    weeklyDistance: weekly,
+    easyPace: mid("long"),
+    lastMinutes: history.lastLongMinutes,
+    othersRamping: volumeRamping && chosen.advancing,
+    config,
+  });
+  const easyDistance = tenth(
+    Math.max(0, weekly - long.distance - (chosen.distance?.value ?? 0)),
+  );
+  const strides = easyStrides(weekType, config);
+  const strip = <T extends { advancing: boolean }>(
+    run: T,
+  ): Omit<T, "advancing"> => {
+    const rest: Omit<T, "advancing"> & { advancing?: boolean } = { ...run };
+    delete rest.advancing;
+    return rest;
+  };
+  return {
+    qualityType,
+    plan: {
+      easy: {
+        ...base("easy"),
+        distance: { value: easyDistance, unit },
+        minutes: minutesAt(easyDistance, mid("easy")),
+        strides,
+        reasons: [
+          ...volume.reasons,
+          {
+            code: "easy_rest",
+            text: "The easy run is what's left of the week.",
+          },
+          ...(strides
+            ? [
+                {
+                  code: "strides",
+                  text: `Optional: ${strides.count} × ${strides.seconds} s strides at the end.`,
+                },
+              ]
+            : []),
+          ...noPace,
+        ],
+      },
+      long: {
+        ...base("long"),
+        distance: { value: long.distance, unit },
+        minutes: long.minutes,
+        reasons: [...volume.reasons, ...long.reasons, ...noPace],
+      },
+      threshold: strip(threshold),
+      intervals: strip(intervals),
+    },
+  };
+}

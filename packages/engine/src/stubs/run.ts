@@ -2,6 +2,7 @@ import type { Onboarding, RunLog, SessionLog } from "@workout-app/shared";
 import type { Range, RunWorkoutType } from "../config.js";
 import { RUN_WORKOUT_TYPES } from "../config.js";
 import type { ModalityEngine, Reason } from "../types.js";
+import type { QualityProgress } from "../run/quality.js";
 import { vdotFromSetup, type Vdot } from "../run/vdot.js";
 import { formatAmount, toDistanceUnit, type Distance } from "../units.js";
 
@@ -35,7 +36,10 @@ export type RunSessionLog = {
   run: Pick<
     RunLog,
     "workoutType" | "distanceValue" | "distanceUnit" | "durationSec"
-  >;
+  > &
+    Partial<Pick<RunLog, "rpe">>;
+  /** The quality work the planned session asked for, if it was one. */
+  planned?: QualityProgress;
 };
 
 const isRunWorkoutType = (type: string): type is RunWorkoutType =>

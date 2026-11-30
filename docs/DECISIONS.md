@@ -586,3 +586,17 @@ Options considered:
 - **Deload weeks** do 20% less work, and the progression state is carried over unchanged.
 - **Hills** aren't included; SPEC lists them as optional.
 - **For the long run:** `outcome === "advance"` is the "quality steps up" signal for #183's `othersRamping`.
+
+## Real run sessions on Today and Plan (#185)
+
+- **The run engine replaces the stub** (`run-1`, `packages/engine/src/run/plan.ts`). `planRunWeek` takes the week's volume from `weeklyVolume` and splits it into three runs:
+  - **Long run:** sized by `longRun`.
+  - **Quality run:** threshold or intervals, sized by `qualitySession`. Its work sits inside 30% of the week, or 1.5× the work if that's more; the rest is warm-up and cool-down.
+  - **Easy run:** whatever is left of the week, with optional strides.
+- **Each run carries:** distance, expected minutes, a pace range for its zone, reps for quality runs, and reasons.
+- **History:** `planWeek` builds it from the logs before the week, using the last 6 weeks of actual distance. The block calendar marks which weeks were deloads. Last week's planned volume isn't kept, so the cap on last week's plan doesn't apply yet.
+- **Quality progression:** a logged quality run carries its planned W and rep step (`planned` on the run log, read from the planned item), plus the logged RPE.
+- **Quality type:** alternates from the last quality run done, not the block week. A week with no quality run logged repeats the same type, so progression isn't skipped.
+- **No setup run:** with no VDOT there are no paces and runs are by RPE. With no volume at all, runs have no distance.
+- **Setup changes replan runs:** a new setup run now replans this week's upcoming, unstarted runs as well as lifts (`replanUpcoming`, which was `replanLifts`), so the paces show up straight away.
+- **Older plans:** `stub-1` plans have no paces or reps, so the UI fields for them are optional.

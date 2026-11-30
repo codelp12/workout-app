@@ -1,0 +1,121 @@
+import type { WeekType } from "@workout-app/shared";
+import { describe, expect, it } from "vitest";
+import { ENGINE_CONFIG } from "../config.js";
+import { planRunWeek, type RunHistory } from "./plan.js";
+import { vdotFromRace } from "./vdot.js";
+
+const config = ENGINE_CONFIG.run;
+const history = (over: Partial<RunHistory> = {}): RunHistory => ({
+  vdot: { value: vdotFromRace(5000, 20 * 60), date: null, source: "setup" },
+  setupWeekly: 20,
+  weeks: [],
+  quality: {},
+  lastLongMinutes: null,
+  ...over,
+});
+const plan = (over: Partial<RunHistory> = {}, weekType: WeekType = "loading") =>
+  planRunWeek({
+    history: history(over),
+    weekType,
+    readiness: "green",
+    unit: "mi",
+    config,
+  });
+
+describe("planRunWeek", () => {
+  it("splits the week into long, quality and easy runs", () => {
+    const { plan: week, qualityType } = plan();
+    expect(qualityType).toBe("threshold");
+    // 20 mi, up 5% early on: 21 mi.
+    const total =
+      week.easy.distance!.value +
+      week.long.distance!.value +
+      week.threshold.distance!.value;
+    expect(total).toBeCloseTo(21, 1);
+    expect(week.long.distance!.value).toBeCloseTo(8.4, 1);
+    expect(week.long.pace?.zone).toBe("easy");
+    expect(week.threshold.pace?.zone).toBe("threshold");
+    expect(week.threshold.quality?.reps.count).toBeGreaterThan(0);
+    expect(week.easy.strides).toEqual(config.quality.strides);
+    expect(week.easy.minutes).toBeGreaterThan(0);
+  });
+
+  it("alternates from the last quality session done", () => {
+    const done = { work: 2500, advances: 0, completed: true, rpe: 7 };
+    expect(
+      plan({ quality: { threshold: { ...done, date: "2026-11-20" } } })
+        .qualityType,
+    ).toBe("intervals");
+    expect(
+      plan({
+        quality: {
+          threshold: { ...done, date: "2026-11-20" },
+          intervals: { ...done, date: "2026-11-27" },
+        },
+      }).qualityType,
+    ).toBe("threshold");
+  });
+
+  it("advances quality from the last session's RPE", () => {
+    const week = plan({
+      quality: {
+        threshold: {
+          work: 3000,
+          advances: 1,
+          completed: true,
+          rpe: 7,
+          date: "2026-11-20",
+        },
+        intervals: {
+          work: 2500,
+          advances: 0,
+          completed: true,
+          rpe: 8,
+          date: "2026-11-27",
+        },
+      },
+    }).plan;
+    expect(week.threshold.quality?.work).toBeCloseTo(3300);
+    expect(week.threshold.quality?.advances).toBe(2);
+  });
+
+  it("holds the long run when volume and quality both ramp", () => {
+    const loading = { type: "loading" as const, planned: null, actual: 20 };
+    const week = plan({
+      weeks: [loading, loading, loading],
+      lastLongMinutes: 60,
+      quality: {
+        threshold: {
+          work: 3000,
+          advances: 1,
+          completed: true,
+          rpe: 6,
+          date: "2026-11-27",
+        },
+        intervals: {
+          work: 3000,
+          advances: 1,
+          completed: true,
+          rpe: 6,
+          date: "2026-11-20",
+        },
+      },
+    }).plan;
+    expect(week.long.minutes).toBeLessThanOrEqual(60);
+    expect(week.long.reasons.map((r) => r.code)).toContain("long_run_hold");
+  });
+
+  it("plans by RPE without a VDOT, and nothing without volume", () => {
+    const noPace = plan({ vdot: null }).plan;
+    expect(noPace.easy.pace).toBeNull();
+    expect(noPace.threshold.quality).toBeNull();
+    expect(noPace.threshold.distance).not.toBeNull();
+    expect(noPace.easy.reasons.map((r) => r.code)).toContain("no_vdot");
+    const none = plan({ vdot: null, setupWeekly: null }).plan;
+    expect(none.long.distance).toBeNull();
+  });
+
+  it("leaves strides off in a deload", () => {
+    expect(plan({}, "deload").plan.easy.strides).toBeNull();
+  });
+});

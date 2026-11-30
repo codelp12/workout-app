@@ -28,7 +28,7 @@ import {
   PLAN_VERSION,
   planWeek,
   roundDownToLoadable,
-  runStub,
+  RUN_VERSION,
   toWeightUnit,
   type PlanExercise,
   type WeekPlan,
@@ -672,7 +672,7 @@ describe("lift simulation (SPEC §5.6)", () => {
 const VERSION = [
   PLAN_VERSION,
   LIFT_ENGINE_VERSION,
-  `run-${runStub.version}`,
+  RUN_VERSION,
   `climb-${climbStub.version}`,
 ].join("_");
 const GOLDEN_DIR = new URL("./__golden__/", import.meta.url);

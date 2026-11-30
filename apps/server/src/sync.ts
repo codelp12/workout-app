@@ -18,7 +18,7 @@ import { z } from "zod";
 import type { Db } from "./db.js";
 import { entityTables } from "./entity-tables.js";
 import { refreshFitnessState } from "./fitness.js";
-import { planCurrentWeek, replanLifts } from "./plan.js";
+import { planCurrentWeek, replanUpcoming } from "./plan.js";
 import { opReceipt, sessionLog, syncCounter } from "./schema.js";
 
 /** Single-user app (SPEC §1): every row belongs to the one account. */
@@ -54,7 +54,7 @@ const FITNESS_INPUTS = new Set<EntityName>([
 ]);
 
 /** Synced entities that can change the current week's lift prescriptions. */
-const LIFT_PLAN_INPUTS = new Set<EntityName>([
+const PLAN_INPUTS = new Set<EntityName>([
   "settings",
   "session_log",
   "set_log",
@@ -202,11 +202,11 @@ export function syncRoutes(
       const planInputsChanged = results.some(
         (result, i) =>
           result.status === "applied" &&
-          LIFT_PLAN_INPUTS.has(
+          PLAN_INPUTS.has(
             (body.data.ops[i] as { entity?: unknown }).entity as EntityName,
           ),
       );
-      if (planInputsChanged) replanLifts(tx, receivedAt);
+      if (planInputsChanged) replanUpcoming(tx, receivedAt);
       return { results, cursor: currentSeq(tx) };
     });
     return c.json(response);

@@ -152,10 +152,11 @@ export function planCurrentWeek(db: Db, now: number): boolean {
 }
 
 /**
- * Replans only this week's upcoming, unstarted lift sessions after training
- * inputs change. The calendar, sessions and client overrides remain untouched.
+ * Replans only this week's upcoming, unstarted lift and run sessions after
+ * training inputs change, e.g. a new setup run's VDOT. The calendar, sessions
+ * and client overrides remain untouched.
  */
-export function replanLifts(tx: Tx, now: number): number {
+export function replanUpcoming(tx: Tx, now: number): number {
   const owner = ownerSettings(tx, now);
   const today = localDateAt(owner.timezone, now);
   const weekStart = weekStartOf(today);
@@ -191,7 +192,7 @@ export function replanLifts(tx: Tx, now: number): number {
     .filter(
       (session) =>
         session.deletedAt === null &&
-        session.modality === "lift" &&
+        (session.modality === "lift" || session.modality === "run") &&
         session.status === "planned" &&
         session.date >= today &&
         !liveLogs.has(session.id),

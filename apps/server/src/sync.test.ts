@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { setPassword } from "./auth.js";
 import { openDb, runMigrations, type Db } from "./db.js";
-import { planCurrentWeek, replanLifts } from "./plan.js";
+import { planCurrentWeek, replanUpcoming } from "./plan.js";
 import {
   engineDecision,
   exercise,
@@ -489,7 +489,7 @@ describe("server lift replanning", () => {
       })
       .where(eq(template.id, pushBId))
       .run();
-    expect(db.transaction((tx) => replanLifts(tx, now))).toBeGreaterThan(0);
+    expect(db.transaction((tx) => replanUpcoming(tx, now))).toBeGreaterThan(0);
 
     const tuesdayId = plannedSessionId(weekStart, "pull_a");
     const loggedTodayId = plannedSessionId(weekStart, "legs_a");

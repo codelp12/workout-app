@@ -299,9 +299,10 @@ describe("planWeek", () => {
           s.intent === "key" &&
           isoWeekday(s.date) === 5,
       )?.workoutType;
+    // Quality alternates from the last one done, and none are logged here.
     expect([plan, ...weeks.slice(0, 1)].map(quality)).toEqual([
       "threshold",
-      "intervals",
+      "threshold",
     ]);
   });
 
@@ -399,12 +400,56 @@ describe("planWeek", () => {
     ).toMatchObject({
       load: { value: 45, unit: "lb" },
     });
-    const easy = next.sessions.find((s) => s.workoutType === "easy")!;
-    expect(
-      next.items.find((i) => i.plannedSessionId === easy.id)?.targets,
-    ).toMatchObject({
-      distance: { value: 3, unit: "mi" },
+    // The logged 3 mi week, up 5% in the first weeks, split across 3 runs.
+    const runs = next.sessions.filter((s) => s.modality === "run");
+    const total = runs.reduce((sum, s) => {
+      const t = next.items.find((i) => i.plannedSessionId === s.id)?.targets;
+      return sum + (t?.distance as { value: number }).value;
+    }, 0);
+    expect(total).toBeCloseTo(3.2, 1);
+  });
+
+  it("carries a quality run's planned work into the next week", () => {
+    const logs = groupLogs({
+      sessions: [
+        {
+          id: "q",
+          modality: "run",
+          localDate: "2026-10-30",
+          startedAt: 0,
+          plannedSessionId: "p1",
+          deletedAt: null,
+        },
+      ],
+      sets: [],
+      runs: [
+        {
+          sessionLogId: "q",
+          workoutType: "threshold",
+          distanceValue: 4,
+          distanceUnit: "mi",
+          durationSec: 2000,
+          rpe: 7,
+          deletedAt: null,
+        },
+      ],
+      ascents: [],
+      items: [
+        {
+          plannedSessionId: "p1",
+          exerciseId: null,
+          targets: { quality: { work: 3000, advances: 1 } },
+          deletedAt: null,
+        },
+      ],
     });
+    expect(logs.run[0]?.planned).toEqual({ work: 3000, advances: 1 });
+    const next = planWeek(input({ logs }));
+    const quality = next.sessions.find(
+      (s) =>
+        s.modality === "run" && s.intent === "key" && isoWeekday(s.date) === 5,
+    );
+    expect(quality?.workoutType).toBe("intervals");
   });
 
   it("orders same-day sessions by start time", () => {
