@@ -1,4 +1,5 @@
 import type { PaceZone } from "./run/vdot.js";
+import type { QualityType } from "./run/quality.js";
 /**
  * Every engine threshold, in one place (SPEC §5.0). Defaults come from SPEC
  * §5.1–5.3; later tasks let settings override them.
@@ -117,6 +118,22 @@ export type Run = {
     /** Most it grows over last week's long run, in minutes. */
     maxIncreaseMinutes: number;
   };
+  /** Quality runs built from a work total W (§5.2 Quality progression). */
+  quality: {
+    /** W's cap: a share of weekly volume, and an absolute cap in km. */
+    caps: Record<QualityType, { share: number; km: number | null }>;
+    /** Least work in minutes, even if that's over the cap. */
+    floorMinutes: number;
+    /** How much W grows when a session advances. */
+    step: number;
+    /** Rep lengths in minutes, longer as sessions advance. */
+    repMinutes: Record<QualityType, number[]>;
+    /** Sessions advanced before reps get longer. */
+    advancesPerRepStep: number;
+    /** Jog recovery as a share of each rep's time. */
+    recovery: Record<QualityType, number>;
+    strides: { count: number; seconds: number };
+  };
 };
 
 export const RUN_WORKOUT_TYPES = [
@@ -200,6 +217,18 @@ export const ENGINE_CONFIG: EngineConfig = {
       share: { min: 0.35, max: 0.45, target: 0.4 },
       maxMinutes: 150,
       maxIncreaseMinutes: 10,
+    },
+    quality: {
+      caps: {
+        threshold: { share: 0.1, km: null },
+        intervals: { share: 0.08, km: 10 },
+      },
+      floorMinutes: 10,
+      step: 0.1,
+      repMinutes: { threshold: [6, 10, 20], intervals: [3, 4, 5] },
+      advancesPerRepStep: 2,
+      recovery: { threshold: 0.2, intervals: 1 },
+      strides: { count: 6, seconds: 20 },
     },
   },
   climb: {
