@@ -132,7 +132,12 @@ test("lift target reasons are available from Today and the player offline", asyn
   await signIn(page);
   await page.getByRole("button", { name: new RegExp(`^${title}, `) }).click();
   const move = page.getByRole("dialog", { name: title });
-  await move.getByRole("radio", { name: /^Fri/ }).click();
+  // Move it to today, so Today has a planned lift whatever earlier tests
+  // started (on a Monday, the lift player test starts Push A).
+  const today = await page.evaluate(() =>
+    new Date().toLocaleDateString("en-US", { weekday: "short" }),
+  );
+  await move.getByRole("radio", { name: new RegExp(`^${today}`) }).click();
   await move.getByRole("radio", { name: "AM" }).click();
   await move.getByRole("button", { name: "Move", exact: true }).click();
   await expect(page.getByTestId("sync-chip")).toHaveText("Synced");
