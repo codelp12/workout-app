@@ -12,6 +12,7 @@ const history = (over: Partial<RunHistory> = {}): RunHistory => ({
   quality: {},
   lastLongMinutes: null,
   lastQualityType: null,
+  fitnessCheckDue: null,
   ...over,
 });
 const plan = (over: Partial<RunHistory> = {}, weekType: WeekType = "loading") =>

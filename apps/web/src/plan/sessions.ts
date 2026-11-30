@@ -56,6 +56,7 @@ const WORKOUT_NAMES: Record<string, string> = {
   threshold: "Threshold run",
   intervals: "Intervals",
   long: "Long run",
+  time_trial: "Time trial",
   limit: "Limit climb",
   volume: "Volume climb",
 };

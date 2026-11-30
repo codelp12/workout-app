@@ -75,6 +75,25 @@ const exercises: PlanExercise[] = Object.keys(TEMPLATE_NAMES).flatMap((key) =>
   })),
 );
 
+/** Setup with a recent dated 5K, so no fitness check is due. */
+const datedSetup = (date = "2026-10-26"): Onboarding => ({
+  completedAt: 0,
+  lifts: [],
+  run: {
+    distanceValue: 3.1,
+    distanceUnit: "mi",
+    durationSec: 25 * 60,
+    rpe: 9,
+    weeklyDistance: 10,
+    date,
+  },
+  climb: null,
+});
+const withSetup = (onboarding: Onboarding) => ({
+  ...input().settings,
+  onboarding,
+});
+
 const input = (fields: Partial<WeekPlanInput> = {}): WeekPlanInput => ({
   weekStart: MONDAY,
   now: 1000,
@@ -299,10 +318,10 @@ describe("planWeek", () => {
           s.intent === "key" &&
           isoWeekday(s.date) === 5,
       )?.workoutType;
-    // Quality alternates from the last one done, and none are logged here.
+    // No race or time trial yet, so the quality slot is a fitness check.
     expect([plan, ...weeks.slice(0, 1)].map(quality)).toEqual([
-      "threshold",
-      "threshold",
+      "time_trial",
+      "time_trial",
     ]);
   });
 
@@ -400,13 +419,11 @@ describe("planWeek", () => {
     ).toMatchObject({
       load: { value: 45, unit: "lb" },
     });
-    // The logged 3 mi week, up 5% in the first weeks, split across 3 runs.
-    const runs = next.sessions.filter((s) => s.modality === "run");
-    const total = runs.reduce((sum, s) => {
-      const t = next.items.find((i) => i.plannedSessionId === s.id)?.targets;
-      return sum + (t?.distance as { value: number }).value;
-    }, 0);
-    expect(total).toBeCloseTo(3.2, 1);
+    // The logged 3 mi week, up 5% in the first weeks: a 40% long run.
+    const long = next.sessions.find((s) => s.workoutType === "long")!;
+    expect(
+      next.items.find((i) => i.plannedSessionId === long.id)?.targets,
+    ).toMatchObject({ distance: { value: 1.3, unit: "mi" } });
   });
 
   it("carries a quality run's planned work into the next week", () => {
@@ -452,7 +469,9 @@ describe("planWeek", () => {
     // Logged as intervals instead, the threshold plan doesn't carry over.
     expect(logsAs("intervals").run[0]?.planned).toBeUndefined();
     // It still counts as the last quality type, so threshold comes next.
-    const after = planWeek(input({ logs: logsAs("intervals") }));
+    const after = planWeek(
+      input({ logs: logsAs("intervals"), settings: withSetup(datedSetup()) }),
+    );
     expect(
       after.sessions.find(
         (s) =>
@@ -461,12 +480,148 @@ describe("planWeek", () => {
           isoWeekday(s.date) === 5,
       )?.workoutType,
     ).toBe("threshold");
-    const next = planWeek(input({ logs }));
+    const next = planWeek(input({ logs, settings: withSetup(datedSetup()) }));
     const quality = next.sessions.find(
       (s) =>
         s.modality === "run" && s.intent === "key" && isoWeekday(s.date) === 5,
     );
     expect(quality?.workoutType).toBe("intervals");
+  });
+
+  describe("open-block mode", () => {
+    const runLog = (
+      id: string,
+      localDate: string,
+      workoutType: string,
+      fields: Record<string, unknown> = {},
+    ) => ({
+      session: {
+        id,
+        modality: "run" as const,
+        localDate,
+        startedAt: 0,
+        plannedSessionId: `p-${id}`,
+        deletedAt: null,
+      },
+      run: {
+        sessionLogId: id,
+        workoutType,
+        distanceValue: 4,
+        distanceUnit: "mi" as const,
+        durationSec: 2400,
+        rpe: 7,
+        deletedAt: null,
+        ...fields,
+      },
+      item: {
+        plannedSessionId: `p-${id}`,
+        exerciseId: null,
+        targets: { workoutType, quality: { work: 2500, advances: 0 } },
+        deletedAt: null,
+      },
+    });
+    const planFrom = (
+      runs: ReturnType<typeof runLog>[],
+      onboarding: Onboarding | null = datedSetup(),
+    ) => {
+      const logs = groupLogs({
+        sessions: runs.map((r) => r.session),
+        sets: [],
+        runs: runs.map((r) => r.run),
+        ascents: [],
+        items: runs.map((r) => r.item),
+      });
+      const week = planWeek(
+        input({ logs, settings: { ...input().settings, onboarding } }),
+      );
+      const targetsOf = (type: string) => {
+        const s = week.sessions.find(
+          (x) => x.modality === "run" && x.workoutType === type,
+        );
+        return week.items.find((i) => i.plannedSessionId === s?.id)?.targets;
+      };
+      return { week, targetsOf };
+    };
+    const quality = (week: ReturnType<typeof planWeek>) =>
+      week.sessions.find(
+        (s) =>
+          s.modality === "run" &&
+          s.intent === "key" &&
+          isoWeekday(s.date) === 5,
+      )?.workoutType;
+    const easyPace = (p: ReturnType<typeof planFrom>) =>
+      (p.targetsOf("easy")?.pace as { min: number }).min;
+
+    it("schedules a fitness check 6 weeks after the last VDOT", () => {
+      expect(quality(planFrom([]).week)).toBe("threshold");
+      expect(quality(planFrom([], datedSetup("2026-09-21")).week)).toBe(
+        "time_trial",
+      );
+      const trial = planFrom([], datedSetup("2026-09-21")).targetsOf(
+        "time_trial",
+      );
+      expect(trial?.pace).toBeNull();
+      expect(
+        planFrom([], datedSetup("2026-09-21")).week.items.some((i) =>
+          i.reasons.some((r) => /about \d+:\d\d/.test(r)),
+        ),
+      ).toBe(true);
+    });
+
+    it("sets VDOT from a logged time trial, and only from one", () => {
+      const base = planFrom([], datedSetup("2026-09-21"));
+      // A fast 5K time trial: faster paces, and no check due.
+      const trial = planFrom(
+        [
+          runLog("t", "2026-10-30", "time_trial", {
+            distanceValue: 5,
+            distanceUnit: "km",
+            durationSec: 20 * 60,
+            rpe: 10,
+          }),
+        ],
+        datedSetup("2026-09-21"),
+      );
+      expect(quality(trial.week)).toBe("threshold");
+      expect(easyPace(trial)).toBeLessThan(easyPace(base));
+      // The same run logged as easy changes nothing.
+      const easy = planFrom(
+        [
+          runLog("e", "2026-10-30", "easy", {
+            distanceValue: 5,
+            distanceUnit: "km",
+            durationSec: 20 * 60,
+          }),
+        ],
+        datedSetup("2026-09-21"),
+      );
+      expect(quality(easy.week)).toBe("time_trial");
+    });
+
+    it("lowers VDOT a point after 3 quality sessions over target RPE", () => {
+      const over = (id: string, date: string, type: string) =>
+        runLog(id, date, type, { rpe: 10 });
+      const steady = planFrom([]);
+      const two = planFrom([
+        over("a", "2026-10-27", "threshold"),
+        over("b", "2026-10-29", "intervals"),
+      ]);
+      expect(easyPace(two)).toBe(easyPace(steady));
+      const three = planFrom([
+        over("a", "2026-10-27", "threshold"),
+        over("b", "2026-10-29", "intervals"),
+        over("c", "2026-10-31", "threshold"),
+      ]);
+      expect(easyPace(three)).toBeGreaterThan(easyPace(steady));
+      // A session at target in between resets the count.
+      const reset = planFrom([
+        over("a", "2026-10-27", "threshold"),
+        over("b", "2026-10-29", "intervals"),
+        runLog("c", "2026-10-30", "threshold", { rpe: 7 }),
+        over("d", "2026-10-31", "intervals"),
+      ]);
+      expect(easyPace(reset)).toBe(easyPace(steady));
+    });
   });
 
   it("orders same-day sessions by start time", () => {
