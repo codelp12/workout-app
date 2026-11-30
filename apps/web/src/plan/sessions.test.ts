@@ -166,6 +166,26 @@ describe("session summaries", () => {
     );
   });
 
+  it("gives a time trial's all-out distance and goal", () => {
+    const s = session({ modality: "run", workoutType: "time_trial" });
+    expect(
+      sessionSummary(
+        view(s, [
+          item("run_segment", {
+            workoutType: "time_trial",
+            distance: { value: 5, unit: "mi" },
+            targetRpe: { min: 9, max: 10 },
+            pace: null,
+            minutes: 40,
+            quality: null,
+            strides: null,
+            trial: { distance: { value: 3.11, unit: "mi" }, goalSec: 1200 },
+          }),
+        ]),
+      ),
+    ).toBe("5 mi · about 40 min · 3.11 mi all-out, goal 20:00 · RPE 9–10");
+  });
+
   it("gives a climb's grades and problem count", () => {
     const s = session({ modality: "climb", workoutType: "limit" });
     const targets = {

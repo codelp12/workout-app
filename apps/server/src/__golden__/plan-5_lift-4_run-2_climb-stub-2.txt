@@ -1,6 +1,6 @@
 # week 0 2026-01-05 block f7969084 #0 loading
 ## 2026-01-05 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-05 pm lift push_a support
 - Dumbbell Bench Press: 40lb - 3×6–10 @3 [from_e1rm, calibrating, block_rir]
 - Standing Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, calibrating, block_rir]
@@ -19,8 +19,8 @@
 - Standing Dumbbell Calf Raise: - - 2×12–15 @2 [no_history]
 - Side Bridge: - - 2×20–30 @2 [no_history]
 - Single Leg Glute Bridge: - - 2×8–12 @2 [no_history]
-## 2026-01-09 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-01-09 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-01-09 pm lift push_b support
 - Incline Dumbbell Press: 35lb - 3×8–12 @3 [from_e1rm, calibrating, block_rir]
 - Seated Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, calibrating, block_rir]
@@ -36,7 +36,7 @@
 ## 2026-01-10 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-01-11 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-11 pm lift legs_b recovery
 - Glute Kickback: - - 2×8–12 @2 [no_history]
 - Monster Walk: - - 2×8–12 @2 [no_history]
@@ -45,7 +45,7 @@
 - Kneeling Hip Flexor: - - 2×20–30 @2 [no_history]
 # week 1 2026-01-12 block f7969084 #1 loading
 ## 2026-01-12 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-12 pm lift push_a support
 - Dumbbell Bench Press: 40lb - 4×6–10 @2 [from_e1rm, calibrating, block_rir, ramp_set]
 - Standing Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
@@ -64,8 +64,8 @@
 - Standing Dumbbell Calf Raise: 30lb - 2×12–15 @2 [increase, calibrating]
 - Side Bridge: - - 2×20–34 @2 [progress_reps, calibrating]
 - Single Leg Glute Bridge: - - 2×8–14 @2 [progress_reps, calibrating]
-## 2026-01-16 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-01-16 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-01-16 pm lift push_b support
 - Incline Dumbbell Press: 40lb - 4×8–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
 - Seated Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, calibrating, block_rir, ramp_set]
@@ -81,7 +81,7 @@
 ## 2026-01-17 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-01-18 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-18 pm lift legs_b recovery
 - Glute Kickback: - - 3×8–14 @2 [progress_reps, calibrating, ramp_set]
 - Monster Walk: - - 2×8–12 @2 [build_reps, calibrating]
@@ -90,7 +90,7 @@
 - Kneeling Hip Flexor: - - 2×20–32 @2 [progress_reps, calibrating]
 # week 2 2026-01-19 block f7969084 #2 loading
 ## 2026-01-19 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-19 pm lift push_a support
 - Dumbbell Bench Press: 40lb - 5×6–10 @1 [from_e1rm, block_rir, ramp_set]
 - Standing Dumbbell Press: 40lb - 4×8–12 @1 [from_e1rm, block_rir, ramp_set]
@@ -109,8 +109,8 @@
 - Standing Dumbbell Calf Raise: 35lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
 - Single Leg Glute Bridge: - - 2×8–16 @2 [progress_reps]
-## 2026-01-23 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-01-23 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-01-23 pm lift push_b support
 - Incline Dumbbell Press: 40lb - 5×8–12 @1 [from_e1rm, block_rir, ramp_set]
 - Seated Dumbbell Press: 40lb - 4×8–12 @1 [from_e1rm, block_rir, ramp_set]
@@ -126,7 +126,7 @@
 ## 2026-01-24 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-01-25 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-25 pm lift legs_b recovery
 - Glute Kickback: - - 4×8–16 @2 [progress_reps, ramp_set]
 - Monster Walk: - - 2×8–12 @2 [build_reps]
@@ -135,7 +135,7 @@
 - Kneeling Hip Flexor: - - 2×20–34 @2 [progress_reps]
 # week 3 2026-01-26 block f7969084 #3 deload
 ## 2026-01-26 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-26 pm lift push_a support
 - Dumbbell Bench Press: 35lb - 2×6–10 @3 [from_e1rm, deload, deload_load]
 - Standing Dumbbell Press: 30lb - 1×8–12 @3 [from_e1rm, deload, deload_load]
@@ -155,7 +155,7 @@
 - Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
 - Single Leg Glute Bridge: - - 2×8–16 @3 [harder_variation, deload]
 ## 2026-01-30 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-30 pm lift push_b support
 - Incline Dumbbell Press: 30lb - 2×8–12 @3 [from_e1rm, deload, deload_load]
 - Seated Dumbbell Press: 30lb - 1×8–12 @3 [from_e1rm, deload, deload_load]
@@ -171,7 +171,7 @@
 ## 2026-01-31 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-02-01 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-01 pm lift legs_b recovery
 - Glute Kickback: - - 2×8–16 @3 [harder_variation, deload]
 - Monster Walk: - - 2×8–12 @3 [build_reps, deload]
@@ -180,7 +180,7 @@
 - Kneeling Hip Flexor: - - 2×20–34 @3 [harder_variation, deload]
 # week 4 2026-02-02 block 3deda4d5 #0 loading
 ## 2026-02-02 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-02 pm lift push_a support
 - Dumbbell Bench Press: 40lb - 3×6–10 @3 [from_e1rm, block_rir]
 - Standing Dumbbell Press: 40lb - 2×8–12 @3 [from_e1rm, block_rir]
@@ -199,8 +199,8 @@
 - Standing Dumbbell Calf Raise: 40lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
 - Single Leg Glute Bridge: - - 3×8–16 @2 [progress_sets]
-## 2026-02-06 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-02-06 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-02-06 pm lift push_b support
 - Incline Dumbbell Press: 40lb - 3×8–12 @3 [from_e1rm, block_rir]
 - Seated Dumbbell Press: 40lb - 2×8–12 @3 [from_e1rm, block_rir]
@@ -216,7 +216,7 @@
 ## 2026-02-07 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-02-08 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-08 pm lift legs_b recovery
 - Glute Kickback: - - 3×8–16 @2 [harder_variation]
 - Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
@@ -225,7 +225,7 @@
 - Kneeling Hip Flexor: - - 3×20–34 @2 [progress_sets]
 # week 5 2026-02-09 block 3deda4d5 #1 loading
 ## 2026-02-09 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-09 pm lift push_a support
 - Dumbbell Bench Press: 40lb - 4×6–10 @2 [from_e1rm, block_rir, ramp_set]
 - Standing Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, block_rir, ramp_set]
@@ -244,8 +244,8 @@
 - Standing Dumbbell Calf Raise: 45lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
 - Single Leg Glute Bridge: - - 3×8–16 @2 [harder_variation]
-## 2026-02-13 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-02-13 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-02-13 pm lift push_b support
 - Incline Dumbbell Press: 40lb - 4×8–12 @2 [from_e1rm, block_rir, ramp_set]
 - Seated Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, block_rir, ramp_set]
@@ -261,7 +261,7 @@
 ## 2026-02-14 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-02-15 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-15 pm lift legs_b recovery
 - Glute Kickback: - - 4×8–16 @2 [progress_sets, ramp_set]
 - Monster Walk: - - 2×8–12 @2 [build_reps]
@@ -270,7 +270,7 @@
 - Kneeling Hip Flexor: - - 3×20–34 @2 [harder_variation]
 # week 6 2026-02-16 block 3deda4d5 #2 loading
 ## 2026-02-16 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-16 pm lift push_a support
 - Dumbbell Bench Press: 40lb - 4×6–10 @2 [hold_after_miss, block_rir, ramp_hold]
 - Standing Dumbbell Press: 40lb - 3×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
@@ -289,8 +289,8 @@
 - Standing Dumbbell Calf Raise: 50lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
 - Single Leg Glute Bridge: - - 3×8–16 @2 [harder_variation]
-## 2026-02-20 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-02-20 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-02-20 pm lift push_b support
 - Incline Dumbbell Press: 40lb - 4×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
 - Seated Dumbbell Press: 40lb - 3×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
@@ -306,7 +306,7 @@
 ## 2026-02-21 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-02-22 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-22 pm lift legs_b recovery
 - Glute Kickback: - - 5×8–16 @2 [progress_sets, ramp_set]
 - Monster Walk: - - 2×8–12 @2 [build_reps]
@@ -315,7 +315,7 @@
 - Kneeling Hip Flexor: - - 3×20–34 @2 [harder_variation]
 # week 7 2026-02-23 block 3deda4d5 #3 deload
 ## 2026-02-23 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-23 pm lift push_a support
 - Dumbbell Bench Press: 35lb - 2×6–10 @3 [from_e1rm, stall, deload, deload_load]
 - Standing Dumbbell Press: 35lb - 1×8–12 @3 [from_e1rm, stall, deload, deload_load]
@@ -335,7 +335,7 @@
 - Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
 - Single Leg Glute Bridge: - - 2×8–16 @3 [harder_variation, deload]
 ## 2026-02-27 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-27 pm lift push_b support
 - Incline Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, deload, deload_load]
 - Seated Dumbbell Press: 35lb - 1×8–12 @3 [from_e1rm, stall, deload, deload_load]
@@ -351,7 +351,7 @@
 ## 2026-02-28 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-03-01 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-01 pm lift legs_b recovery
 - Glute Kickback: - - 2×8–16 @3 [harder_variation, deload]
 - Monster Walk: - - 2×8–12 @3 [build_reps, deload]
@@ -360,7 +360,7 @@
 - Kneeling Hip Flexor: - - 2×20–34 @3 [harder_variation, deload]
 # week 8 2026-03-02 block f9075b92 #0 loading
 ## 2026-03-02 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-02 pm lift push_a support
 - Dumbbell Bench Press: 35lb - 3×6–10 @3 [from_e1rm, stall, block_rir]
 - Standing Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, block_rir]
@@ -379,8 +379,8 @@
 - Standing Dumbbell Calf Raise: 55lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [block_stall, harder_variation]
 - Single Leg Glute Bridge: - - 3×8–16 @2 [block_stall, harder_variation]
-## 2026-03-06 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-03-06 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-03-06 pm lift push_b support
 - Incline Dumbbell Press: 35lb - 3×8–12 @3 [from_e1rm, stall, block_rir]
 - Seated Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, block_rir]
@@ -396,7 +396,7 @@
 ## 2026-03-07 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-03-08 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-08 pm lift legs_b recovery
 - Glute Kickback: - - 3×8–16 @2 [block_stall, harder_variation]
 - Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
@@ -405,7 +405,7 @@
 - Kneeling Hip Flexor: - - 3×20–34 @2 [block_stall, harder_variation]
 # week 9 2026-03-09 block f9075b92 #1 loading
 ## 2026-03-09 am run easy support
-- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"easy","targetRpe":{"min":3,"max":4},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-09 pm lift push_a support
 - Dumbbell Bench Press: 30lb - 3×6–10 @2 [from_e1rm, stall, block_rir, layoff_short]
 - Standing Dumbbell Press: 30lb - 2×8–12 @2 [from_e1rm, stall, block_rir, layoff_short]
@@ -424,8 +424,8 @@
 - Standing Dumbbell Calf Raise: 55lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [block_stall, harder_variation]
 - Single Leg Glute Bridge: - - 3×8–16 @2 [block_stall, harder_variation]
-## 2026-03-13 am run threshold key
-- {"workoutType":"threshold","targetRpe":{"min":7,"max":7},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+## 2026-03-13 am run time_trial key
+- {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-03-13 pm lift push_b support
 - Incline Dumbbell Press: 35lb - 3×8–12 @2 [from_e1rm, stall, block_rir]
 - Seated Dumbbell Press: 35lb - 2×8–12 @2 [from_e1rm, stall, block_rir]
@@ -441,7 +441,7 @@
 ## 2026-03-14 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","grades":null,"problems":{"min":12,"max":16},"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends.
 ## 2026-03-15 am run long key
-- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
+- {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-15 pm lift legs_b recovery
 - Glute Kickback: - - 3×8–16 @2 [block_stall, harder_variation]
 - Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
