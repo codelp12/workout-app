@@ -73,6 +73,7 @@ export const rows = {
     elevationUnit: null,
     rpe: 4,
     splits: [],
+    completed: true,
     ...fields,
   }),
   ascent: (log: SessionLog, fields: Partial<Ascent> = {}): Ascent => ({

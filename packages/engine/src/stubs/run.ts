@@ -37,7 +37,7 @@ export type RunSessionLog = {
     RunLog,
     "workoutType" | "distanceValue" | "distanceUnit" | "durationSec"
   > &
-    Partial<Pick<RunLog, "rpe">>;
+    Partial<Pick<RunLog, "rpe" | "completed">>;
   /** The quality work the planned session asked for, if it was one. */
   planned?: QualityProgress;
 };

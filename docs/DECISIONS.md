@@ -610,3 +610,28 @@ Options considered:
   - **What the session shows:** 5 km all-out inside about 1.6 × 5 km of running, with a goal time from the current VDOT (`raceTime`) in its reasons. It has no pace range.
 - **VDOT drop:** after 3 quality sessions in a row logged over target RPE, VDOT drops by 1 point (owner's choice). Then the count starts again. A session at or under target, or a time trial, resets the count. Only planned threshold and interval runs with an RPE count.
 - **Engine version:** VDOT now comes from the logs, not just setup, so the run engine is now `run-2`.
+
+## Post-run feedback (#188)
+
+- **`runFeedback`** (`packages/engine/src/run/feedback.ts`) turns a logged run and its plan into feedback lines, shown under "Run logged" in the run player:
+  - **Plan vs actual:** distance, time and pace against the plan, compared in the logged unit.
+  - **Slow down:** shown on an easy or long run more than 15 s/mi faster than the fast end of easy pace. 15 is the top of SPEC's 10–15, so the note only shows when the run was clearly too fast.
+  - **Rep consistency:** on a threshold or interval run with 2 or more splits. Reps count as even if their paces are within 3% of the mean pace.
+  - **The week's volume:** planned run distance against what was logged, from the session's week on the device.
+- **Didn't finish:** threshold and interval runs get a "Didn't finish the workout" checkbox. It's saved as `run_log.completed` (migration `0011_run_log_completed`; older rows read as finished). An unfinished session steps back next time instead of advancing, which settles the Devin Review finding on #197.
+- **Defaults:** the 3% rep spread and the 15 s/mi margin live in `ENGINE_CONFIG.run.feedback`.
+
+## Run simulation and golden plans (#190)
+
+- **`apps/server/src/run-simulation.test.ts`** runs synthetic runners through `planWeek` for 12 weeks and logs every run. Each runner's true VDOT grows with training and fades in missed weeks. Logged distance and time are noisy, and quality RPE runs a set amount over or under target. Some runners don't finish every quality session.
+- **What it checks:**
+  - **Weekly volume:** within 10% of the trailing loading-week average, and 20% under it in deloads.
+  - **Long run:** at most 150 minutes, and at most 10 minutes over the last one logged.
+  - **Quality W:** within its cap or the 10-minute floor, and at most 10% over the last session of its type.
+  - **Quality type:** threshold and intervals alternate.
+  - **Deloads** land in weeks 3, 7 and 11.
+  - **Fitness check:** comes 6 weeks after the setup run.
+  - **VDOT:** a time trial raises it, and a runner who keeps going over target loses a point.
+  - **Missed weeks** aren't made up.
+  - **Determinism:** the same inputs give the same plans.
+- **Golden plans:** `__run_golden__/<RUN_VERSION>.txt` holds a 12-week plan, with one missed week, for a runner with a dated setup run. It sits next to the lift harness's goldens, which have no setup run, and fails CI if run plan output changes without a run engine version bump.

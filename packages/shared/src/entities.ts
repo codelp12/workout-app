@@ -486,6 +486,8 @@ export const runLogSchema = z.object({
   rpe: rpe.nullable(),
   /** Split distances are in `distanceUnit`. */
   splits: z.array(runSplitSchema),
+  /** False when the planned workout was cut short; runs before #188 read as finished. */
+  completed: z.boolean().default(true),
 });
 export type RunLog = z.infer<typeof runLogSchema>;
 

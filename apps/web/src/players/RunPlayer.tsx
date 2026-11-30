@@ -1,4 +1,9 @@
-import { RUN_WORKOUT_TYPES, formatAmount } from "@workout-app/engine";
+import {
+  ENGINE_CONFIG,
+  RUN_WORKOUT_TYPES,
+  formatAmount,
+  runFeedback,
+} from "@workout-app/engine";
 import type { DistanceUnit, RunLog, RunSplit } from "@workout-app/shared";
 import { useCallback, useId, useState } from "react";
 import { Link } from "react-router";
@@ -144,6 +149,8 @@ function RunForm({ view, unit }: { view: SessionView; unit: DistanceUnit }) {
   const [avgHr, setAvgHr] = useState("");
   const [elevation, setElevation] = useState("");
   const [rpe, setRpe] = useState<number | null>(null);
+  const [finished, setFinished] = useState(true);
+  const quality = workoutType === "threshold" || workoutType === "intervals";
   const [splits, setSplits] = useState<SplitDraft[]>([]);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -177,6 +184,7 @@ function RunForm({ view, unit }: { view: SessionView; unit: DistanceUnit }) {
           rpe,
           splits: splits.map(toSplit).filter((s) => s !== null),
           notes,
+          completed: !quality || finished,
         },
         { distanceUnit: unit, timezone: settings.timezone },
       );
@@ -235,6 +243,17 @@ function RunForm({ view, unit }: { view: SessionView; unit: DistanceUnit }) {
         value={rpe === null ? undefined : String(rpe)}
         onValueChange={(value) => setRpe(Number(value))}
       />
+      {quality && (
+        <label className="flex min-h-tap cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-6 shrink-0"
+            checked={!finished}
+            onChange={(e) => setFinished(!e.currentTarget.checked)}
+          />
+          <span>Didn't finish the workout</span>
+        </label>
+      )}
       <details className="flex flex-col gap-3">
         <summary className="min-h-tap py-3 font-medium">
           Heart rate, elevation and splits
@@ -348,10 +367,28 @@ export function Splits({ run }: { run: RunLog }) {
   );
 }
 
-function RunSummary({ session }: { session: Required<RunSession> }) {
+function RunSummary({
+  session,
+  view,
+}: {
+  session: RunSession;
+  view: SessionView;
+}) {
   const run = session.run!;
   const log = session.log!;
   const { facts, extras } = runFacts(run);
+  const feedback = runFeedback({
+    planned: (view.items[0]?.targets as RunTargets | undefined) ?? null,
+    run: {
+      workoutType: run.workoutType,
+      distance: run.distanceValue,
+      unit: run.distanceUnit,
+      durationSec: run.durationSec,
+      splits: run.splits,
+    },
+    week: session.week ?? null,
+    config: ENGINE_CONFIG.run,
+  });
   return (
     <section aria-label="Run logged" className={`${card} flex flex-col gap-2`}>
       <h2 className="text-xl font-semibold text-run">Run logged</h2>
@@ -360,6 +397,18 @@ function RunSummary({ session }: { session: Required<RunSession> }) {
         <p className="tabular-nums text-fg-muted">{extras.join(" · ")}</p>
       )}
       <Splits run={run} />
+      {feedback.length > 0 && (
+        <ul aria-label="Run feedback" className="flex flex-col gap-1">
+          {feedback.map((r) => (
+            <li
+              key={r.code}
+              className={r.code === "slow_down" ? "font-medium" : undefined}
+            >
+              {r.text}
+            </li>
+          ))}
+        </ul>
+      )}
       {log.notes && <p className="whitespace-pre-wrap">{log.notes}</p>}
       <Link to="/" className={`${button} min-h-tap self-start`}>
         Back to Today
@@ -383,7 +432,7 @@ export function RunPlayer({ view }: { view: SessionView }) {
       <WorkoutBars view={view} />
       {data.run && data.log?.endedAt != null ? (
         <>
-          <RunSummary session={data} />
+          <RunSummary session={data} view={view} />
           <StretchChecklist session={view.session} log={data.log} />
         </>
       ) : (
