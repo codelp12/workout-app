@@ -98,6 +98,13 @@ export type Run = {
   targetRpe: Record<RunWorkoutType, Range>;
   /** Each pace zone as a share of VDOT, with its RPE (§5.2 Paces). */
   paces: Record<PaceZone, { vdot: Range; rpe: Range }>;
+  /** Post-run feedback (§5.2). */
+  feedback: {
+    /** How much faster than easy pace an easy run can be, per mile. */
+    slowDownSecPerMile: number;
+    /** Most rep paces can differ, as a share of their mean, to count as even. */
+    evenRepShare: number;
+  };
   /** Open-block mode's fitness check and VDOT drop (§5.2). */
   fitnessCheck: {
     /** Weeks after the last VDOT before a time trial is due. */
@@ -215,6 +222,7 @@ export const ENGINE_CONFIG: EngineConfig = {
       long: { min: 4, max: 5 },
       time_trial: { min: 9, max: 10 },
     },
+    feedback: { slowDownSecPerMile: 15, evenRepShare: 0.03 },
     fitnessCheck: {
       everyWeeks: 6,
       metres: 5000,

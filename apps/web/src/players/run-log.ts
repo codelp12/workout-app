@@ -1,4 +1,5 @@
 import {
+  addDays,
   localDateAt,
   newId,
   sessionLogId,
@@ -8,12 +9,25 @@ import {
   type SessionLog,
   type Settings,
 } from "@workout-app/shared";
-import { formatAmount } from "@workout-app/engine";
-import { sessionTitle, type SessionView } from "../plan/sessions";
+import {
+  formatAmount,
+  toDistanceUnit,
+  type WeekVolume,
+} from "@workout-app/engine";
+import {
+  sessionTitle,
+  type RunTargets,
+  type SessionView,
+} from "../plan/sessions";
 import type { LocalDb } from "../sync/local-db";
 import { saveRow } from "../sync/writes";
 
-export type RunSession = { log: SessionLog | null; run: RunLog | null };
+export type RunSession = {
+  log: SessionLog | null;
+  run: RunLog | null;
+  /** The week's planned and logged run distance, in the run's unit. */
+  week?: WeekVolume | null;
+};
 
 /** The session's log and its run, if it's been logged. */
 export async function readRunSession(
@@ -22,10 +36,64 @@ export async function readRunSession(
 ): Promise<RunSession> {
   const log = await db.rows("session_log").get(sessionLogId(sessionId));
   if (!log || log.deletedAt !== null) return { log: null, run: null };
-  const run = (await db.rows("run_log").toArray())
-    .filter((r) => r.deletedAt === null && r.sessionLogId === log.id)
+  const runs = (await db.rows("run_log").toArray()).filter(
+    (r) => r.deletedAt === null,
+  );
+  const run = runs
+    .filter((r) => r.sessionLogId === log.id)
     .sort((a, b) => b.updatedAt - a.updatedAt)[0];
-  return { log, run: run ?? null };
+  return {
+    log,
+    run: run ?? null,
+    week: run ? await readRunWeek(db, sessionId, run.distanceUnit, runs) : null,
+  };
+}
+
+/** The planned session's week: its runs' planned distance and what was logged. */
+async function readRunWeek(
+  db: LocalDb,
+  sessionId: string,
+  unit: DistanceUnit,
+  runs: readonly RunLog[],
+): Promise<WeekVolume | null> {
+  const session = await db.rows("planned_session").get(sessionId);
+  if (!session?.weekId) return null;
+  const weekRow = await db.rows("week").get(session.weekId);
+  if (!weekRow) return null;
+  const end = addDays(weekRow.startDate, 7);
+  const planned = (await db.rows("planned_session").toArray()).filter(
+    (s) =>
+      s.deletedAt === null &&
+      s.weekId === session.weekId &&
+      s.modality === "run",
+  );
+  const ids = new Set(planned.map((s) => s.id));
+  const plannedDistance = (await db.rows("planned_item").toArray())
+    .filter((i) => i.deletedAt === null && ids.has(i.plannedSessionId))
+    .reduce((sum, i) => {
+      const d = (i.targets as Partial<RunTargets>).distance;
+      return sum + (d ? toDistanceUnit(d, unit) : 0);
+    }, 0);
+  const logs = new Set(
+    (await db.rows("session_log").toArray())
+      .filter(
+        (l) =>
+          l.deletedAt === null &&
+          l.modality === "run" &&
+          l.localDate >= weekRow.startDate &&
+          l.localDate < end,
+      )
+      .map((l) => l.id),
+  );
+  const actual = runs
+    .filter((r) => logs.has(r.sessionLogId) && r.distanceValue !== null)
+    .reduce(
+      (sum, r) =>
+        sum +
+        toDistanceUnit({ value: r.distanceValue!, unit: r.distanceUnit }, unit),
+      0,
+    );
+  return { planned: plannedDistance, actual, unit };
 }
 
 /** A typed number, accepting a decimal comma; null when blank or not a number. */
@@ -110,6 +178,8 @@ export type RunEntry = {
   rpe: number;
   splits: RunSplit[];
   notes: string | null;
+  /** False when the planned workout was cut short. */
+  completed?: boolean;
 };
 
 /**
@@ -156,6 +226,7 @@ export async function logRun(
       deletedAt: null,
       sessionLogId: id,
       workoutType: entry.workoutType,
+      completed: entry.completed ?? true,
       distanceValue: entry.distance,
       distanceUnit: settings.distanceUnit,
       durationSec: entry.durationSec,

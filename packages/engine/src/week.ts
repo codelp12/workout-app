@@ -683,7 +683,7 @@ function runHistory(
       if (!previous || previous.date <= session.localDate) {
         quality[type] = {
           ...planned,
-          completed: true,
+          completed: run.completed ?? true,
           rpe: run.rpe ?? null,
           date: session.localDate,
         };

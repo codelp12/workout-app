@@ -610,3 +610,13 @@ Options considered:
   - **What the session shows:** 5 km all-out inside about 1.6 × 5 km of running, with a goal time from the current VDOT (`raceTime`) in its reasons. It has no pace range.
 - **VDOT drop:** after 3 quality sessions in a row logged over target RPE, VDOT drops by 1 point (owner's choice). Then the count starts again. A session at or under target, or a time trial, resets the count. Only planned threshold and interval runs with an RPE count.
 - **Engine version:** VDOT now comes from the logs, not just setup, so the run engine is now `run-2`.
+
+## Post-run feedback (#188)
+
+- **`runFeedback`** (`packages/engine/src/run/feedback.ts`) turns a logged run and its plan into feedback lines, shown under "Run logged" in the run player:
+  - **Plan vs actual:** distance, time and pace against the plan, compared in the logged unit.
+  - **Slow down:** shown on an easy or long run more than 15 s/mi faster than the fast end of easy pace. 15 is the top of SPEC's 10–15, so the note only shows when the run was clearly too fast.
+  - **Rep consistency:** on a threshold or interval run with 2 or more splits. Reps count as even if their paces are within 3% of the mean pace.
+  - **The week's volume:** planned run distance against what was logged, from the session's week on the device.
+- **Didn't finish:** threshold and interval runs get a "Didn't finish the workout" checkbox. It's saved as `run_log.completed` (migration `0011_run_log_completed`; older rows read as finished). An unfinished session steps back next time instead of advancing, which settles the Devin Review finding on #197.
+- **Defaults:** the 3% rep spread and the 15 s/mi margin live in `ENGINE_CONFIG.run.feedback`.

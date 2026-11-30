@@ -1,0 +1,1 @@
+ALTER TABLE `run_log` ADD `completed` integer DEFAULT true NOT NULL;

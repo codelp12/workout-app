@@ -310,6 +310,9 @@ export const runLog = sqliteTable(
     elevationUnit: text("elevation_unit").$type<ElevationUnit>(),
     rpe: integer("rpe"),
     splits: json<RunSplit[]>("splits").notNull(),
+    completed: integer("completed", { mode: "boolean" })
+      .notNull()
+      .default(true),
   },
   (t) => [
     index("run_log_server_seq_idx").on(t.serverSeq),

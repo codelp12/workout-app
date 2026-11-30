@@ -122,6 +122,11 @@ describe("RunPlayer", () => {
     expect(within(done).getByText("148 bpm · 120 ft gain")).toBeTruthy();
     expect(within(done).getByText("1. 1 mi in 8:45 (8:45 /mi)")).toBeTruthy();
     expect(within(done).getByText("Felt easy")).toBeTruthy();
+    expect(
+      within(
+        within(done).getByRole("list", { name: "Run feedback" }),
+      ).getByText("Distance: 3.1 mi of 3 mi planned."),
+    ).toBeTruthy();
 
     const { log, run } = await readRunSession(localDb, easy.id);
     expect(log).toMatchObject({ id: sessionLogId(easy.id), rpe: 4 });
@@ -137,6 +142,23 @@ describe("RunPlayer", () => {
     const ops = await localDb.outbox.toArray();
     expect(ops.map((op) => op.entity)).toEqual(["session_log", "run_log"]);
     expect((await readSession(easy.id))?.session.status).toBe("done");
+  });
+
+  it("logs a quality run that wasn't finished", async () => {
+    const user = userEvent.setup();
+    renderPlayer();
+    const form = await screen.findByRole("form", { name: "Log run" });
+    expect(
+      within(form).queryByLabelText("Didn't finish the workout"),
+    ).toBeNull();
+    await user.click(within(form).getByRole("radio", { name: "Threshold" }));
+    await user.click(within(form).getByLabelText("Didn't finish the workout"));
+    await user.type(within(form).getByLabelText("Minutes"), "20");
+    await user.click(within(form).getByRole("radio", { name: "8" }));
+    await user.click(within(form).getByRole("button", { name: "Save run" }));
+    await screen.findByRole("region", { name: "Run logged" });
+    const { run } = await readRunSession(localDb, easy.id);
+    expect(run).toMatchObject({ workoutType: "threshold", completed: false });
   });
 
   it("needs a distance, a duration and an RPE", async () => {

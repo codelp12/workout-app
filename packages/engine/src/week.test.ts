@@ -598,6 +598,27 @@ describe("planWeek", () => {
       expect(quality(easy.week)).toBe("time_trial");
     });
 
+    it("steps back after a quality run that wasn't finished", () => {
+      // 40 mi weeks, so W isn't held at the 10-minute floor.
+      const setup = datedSetup();
+      const big = { ...setup, run: { ...setup.run!, weeklyDistance: 40 } };
+      const thresholdWork = (completed: boolean) =>
+        (
+          planFrom(
+            [
+              runLog("a", "2026-10-27", "threshold", {
+                completed,
+                distanceValue: 20,
+              }),
+              runLog("b", "2026-10-29", "intervals", { distanceValue: 20 }),
+            ],
+            big,
+          ).targetsOf("threshold")?.quality as { work: number }
+        ).work;
+      expect(thresholdWork(true)).toBeCloseTo(2750);
+      expect(thresholdWork(false)).toBeCloseTo(2500 / 1.1);
+    });
+
     it("lowers VDOT a point after 3 quality sessions over target RPE", () => {
       const over = (id: string, date: string, type: string) =>
         runLog(id, date, type, { rpe: 10 });

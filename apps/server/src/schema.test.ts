@@ -255,6 +255,7 @@ const fixtures: { [E in EntityName]: EntityRow<E> } = {
     elevationUnit: null,
     rpe: 4,
     splits: [{ distanceValue: 1, durationSec: 580 }],
+    completed: true,
   },
   project: {
     ...base(),
