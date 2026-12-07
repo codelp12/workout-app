@@ -1,6 +1,6 @@
 import type { DistanceUnit, WeekType } from "@workout-app/shared";
 import type { Range, Run, RunWorkoutType } from "../config.js";
-import type { Readiness, Reason } from "../types.js";
+import type { PainFlag, Readiness, Reason } from "../types.js";
 import { toDistanceUnit, type Distance } from "../units.js";
 import { longRun } from "./long-run.js";
 import {
@@ -38,7 +38,7 @@ export type RunHistory = {
   fitnessCheckDue: Reason | null;
 };
 
-export const RUN_VERSION = "run-3";
+export const RUN_VERSION = "run-4";
 
 export type RunTargets = {
   workoutType: RunWorkoutType;
@@ -62,7 +62,26 @@ export type RunTargets = {
 
 export type PlannedRun = RunTargets & { reasons: Reason[] };
 
-export type RunPlan = Record<RunWorkoutType, PlannedRun>;
+/** The run types the week's plan is built from; cross-training replaces them. */
+export type PlannedRunType = Exclude<RunWorkoutType, "cross_train">;
+
+export type RunPlan = Record<PlannedRunType, PlannedRun>;
+
+/** The worst pain flag on a lower-body region (SPEC §5.2 Pain flags). */
+export function lowerBodyPain(
+  flags: readonly PainFlag[],
+  config: Run,
+): PainFlag | null {
+  return flags
+    .filter((f) => f.severity > 0 && config.pain.regions.includes(f.region))
+    .reduce<PainFlag | null>(
+      (worst, f) => (worst && worst.severity >= f.severity ? worst : f),
+      null,
+    );
+}
+
+const painText = (pain: PainFlag) =>
+  `Pain ${pain.severity}/10 (${pain.region.replace("_", "/")})`;
 
 /** The quality type a race phase calls for (SPEC §5.2 Race mode). */
 function raceQualityType(
@@ -85,6 +104,7 @@ function raceQualityType(
 
 const tenth = (value: number) => Math.round(value * 10) / 10;
 const ZONE: Record<RunWorkoutType, PaceZone> = {
+  cross_train: "easy",
   easy: "easy",
   long: "easy",
   threshold: "threshold",
@@ -97,7 +117,7 @@ const ZONE: Record<RunWorkoutType, PaceZone> = {
  * quality run, with the easy run taking what's left. Quality alternates
  * threshold and intervals from the last one done.
  */
-export function planRunWeek(input: {
+function planRuns(input: {
   history: RunHistory;
   weekType: WeekType;
   readiness: Readiness;
@@ -107,6 +127,8 @@ export function planRunWeek(input: {
   race?: RaceWeek | null;
   /** Race goal warnings, added to every run's reasons. */
   raceWarnings?: Reason[];
+  /** Today's pain flags, from the check-in (§5.5). */
+  pain?: readonly PainFlag[];
 }): {
   plan: RunPlan;
   qualityType: QualityType | "time_trial";
@@ -115,6 +137,8 @@ export function planRunWeek(input: {
 } {
   const { history, weekType, readiness, unit, config } = input;
   const race = input.race ?? null;
+  const pain = lowerBodyPain(input.pain ?? [], config);
+  const painHold = pain !== null && pain.severity < config.pain.swapFrom;
   const raceReasons: Reason[] = race
     ? [racePhaseReason(race), ...(input.raceWarnings ?? [])]
     : [];
@@ -231,6 +255,12 @@ export function planRunWeek(input: {
     readiness,
     config,
     taperCut: race?.taperCut ?? null,
+    hold: painHold
+      ? {
+          code: "pain_hold",
+          text: `${painText(pain)}: no increases this week.`,
+        }
+      : null,
   });
   const noPace: Reason[] = paces
     ? []
@@ -287,7 +317,14 @@ export function planRunWeek(input: {
       weekType,
       readiness,
       config,
-      hold: race?.phase === "taper",
+      hold: painHold
+        ? {
+            code: "quality_pain",
+            text: `${painText(pain)}: same work as last time.`,
+          }
+        : race?.phase === "taper"
+          ? { code: "quality_taper", text: "Taper: same work as last time." }
+          : null,
     });
     const work = session.work / metresPerUnit;
     // Warm-up and cool-down make up the rest of the run's share of the week.
@@ -316,6 +353,12 @@ export function planRunWeek(input: {
     easyPace: mid("long"),
     lastMinutes: history.lastLongMinutes,
     othersRamping: volumeRamping && advancing,
+    hold: painHold
+      ? {
+          code: "long_run_pain",
+          text: `${painText(pain)}: the long run doesn't grow.`,
+        }
+      : null,
     config,
   });
   const trialUnits = Math.round((trialMetres / metresPerUnit) * 100) / 100;
@@ -406,5 +449,41 @@ export function planRunWeek(input: {
       intervals: strip(intervals),
       time_trial: strip(timeTrial),
     }),
+  };
+}
+
+/**
+ * The week's runs (SPEC §5.2), from {@link planRuns}. At 4+/10 pain on a
+ * lower-body region every run, the race included, becomes non-impact
+ * cross-training for its planned minutes, which counts toward nothing.
+ */
+export function planRunWeek(
+  input: Parameters<typeof planRuns>[0],
+): ReturnType<typeof planRuns> {
+  const result = planRuns(input);
+  const { config } = input;
+  const pain = lowerBodyPain(input.pain ?? [], config);
+  if (!pain || pain.severity < config.pain.swapFrom) return result;
+  const reason: Reason = {
+    code: "pain_cross_train",
+    text: `${painText(pain)}: non-impact aerobic work instead (bike, elliptical or pool) at easy effort, or rest.`,
+  };
+  const swap = (run: PlannedRun): PlannedRun => ({
+    workoutType: "cross_train",
+    distance: null,
+    targetRpe: config.targetRpe.cross_train,
+    pace: null,
+    minutes: run.minutes,
+    quality: null,
+    strides: null,
+    trial: null,
+    reasons: [reason],
+  });
+  return {
+    ...result,
+    race: result.race && swap(result.race),
+    plan: Object.fromEntries(
+      Object.entries(result.plan).map(([type, run]) => [type, swap(run)]),
+    ) as RunPlan,
   };
 }

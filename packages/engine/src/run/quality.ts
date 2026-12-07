@@ -31,8 +31,8 @@ export type QualityInput = {
   weekType: WeekType;
   readiness: Readiness;
   config: Run;
-  /** Repeat instead of advancing, as in a taper. */
-  hold?: boolean;
+  /** Why to repeat instead of advancing, as in a taper or with pain. */
+  hold?: Reason | null;
 };
 
 export type QualityOutcome = "start" | "advance" | "repeat" | "step_back";
@@ -103,10 +103,7 @@ export function qualitySession(input: QualityInput): QualitySession {
     outcome = "repeat";
     work = last.work;
     advances = last.advances;
-    reasons.push({
-      code: "quality_taper",
-      text: "Taper: same work as last time.",
-    });
+    reasons.push(input.hold);
   } else if (last.rpe !== null && last.rpe <= target) {
     outcome = "advance";
     work = last.work * (1 + rules.step);

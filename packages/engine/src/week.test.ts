@@ -295,6 +295,19 @@ describe("planWeek", () => {
     expect(planWeek(input())).toEqual(plan);
   });
 
+  it("swaps every run for cross-training at 4+/10 lower-body pain", () => {
+    const sore = planWeek(input({ pain: [{ region: "shin", severity: 4 }] }));
+    const runs = sore.sessions.filter((s) => s.modality === "run");
+    expect(runs).toHaveLength(3);
+    for (const run of runs) {
+      expect(run).toMatchObject({
+        workoutType: "cross_train",
+        intent: "recovery",
+      });
+    }
+    expect(sore.sessions.filter((s) => s.modality === "lift")).toHaveLength(6);
+  });
+
   it("walks the block to a deload, then starts the next block", () => {
     const blocks = [{ ...plan.block!, userId: 1, serverSeq: 1 }];
     const weeks = [1, 2, 3, 4].map((n) =>
