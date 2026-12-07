@@ -41,6 +41,61 @@ describe("climb engine", () => {
     });
   });
 
+  it("warms up at limit−3 and easier, then works limit−1 to limit+1", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "route",
+          limitGrade: "5.11a",
+          volumeGrade: "5.10a",
+        },
+      },
+      "2026-11-01",
+    );
+    const limit = climbEngine.prescribe(state, { workoutType: "limit" }, ctx);
+    expect(limit).toMatchObject({
+      discipline: "route",
+      warmup: {
+        grades: { min: "5.9", max: "5.10b" },
+        problems: { min: 6, max: 8 },
+      },
+      grades: { min: "5.10d", max: "5.11b" },
+      problems: { min: 3, max: 5 },
+      restSec: { min: 180, max: 300 },
+      maxHardAttempts: 12,
+    });
+    expect(codes(limit.reasons)).toEqual([
+      "limit_grade",
+      "warmup",
+      "grade_band",
+      "rest",
+      "attempt_cap",
+    ]);
+    expect(limit.reasons.at(-1)?.text).toBe(
+      "Stop at 12 hard attempts, or from 10 once quality drops.",
+    );
+  });
+
+  it("swaps the limit session for volume on yellow readiness", () => {
+    const state = climbEngine.initState(onboarding, "2026-11-01");
+    const swapped = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, readiness: "yellow" },
+    );
+    expect(swapped).toEqual({
+      ...climbEngine.prescribe(state, { workoutType: "volume" }, ctx),
+      reasons: [
+        {
+          code: "readiness_swap",
+          text: "Yellow readiness: a volume session instead of limit.",
+        },
+        ...climbEngine.prescribe(state, { workoutType: "volume" }, ctx).reasons,
+      ],
+    });
+  });
+
   it("clamps to the scale and handles routes", () => {
     const state = climbEngine.initState({
       ...onboarding,
@@ -125,6 +180,7 @@ describe("climb engine", () => {
       ctx,
     );
     expect(limit.grades).toBeNull();
-    expect(codes(limit.reasons)).toEqual(["no_history", "attempt_cap"]);
+    expect(limit.warmup).toBeNull();
+    expect(codes(limit.reasons)).toEqual(["no_history", "rest", "attempt_cap"]);
   });
 });
