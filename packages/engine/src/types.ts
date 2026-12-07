@@ -11,6 +11,10 @@ import type { EngineConfig } from "./config.js";
 /** Why the engine decided something (SPEC §5.0): a stable code plus plain English. */
 export type Reason = { code: string; text: string };
 
+/** Taper weeks lighten lifting and climbing like a deload (SPEC §5.2). */
+export const isDeloadWeek = (type: WeekType | null | undefined): boolean =>
+  type === "deload" || type === "taper";
+
 export type Readiness = "green" | "yellow" | "red";
 
 /** Everything a prescription may depend on besides the engine's own state. */

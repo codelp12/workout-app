@@ -3,9 +3,11 @@ import {
   blockId,
   daysBetween,
   defaultTemplateId,
+  isoWeekday,
   plannedItemId,
   plannedSessionId,
   weekId,
+  weekStartOf,
   type Ascent,
   type Block,
   type DaySlot,
@@ -66,11 +68,12 @@ import {
 import { type RunSessionLog } from "./stubs/run.js";
 import { planRunWeek, RUN_VERSION, type RunHistory } from "./run/plan.js";
 import type { QualityProgress } from "./run/quality.js";
+import { raceWarnings, raceWeekAt, type RaceWeek } from "./run/race.js";
 import { MIN_VDOT_METRES, vdotFromRace, vdotFromSetup } from "./run/vdot.js";
-import type { EngineContext, Reason } from "./types.js";
+import { isDeloadWeek, type EngineContext, type Reason } from "./types.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
-export const PLAN_VERSION = "plan-5";
+export const PLAN_VERSION = "plan-6";
 
 type SessionSpec = {
   /** Stable within a week; part of the session's id. */
@@ -344,7 +347,8 @@ export type WeekPlanInput = {
   settings: Pick<
     Settings,
     "weightUnit" | "distanceUnit" | "equipment" | "availability" | "onboarding"
-  >;
+  > &
+    Partial<Pick<Settings, "goals">>;
   templates: readonly Template[];
   exercises: readonly PlanExercise[];
   logs: PlanLogs;
@@ -387,8 +391,32 @@ export type EngineDecision = {
 const weekTypeAt = (index: number, weekCount: number): WeekType =>
   weekCount > 1 && index === weekCount - 1 ? "deload" : "loading";
 
-function liftCalendarFor(input: WeekPlanInput): LiftStateCalendar {
+const raceWeekOf = (
+  input: WeekPlanInput,
+  config: EngineConfig,
+  date: string,
+): RaceWeek | null =>
+  raceWeekAt(
+    input.settings.goals?.race,
+    weekStartOf(date),
+    config.run,
+    config.calendar.blockWeeks,
+  );
+
+function liftCalendarFor(
+  input: WeekPlanInput,
+  config: EngineConfig,
+): LiftStateCalendar {
   const blockOf = (date: string): LiftCalendarBlock | null => {
+    const race = raceWeekOf(input, config, date);
+    if (race) {
+      return {
+        id: blockId(race.block.startDate),
+        startDate: race.block.startDate,
+        index: race.block.index,
+        weekCount: race.block.weekCount,
+      };
+    }
     const containing = input.blocks
       .filter((block) => {
         const days = daysBetween(block.startDate, date);
@@ -409,6 +437,8 @@ function liftCalendarFor(input: WeekPlanInput): LiftStateCalendar {
   return {
     blockOf,
     weekTypeOf: (date) => {
+      const race = raceWeekOf(input, config, date);
+      if (race) return race.weekType;
       const block = blockOf(date);
       return block ? weekTypeAt(block.index, block.weekCount) : null;
     },
@@ -438,15 +468,49 @@ function liftCalendarFor(input: WeekPlanInput): LiftStateCalendar {
 }
 
 /**
- * The week's place on the global calendar (SPEC §5.1, §5.4). When two or
- * more main lifts stalled earlier in the block, the block ends early with
- * this week as its deload, which moves the calendar for every modality.
+ * The week's place on the global calendar (SPEC §5.1, §5.4). A race goal owns
+ * the calendar while active (§5.2 Race mode). Otherwise, when two or more
+ * main lifts stalled earlier in the block, the block ends early with this
+ * week as its deload, which moves the calendar for every modality.
  */
 function blockFor(
   input: WeekPlanInput,
   config: EngineConfig,
   lift: LiftEngineState,
+  race: RaceWeek | null,
 ): { id: string; position: BlockPosition; row: UpsertData<"block"> | null } {
+  if (race) {
+    const { startDate, index, weekCount, name } = race.block;
+    const id = blockId(startDate);
+    const stored = input.blocks.find((b) => b.id === id);
+    const unchanged =
+      stored?.deletedAt === null &&
+      stored.startDate === startDate &&
+      stored.weekCount === weekCount &&
+      stored.name === name;
+    return {
+      id,
+      position: {
+        startDate,
+        index,
+        weekCount,
+        type: race.weekType,
+        earlyDeload: false,
+      },
+      row: unchanged
+        ? null
+        : {
+            id,
+            createdAt: stored?.createdAt ?? input.now,
+            updatedAt: input.now,
+            deletedAt: null,
+            name,
+            startDate,
+            weekCount,
+            engineVersion: PLAN_VERSION,
+          },
+    };
+  }
   const containing = input.blocks
     .filter((b) => {
       const days = daysBetween(b.startDate, input.weekStart);
@@ -741,12 +805,13 @@ function runHistory(
 export function planWeek(input: WeekPlanInput): WeekPlan {
   const config = input.config ?? ENGINE_CONFIG;
   const { now, weekStart, settings } = input;
-  const calendar = liftCalendarFor(input);
+  const calendar = liftCalendarFor(input, config);
+  const race = raceWeekOf(input, config, weekStart);
   let liftState = initLiftEngineState(settings.onboarding, config.lift);
   for (const log of input.logs.lift) {
     liftState = updateLiftEngineState(liftState, log, config.lift, calendar);
   }
-  const block = blockFor(input, config, liftState);
+  const block = blockFor(input, config, liftState, race);
   liftState = applyBlockStallsBeforePlan(
     liftState,
     block.id,
@@ -768,13 +833,46 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     engineVersion: PLAN_VERSION,
   };
 
+  const history = runHistory(input, calendar, config);
   const runPlan = planRunWeek({
-    history: runHistory(input, calendar, config),
+    history,
     weekType: type,
     readiness: "green",
     unit: settings.distanceUnit,
     config: config.run,
+    race,
+    raceWarnings:
+      race && race.weeksToRace >= 0
+        ? raceWarnings(
+            race.race,
+            history.vdot?.value ?? null,
+            race.race.startDate ?? weekStart,
+            config.run,
+          )
+        : [],
   });
+  const raceRun = runPlan.race;
+  const raceDay = raceRun && race ? isoWeekday(race.race.date) : null;
+  const longDay =
+    DEFAULT_WEEK.find((s) => s.modality === "run" && s.key === "long")
+      ?.weekday ?? 7;
+  /**
+   * In race week the race takes the long run's place on race day, a run
+   * already on that day moves to the long run's day, and runs after the race
+   * are easy.
+   */
+  const raceWeekSpec = (spec: SessionSpec): SessionSpec => {
+    if (raceDay === null || spec.modality !== "run") return spec;
+    if (spec.key === "long") return { ...spec, weekday: raceDay };
+    const weekday = spec.weekday === raceDay ? longDay : spec.weekday;
+    return {
+      ...spec,
+      weekday,
+      ...(weekday > raceDay
+        ? { workoutType: "easy" as const, intent: "support" as const }
+        : {}),
+    };
+  };
   let climb = climbStub.initState(settings.onboarding);
   for (const log of input.logs.climb) climb = climbStub.update(climb, log);
 
@@ -798,7 +896,8 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
   const items: UpsertData<"planned_item">[] = [];
   const decisions: EngineDecision[] = [];
 
-  for (const spec of DEFAULT_WEEK) {
+  for (const defaultSpec of DEFAULT_WEEK) {
+    const spec = raceWeekSpec(defaultSpec);
     const date = addDays(weekStart, spec.weekday - 1);
     const id = plannedSessionId(weekStart, spec.key);
     const ctx = ctxFor(date);
@@ -887,7 +986,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
           const exerciseId = itemExercise?.id ?? null;
           let load = progression?.load ?? null;
           const extra: Reason[] = [];
-          if (load && type === "deload") {
+          if (load && isDeloadWeek(type)) {
             const share = config.lift.block.deloadLoad;
             load = scaleLoad(
               weekOneLoad(
@@ -955,12 +1054,16 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
         });
       }
     } else if (spec.modality === "run") {
-      const runType: RunWorkoutType =
-        spec.workoutType === "quality" ? runPlan.qualityType : spec.workoutType;
+      const isRace = raceRun !== null && spec.key === "long";
+      const runType: RunWorkoutType = isRace
+        ? "time_trial"
+        : spec.workoutType === "quality"
+          ? runPlan.qualityType
+          : spec.workoutType;
       workoutType = runType;
-      intent = spec.intent;
+      intent = isRace ? "key" : spec.intent;
       version = RUN_VERSION;
-      const { reasons, ...rest } = runPlan.plan[runType];
+      const { reasons, ...rest } = isRace ? raceRun : runPlan.plan[runType];
       targets.push({
         kind: "run_segment",
         exerciseId: null,

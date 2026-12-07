@@ -164,9 +164,9 @@ function Plan({ date }: { date: string }) {
     <>
       <p className="-mt-2 flex items-center gap-2 text-fg-muted">
         {formatLongDate(date)}
-        {plan.week?.type === "deload" && (
+        {(plan.week?.type === "deload" || plan.week?.type === "taper") && (
           <span className="rounded-full bg-surface-raised px-2 text-sm font-medium text-fg">
-            Deload week
+            {plan.week.type === "taper" ? "Taper week" : "Deload week"}
           </span>
         )}
       </p>
