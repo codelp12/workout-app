@@ -411,6 +411,47 @@ describe("Today", () => {
     expect(why.textContent).toContain("An accessory target reason.");
   });
 
+  it("shows planned climb reasons in Today's sheet", async () => {
+    const todayClimb = session({
+      date: today,
+      modality: "climb",
+      workoutType: "limit",
+    });
+    await localDb.rows("planned_session").put(todayClimb);
+    await localDb.rows("planned_item").put(
+      item(
+        todayClimb,
+        "climb_block",
+        {
+          workoutType: "limit",
+          discipline: "boulder",
+          grades: { min: "V4", max: "V5" },
+          problems: { min: 3, max: 5 },
+          maxHardAttempts: 12,
+        },
+        null,
+        ["The planner chose this limit grade from your sends."],
+      ),
+    );
+
+    const user = userEvent.setup();
+    renderAt("/");
+    const am = await slot("AM");
+    const card = within(
+      await am.findByRole("listitem", { name: "Limit climb" }),
+    );
+    await user.click(
+      card.getByRole("button", { name: "Why this? Limit climb" }),
+    );
+    const why = await screen.findByRole("dialog", { name: "Why this?" });
+    expect(why.textContent).toContain(
+      "The planner chose this limit grade from your sends.",
+    );
+    expect(why.textContent).toContain(
+      "V4–V5 · 3–5 problems · up to 12 hard attempts",
+    );
+  });
+
   it("opens each session in its modality's player", async () => {
     const user = userEvent.setup();
     renderAt("/");

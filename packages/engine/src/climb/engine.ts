@@ -1,4 +1,8 @@
-import type { ClimbDiscipline, Onboarding } from "@workout-app/shared";
+import {
+  addDays,
+  type ClimbDiscipline,
+  type Onboarding,
+} from "@workout-app/shared";
 import type { ClimbWorkoutType, Range } from "../config.js";
 import { gradeAt, gradeIndex } from "../grades.js";
 import {
@@ -19,6 +23,7 @@ import {
   CLIMB_ENGINE_VERSION,
   climbLevel,
   initClimbState,
+  limitGradeAt,
   sessionScale,
   updateClimbState,
   type ClimbEngineState,
@@ -50,6 +55,8 @@ export type ClimbPrescription = {
   backoff: { grades: GradeRange; problems: Range } | null;
   /** Limit sessions only. */
   maxHardAttempts: number | null;
+  /** Limit sessions only: the lowest grade counted toward the hard-attempt cap. */
+  hardFrom: string | null;
   reasons: Reason[];
 };
 
@@ -139,6 +146,10 @@ function prescribeLimit(
     : climb.problems.limit;
   let maxHardAttempts = deload ? null : climb.maxHardAttempts;
   let backoff: ClimbPrescription["backoff"] = null;
+  const hardLimit =
+    level.limit && maxHardAttempts !== null
+      ? limitGradeAt(state, discipline, addDays(ctx.date, -1), climb)
+      : null;
   if (!level.limit || !limit) {
     reasons.push(noHistory("limit"));
   } else {
@@ -245,6 +256,12 @@ function prescribeLimit(
     rounds: null,
     backoff,
     maxHardAttempts,
+    hardFrom: hardLimit
+      ? gradeAt(
+          discipline,
+          Math.max(0, hardLimit.index - climb.level.hardBelowLimit),
+        )
+      : null,
     reasons,
   };
 }
@@ -408,6 +425,7 @@ function prescribeVolume(
     rounds,
     backoff: null,
     maxHardAttempts: null,
+    hardFrom: null,
     reasons,
   };
 }

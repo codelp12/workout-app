@@ -1,8 +1,14 @@
-import { DEFAULT_EQUIPMENT, type Onboarding } from "@workout-app/shared";
+import {
+  addDays,
+  DEFAULT_EQUIPMENT,
+  type Onboarding,
+} from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
 import { ENGINE_CONFIG } from "../config.js";
+import { gradeAt } from "../grades.js";
 import type { EngineContext } from "../types.js";
 import { climbEngine } from "./engine.js";
+import { limitGradeAt } from "./state.js";
 
 const ctx: EngineContext = {
   date: "2026-11-09",
@@ -26,6 +32,94 @@ const volumeOnboarding: Onboarding = {
 const codes = (reasons: { code: string }[]) => reasons.map((r) => r.code);
 
 describe("climb engine", () => {
+  it("sets the hard-attempt grade from the limit grade", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "boulder",
+          limitGrade: "V5",
+          volumeGrade: "V3",
+        },
+      },
+      "2026-11-01",
+    );
+    expect(
+      climbEngine.prescribe(state, { workoutType: "limit" }, ctx),
+    ).toMatchObject({ maxHardAttempts: 12, hardFrom: "V4" });
+  });
+
+  it("uses the day-before limit grade for hard attempts", () => {
+    const sessionDate = ctx.date;
+    const v6Date = addDays(sessionDate, -42);
+    const v5Date = addDays(sessionDate, -7);
+    let state = climbEngine.initState(null);
+    state = climbEngine.update(state, {
+      session: { localDate: v6Date },
+      workoutType: "limit",
+      ascents: [{ grade: "V6", style: "send", attempts: 1 }],
+    });
+    state = climbEngine.update(state, {
+      session: { localDate: v5Date },
+      workoutType: "limit",
+      ascents: [{ grade: "V5", style: "send", attempts: 1 }],
+    });
+
+    const dayBeforeLimit = limitGradeAt(
+      state,
+      "boulder",
+      addDays(sessionDate, -1),
+      ENGINE_CONFIG.climb,
+    );
+    const prescription = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      ctx,
+    );
+
+    expect(
+      limitGradeAt(state, "boulder", sessionDate, ENGINE_CONFIG.climb)?.grade,
+    ).toBe("V5");
+    expect(dayBeforeLimit?.grade).toBe("V6");
+    expect(prescription.hardFrom).toBe("V5");
+    expect(prescription.hardFrom).toBe(
+      gradeAt(
+        "boulder",
+        Math.max(
+          0,
+          dayBeforeLimit!.index - ENGINE_CONFIG.climb.level.hardBelowLimit,
+        ),
+      ),
+    );
+  });
+
+  it("leaves hardFrom null for deload, volume, no-history, and yellow swap", () => {
+    const state = climbEngine.initState(onboarding, "2026-11-01");
+    const deload = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, weekType: "deload" },
+    );
+    const volume = climbEngine.prescribe(state, { workoutType: "volume" }, ctx);
+    const noHistory = climbEngine.prescribe(
+      climbEngine.initState({ ...onboarding, climb: null }, "2026-11-01"),
+      { workoutType: "limit" },
+      ctx,
+    );
+    const yellowSwap = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, readiness: "yellow" },
+    );
+
+    expect([
+      deload.hardFrom,
+      volume.hardFrom,
+      noHistory.hardFrom,
+      yellowSwap.hardFrom,
+    ]).toEqual([null, null, null, null]);
+  });
+
   it("prescribes a pyramid layout and short rests on pyramid weeks", () => {
     const state = climbEngine.initState(volumeOnboarding, "2023-12-18");
     const volume = climbEngine.prescribe(

@@ -5,10 +5,12 @@ import { Loading, Skeleton } from "../components/Skeleton";
 import { WhyThisSheet, type WhyThisEntry } from "../components/WhyThisSheet";
 import { modalityStyles } from "../modality";
 import {
+  climbDetail,
   dayPlan,
   formatLongDate,
   liftDetail,
   sessionSummary,
+  type ClimbTargets,
   type DayPlan,
   type SessionView,
 } from "../plan/sessions";
@@ -93,6 +95,17 @@ function SessionCard({ view }: { view: SessionView }) {
           open={whyOpen}
           loading={whyLoading}
           onOpenChange={changeWhyOpen}
+          triggerClassName={style.fill}
+        />
+      )}
+      {session.modality === "climb" && session.status === "planned" && (
+        <WhyThisSheet
+          ariaLabel={`Why this? ${title}`}
+          entries={view.items.map((item) => ({
+            exerciseName: title,
+            target: climbDetail(item.targets as ClimbTargets).join(" · "),
+            reasons: item.reasons,
+          }))}
           triggerClassName={style.fill}
         />
       )}

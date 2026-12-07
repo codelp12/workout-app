@@ -92,6 +92,36 @@ export const formatRange = <T extends number | string>({
   max: T;
 }) => (min === max ? `${min}` : `${min}–${max}`);
 
+/** The planned climbing work in a form shared by Today, Plan and the player. */
+export function climbDetail(climb: ClimbTargets): string[] {
+  const format = climb.format ?? null;
+  const grades = climb.grades ? formatRange(climb.grades) : null;
+  const problems = climb.problems
+    ? `${formatRange(climb.problems)} problems`
+    : null;
+  const rounds = climb.rounds ?? null;
+
+  if (format === "pyramid") {
+    return ["Pyramid", grades, problems].filter(
+      (part): part is string => typeof part === "string",
+    );
+  }
+  if (format === "4x4") {
+    return [
+      "4×4",
+      grades,
+      problems && rounds !== null ? `${problems} × ${rounds} rounds` : problems,
+    ].filter((part): part is string => typeof part === "string");
+  }
+
+  const maxHardAttempts = climb.maxHardAttempts ?? null;
+  return [
+    grades,
+    problems,
+    maxHardAttempts !== null ? `up to ${maxHardAttempts} hard attempts` : null,
+  ].filter((part): part is string => typeof part === "string");
+}
+
 const formatRest = (sec: number) =>
   `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
@@ -162,12 +192,7 @@ export function sessionSummary({ session, items }: SessionView): string {
   }
   if (session.modality === "climb" && targets) {
     const climb = targets as ClimbTargets;
-    return [
-      climb.grades && formatRange(climb.grades),
-      `${formatRange(climb.problems)} problems`,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    return climbDetail(climb).join(" · ");
   }
   return "";
 }

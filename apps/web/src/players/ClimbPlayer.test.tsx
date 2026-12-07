@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import {
   localDateAt,
   newId,
+  sessionLogId,
   type PlannedItem,
   type PlannedSession,
 } from "@workout-app/shared";
@@ -55,9 +56,16 @@ const block: PlannedItem = {
   targets: {
     workoutType: "limit",
     discipline: "boulder",
+    warmup: null,
     grades: { min: "V3", max: "V5" },
     problems: { min: 3, max: 5 },
+    restSec: { min: 180, max: 300 },
+    format: null,
+    layout: null,
+    rounds: null,
+    backoff: null,
     maxHardAttempts: 12,
+    hardFrom: null,
   },
   reasons: [],
 };
@@ -148,6 +156,84 @@ describe("ClimbPlayer", () => {
     expect(ascents.map((a) => a.grade).sort()).toEqual(["V3", "V3", "V5"]);
   });
 
+  it("shows the warm-up target and limit rest wording", async () => {
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: {
+        ...block.targets,
+        warmup: {
+          grades: { min: "V0", max: "V2" },
+          problems: { min: 6, max: 8 },
+        },
+      },
+    });
+    renderPlayer();
+    const plan = await screen.findByRole("list", { name: "Planned climb" });
+    expect(within(plan).getByText("Warm-up: 6–8 problems V0–V2")).toBeTruthy();
+    expect(
+      within(plan).getByText("Rest 3–5 min between attempts"),
+    ).toBeTruthy();
+  });
+
+  it("uses pyramid problem-rest wording", async () => {
+    await localDb.rows("planned_session").put({
+      ...limit,
+      workoutType: "volume",
+    });
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: {
+        ...block.targets,
+        workoutType: "volume",
+        warmup: null,
+        format: "pyramid",
+        restSec: { min: 60, max: 120 },
+        maxHardAttempts: null,
+      },
+    });
+    renderPlayer();
+    const plan = await screen.findByRole("list", { name: "Planned climb" });
+    expect(
+      within(plan).getByText("Rest 1–2 min between problems"),
+    ).toBeTruthy();
+  });
+
+  it("uses 4×4 round-rest wording", async () => {
+    await localDb.rows("planned_session").put({
+      ...limit,
+      workoutType: "volume",
+    });
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: {
+        ...block.targets,
+        workoutType: "volume",
+        warmup: null,
+        format: "4x4",
+        rounds: 4,
+        restSec: { min: 180, max: 240 },
+        maxHardAttempts: null,
+      },
+    });
+    renderPlayer();
+    const plan = await screen.findByRole("list", { name: "Planned climb" });
+    expect(within(plan).getByText("Rest 3–4 min between rounds")).toBeTruthy();
+  });
+
+  it("shows the planned reasons in the climb player sheet", async () => {
+    await localDb.rows("planned_item").put({
+      ...block,
+      reasons: ["The planner chose this limit band."],
+    });
+    const user = userEvent.setup();
+    renderPlayer();
+    await user.click(
+      await screen.findByRole("button", { name: "Why this? Limit climb" }),
+    );
+    const why = await screen.findByRole("dialog", { name: "Why this?" });
+    expect(why.textContent).toContain("The planner chose this limit band.");
+  });
+
   it("shows the rounds for a 4×4 plan", async () => {
     await localDb.rows("planned_session").put({
       ...limit,
@@ -187,6 +273,121 @@ describe("ClimbPlayer", () => {
     renderPlayer();
     const plan = await screen.findByRole("list", { name: "Planned climb" });
     expect(within(plan).getByText("Back-off: 4 problems V2–V3")).toBeTruthy();
+  });
+
+  it("counts only hard attempts on the planned grade scale and shows thresholds", async () => {
+    const logId = sessionLogId(limit.id);
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: {
+        ...block.targets,
+        hardFrom: "V4",
+      },
+    });
+    await localDb.rows("session_log").put({
+      id: logId,
+      ...sync,
+      plannedSessionId: limit.id,
+      modality: "climb",
+      startedAt: 1,
+      endedAt: null,
+      localDate: today,
+      timezone: "UTC",
+      rpe: null,
+      notes: null,
+      checked: [],
+    });
+    await localDb.rows("ascent").bulkPut(
+      [
+        ["5.10a", 5],
+        ["V3", 4],
+        ["V4", 8],
+        ["V5", 1],
+      ].map(([grade, attempts], index) => ({
+        id: newId(),
+        ...sync,
+        createdAt: index,
+        updatedAt: index,
+        sessionLogId: logId,
+        projectId: null,
+        grade: grade as string,
+        style: "attempt" as const,
+        attempts: attempts as number,
+        tags: [],
+      })),
+    );
+    const user = userEvent.setup();
+    renderPlayer();
+    expect(
+      await screen.findByText(
+        "Hard attempts: 9 of 12 (hard means V4 or harder)",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("Stop once quality drops.")).toBeNull();
+
+    const grades = await screen.findByRole("group", { name: "Grades" });
+    const v4 = within(grades).getByRole("button", { name: "V4" });
+    await user.click(v4);
+    expect(
+      await screen.findByText(
+        "Hard attempts: 10 of 12 (hard means V4 or harder)",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Stop once quality drops.")).toBeTruthy();
+    await user.click(v4);
+    await user.click(v4);
+    expect(
+      await screen.findByText(
+        "Hard attempts: 12 of 12 (hard means V4 or harder)",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Cap reached: finish on easier climbs."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Stop once quality drops.")).toBeNull();
+  });
+
+  it("hides the hard-attempt counter for volume and finished sessions", async () => {
+    await localDb.rows("planned_session").put({
+      ...limit,
+      workoutType: "volume",
+    });
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: {
+        ...block.targets,
+        workoutType: "volume",
+        format: "pyramid",
+        maxHardAttempts: null,
+        hardFrom: null,
+      },
+    });
+    renderPlayer();
+    await screen.findByRole("list", { name: "Planned climb" });
+    expect(screen.queryByText(/Hard attempts:/)).toBeNull();
+
+    cleanup();
+    await localDb.rows("planned_session").put(limit);
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: { ...block.targets, hardFrom: "V4" },
+    });
+    await localDb.rows("session_log").put({
+      id: sessionLogId(limit.id),
+      ...sync,
+      plannedSessionId: limit.id,
+      modality: "climb",
+      startedAt: 1,
+      endedAt: 2,
+      localDate: today,
+      timezone: "UTC",
+      rpe: 7,
+      notes: null,
+      checked: [],
+    });
+    renderPlayer();
+    await screen.findByRole("region", { name: "Session finished" });
+    expect(screen.queryByText(/Hard attempts:/)).toBeNull();
   });
 
   it("opens the sheet on a long press to log attempts on a new project", async () => {

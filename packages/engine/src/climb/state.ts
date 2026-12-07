@@ -11,7 +11,7 @@ import type { ClimbWorkoutType, EngineConfig } from "../config.js";
 import { gradeAt, gradeIndex } from "../grades.js";
 
 /** Stored with every `fitness_state` row and plan the climbing engine writes. */
-export const CLIMB_ENGINE_VERSION = "climb-5";
+export const CLIMB_ENGINE_VERSION = "climb-6";
 
 type ClimbConfig = EngineConfig["climb"];
 
