@@ -1,3 +1,4 @@
+import type { StressTag } from "@workout-app/shared";
 import type { PaceZone } from "./run/vdot.js";
 import type { QualityType } from "./run/quality.js";
 /**
@@ -114,6 +115,12 @@ export type Run = {
     failedSessions: number;
     vdotDrop: number;
   };
+  /** Pain flags (§5.2, §5.5): lower-body regions and the swap threshold. */
+  pain: {
+    regions: StressTag[];
+    /** From this severity runs become cross-training; below it they freeze. */
+    swapFrom: number;
+  };
   /** Race mode (§5.2): phases and taper built back from race day. */
   race: {
     /** Taper weeks for races up to `shortMaxMetres`, and for longer ones. */
@@ -170,6 +177,7 @@ export const RUN_WORKOUT_TYPES = [
   "intervals",
   "long",
   "time_trial",
+  "cross_train",
 ] as const;
 export type RunWorkoutType = (typeof RUN_WORKOUT_TYPES)[number];
 
@@ -226,6 +234,7 @@ export const ENGINE_CONFIG: EngineConfig = {
       intervals: 0.3,
       long: 0.4,
       time_trial: 0.3,
+      cross_train: 0,
     },
     targetRpe: {
       easy: { min: 3, max: 4 },
@@ -233,6 +242,7 @@ export const ENGINE_CONFIG: EngineConfig = {
       intervals: { min: 8, max: 8 },
       long: { min: 4, max: 5 },
       time_trial: { min: 9, max: 10 },
+      cross_train: { min: 3, max: 4 },
     },
     feedback: { slowDownSecPerMile: 15, evenRepShare: 0.03 },
     fitnessCheck: {
@@ -249,6 +259,7 @@ export const ENGINE_CONFIG: EngineConfig = {
       interval: { vdot: { min: 0.98, max: 1.02 }, rpe: { min: 8, max: 9 } },
       repetition: { vdot: { min: 1.03, max: 1.07 }, rpe: { min: 9, max: 9 } },
     },
+    pain: { regions: ["hip", "knee", "shin", "ankle_foot"], swapFrom: 4 },
     race: {
       taperWeeks: { short: 1, long: 2 },
       shortMaxMetres: 10000,

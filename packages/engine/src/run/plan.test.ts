@@ -1,6 +1,7 @@
 import type { WeekType } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
 import { ENGINE_CONFIG } from "../config.js";
+import type { PainFlag } from "../types.js";
 import { planRunWeek, type RunHistory } from "./plan.js";
 import { vdotFromRace } from "./vdot.js";
 
@@ -15,13 +16,18 @@ const history = (over: Partial<RunHistory> = {}): RunHistory => ({
   fitnessCheckDue: null,
   ...over,
 });
-const plan = (over: Partial<RunHistory> = {}, weekType: WeekType = "loading") =>
+const plan = (
+  over: Partial<RunHistory> = {},
+  weekType: WeekType = "loading",
+  pain: PainFlag[] = [],
+) =>
   planRunWeek({
     history: history(over),
     weekType,
     readiness: "green",
     unit: "mi",
     config,
+    pain,
   });
 
 describe("planRunWeek", () => {
@@ -177,5 +183,72 @@ describe("planRunWeek", () => {
     expect(trial.trial?.distance).toEqual({ value: 3.11, unit: "mi" });
     expect(trial.trial?.goalSec).toBeCloseTo(20 * 60, -1);
     expect(trial.pace).toBeNull();
+  });
+
+  describe("pain flags", () => {
+    const loading = { type: "loading" as const, planned: 20, actual: 20 };
+    const ramping: Partial<RunHistory> = {
+      weeks: [loading, loading, loading],
+      lastLongMinutes: 60,
+      quality: {
+        threshold: {
+          work: 3000,
+          advances: 1,
+          completed: true,
+          rpe: 6,
+          date: "2026-11-27",
+        },
+      },
+      lastQualityType: "intervals",
+    };
+
+    it("freezes volume, quality and the long run at 1–3/10", () => {
+      const free = plan(ramping).plan;
+      const sore = plan(ramping, "loading", [
+        { region: "knee", severity: 2 },
+      ]).plan;
+      const total = (w: typeof sore) =>
+        w.easy.distance!.value +
+        w.long.distance!.value +
+        w.threshold.distance!.value;
+      expect(total(free)).toBeGreaterThan(20);
+      expect(total(sore)).toBeCloseTo(20, 1);
+      expect(sore.threshold.quality?.work).toBe(3000);
+      expect(sore.threshold.quality?.advances).toBe(1);
+      expect(sore.long.minutes).toBeLessThanOrEqual(60);
+      expect(sore.long.reasons.map((r) => r.code)).toContain("long_run_pain");
+      expect(sore.easy.workoutType).toBe("easy");
+    });
+
+    it("swaps every run for cross-training at 4+/10", () => {
+      const free = plan(ramping).plan;
+      const { plan: sore } = plan(ramping, "loading", [
+        { region: "ankle_foot", severity: 5 },
+        { region: "hip", severity: 2 },
+      ]);
+      for (const type of ["easy", "long", "threshold"] as const) {
+        const run = sore[type];
+        expect(run.workoutType).toBe("cross_train");
+        expect(run.distance).toBeNull();
+        expect(run.quality).toBeNull();
+        expect(run.minutes).toBe(free[type].minutes);
+        expect(run.reasons).toEqual([
+          {
+            code: "pain_cross_train",
+            text: "Pain 5/10 (ankle/foot): non-impact aerobic work instead (bike, elliptical or pool) at easy effort, or rest.",
+          },
+        ]);
+      }
+    });
+
+    it("ignores pain off the lower body, low back included", () => {
+      const free = plan(ramping).plan;
+      const sore = plan(ramping, "loading", [
+        { region: "low_back", severity: 6 },
+        { region: "shoulder", severity: 8 },
+        { region: "shin", severity: 0 },
+      ]).plan;
+      expect(sore).toEqual(free);
+    });
   });
 });

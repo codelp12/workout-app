@@ -21,6 +21,8 @@ export type VolumeInput = {
   config: Run;
   /** In a taper week, the share of volume to cut. */
   taperCut?: number | null;
+  /** Why volume can't rise this week, e.g. a pain flag. */
+  hold?: Reason | null;
 };
 
 export type WeeklyVolume = { distance: number | null; reasons: Reason[] };
@@ -83,7 +85,10 @@ export function weeklyVolume(input: VolumeInput): WeeklyVolume {
     code: "volume_rise",
     text: `Up to ${pct(rise)} more.`,
   };
-  if (input.readiness === "red") {
+  if (input.hold) {
+    rise = 0;
+    riseReason = input.hold;
+  } else if (input.readiness === "red") {
     rise = 0;
     riseReason = { code: "red_hold", text: "Red readiness: no increase." };
   } else if (input.readiness === "yellow") {

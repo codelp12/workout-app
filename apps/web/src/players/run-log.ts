@@ -86,7 +86,12 @@ async function readRunWeek(
       .map((l) => l.id),
   );
   const actual = runs
-    .filter((r) => logs.has(r.sessionLogId) && r.distanceValue !== null)
+    .filter(
+      (r) =>
+        logs.has(r.sessionLogId) &&
+        r.distanceValue !== null &&
+        r.workoutType !== "cross_train",
+    )
     .reduce(
       (sum, r) =>
         sum +
@@ -171,7 +176,7 @@ export const elevationUnitFor = (unit: DistanceUnit) =>
 
 export type RunEntry = {
   workoutType: string;
-  distance: number;
+  distance: number | null;
   durationSec: number;
   avgHr: number | null;
   elevation: number | null;

@@ -13,6 +13,8 @@ export type LongRunInput = {
    * step up this week. Then the long run holds, so all three never ramp at once.
    */
   othersRamping: boolean;
+  /** Why the long run can't grow this week, e.g. a pain flag. */
+  hold?: Reason | null;
   config: Run;
 };
 
@@ -57,18 +59,21 @@ export function longRun(input: LongRunInput): LongRun {
     text: `Capped at ${rules.maxMinutes} minutes.`,
   };
   if (lastMinutes !== null && lastMinutes > 0) {
-    const grow = input.othersRamping ? 0 : rules.maxIncreaseMinutes;
+    const grow =
+      input.hold || input.othersRamping ? 0 : rules.maxIncreaseMinutes;
     if (lastMinutes + grow < cap) {
       cap = lastMinutes + grow;
-      capReason = input.othersRamping
-        ? {
-            code: "long_run_hold",
-            text: `Volume and quality both step up this week, so the long run stays at ${Math.round(lastMinutes)} minutes.`,
-          }
-        : {
-            code: "long_run_increase_cap",
-            text: `At most ${grow} minutes longer than last week's ${Math.round(lastMinutes)}.`,
-          };
+      capReason = input.hold
+        ? input.hold
+        : input.othersRamping
+          ? {
+              code: "long_run_hold",
+              text: `Volume and quality both step up this week, so the long run stays at ${Math.round(lastMinutes)} minutes.`,
+            }
+          : {
+              code: "long_run_increase_cap",
+              text: `At most ${grow} minutes longer than last week's ${Math.round(lastMinutes)}.`,
+            };
     }
   }
   // The cap is checked on the rounded distance, and a capped one is rounded

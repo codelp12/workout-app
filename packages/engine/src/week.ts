@@ -28,7 +28,6 @@ import {
   ENGINE_CONFIG,
   type ClimbWorkoutType,
   type EngineConfig,
-  type RunWorkoutType,
 } from "./config.js";
 import {
   capRampSets,
@@ -67,11 +66,21 @@ import {
   type SlotScheme,
 } from "./lift/progression.js";
 import { type RunSessionLog } from "./stubs/run.js";
-import { planRunWeek, RUN_VERSION, type RunHistory } from "./run/plan.js";
+import {
+  planRunWeek,
+  RUN_VERSION,
+  type PlannedRunType,
+  type RunHistory,
+} from "./run/plan.js";
 import type { QualityProgress } from "./run/quality.js";
 import { raceWarnings, raceWeekAt, type RaceWeek } from "./run/race.js";
 import { MIN_VDOT_METRES, vdotFromRace, vdotFromSetup } from "./run/vdot.js";
-import { isDeloadWeek, type EngineContext, type Reason } from "./types.js";
+import {
+  isDeloadWeek,
+  type EngineContext,
+  type PainFlag,
+  type Reason,
+} from "./types.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
 export const PLAN_VERSION = "plan-6";
@@ -83,7 +92,7 @@ type SessionSpec = {
   slot: DaySlot;
 } & (
   | { modality: "lift"; template: string }
-  | { modality: "run"; workoutType: RunWorkoutType | "quality"; intent: Intent }
+  | { modality: "run"; workoutType: PlannedRunType | "quality"; intent: Intent }
   | { modality: "climb"; workoutType: ClimbWorkoutType; intent: Intent }
 );
 
@@ -345,6 +354,8 @@ export type WeekPlanInput = {
     "id" | "createdAt" | "name" | "startDate" | "weekCount" | "engineVersion"
   > &
     Live)[];
+  /** Today's pain flags; none until the check-in ships (§5.5, #67). */
+  pain?: readonly PainFlag[];
   /** Planned weeks so far; their stored type wins over the calendar's. */
   weeks?: readonly (Pick<Week, "id" | "type"> & Live)[];
   settings: Pick<
@@ -705,7 +716,12 @@ function runHistory(
     const start = addDays(input.weekStart, -7 * (RUN_HISTORY_WEEKS - i));
     const end = addDays(start, 7);
     const actual = logs
-      .filter((l) => l.session.localDate >= start && l.session.localDate < end)
+      .filter(
+        (l) =>
+          l.session.localDate >= start &&
+          l.session.localDate < end &&
+          l.run.workoutType !== "cross_train",
+      )
       .reduce(
         (sum, l) =>
           sum +
@@ -876,6 +892,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     readiness: "green",
     unit: settings.distanceUnit,
     config: config.run,
+    pain: input.pain ?? [],
     race,
     raceWarnings:
       race && race.weeksToRace >= 0
@@ -1091,15 +1108,20 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       }
     } else if (spec.modality === "run") {
       const isRace = raceRun !== null && spec.key === "long";
-      const runType: RunWorkoutType = isRace
+      const runType: PlannedRunType = isRace
         ? "time_trial"
         : spec.workoutType === "quality"
           ? runPlan.qualityType
           : spec.workoutType;
-      workoutType = runType;
-      intent = isRace ? "key" : spec.intent;
       version = RUN_VERSION;
       const { reasons, ...rest } = isRace ? raceRun : runPlan.plan[runType];
+      workoutType = rest.workoutType;
+      intent =
+        rest.workoutType === "cross_train"
+          ? "recovery"
+          : isRace
+            ? "key"
+            : spec.intent;
       targets.push({
         kind: "run_segment",
         exerciseId: null,

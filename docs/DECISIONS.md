@@ -647,3 +647,10 @@ Options considered:
 - **Race week:** the race replaces the long run on race day as a `time_trial` session at the race distance, with the target time (or VDOT's prediction) as its goal. A run already on race day moves to the long run's day, and runs after the race are easy. Logging it as a time trial sets VDOT, as in open-block mode.
 - **Warnings** (in Settings and in every run's reasons; planning goes on either way): lead time under 6, 8, 12 or 16 weeks for 5K, 10K, half or marathon, with a custom distance using the next standard distance up; or a target time needing more than 1 VDOT point per 4 weeks of lead time above current VDOT. Settings uses the setup run's VDOT; the plan uses VDOT from the logs.
 - **Engine versions:** `run-3` and `plan-6`, which regenerate both golden files.
+
+## Running pain flags (#189)
+
+- **Lower body is hip, knee, shin and ankle/foot.** Low back doesn't count for running. The worst flag on those regions decides. (§5.2, §5.5)
+- **1–3/10 freezes progression.** Weekly volume doesn't rise, the quality run repeats its last W, and the long run doesn't grow. Deload and taper cuts still apply.
+- **4+/10 swaps every run, the race included, for `cross_train`.** A new run workout type: non-impact aerobic work (bike, elliptical or pool) at easy effort for the run's planned minutes, "or rest" in its reason. Logged cross-training doesn't count toward run volume, quality progression, the long run or VDOT.
+- **Pain is an engine input now.** `planWeek` takes `pain` flags, empty until the Phase 5 check-in (#67) supplies them. Engine versions: run-4.

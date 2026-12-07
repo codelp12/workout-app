@@ -191,8 +191,9 @@ export async function readGrid(
       const done = logged
         .filter((l) => l.modality === "run" && weekOf(l.localDate) === w)
         .flatMap((l) => latestRun(inLogs(runs), l.id) ?? []);
+      // Cross-training isn't running mileage.
       const distances = done.map((r) =>
-        r.distanceValue === null
+        r.distanceValue === null || r.workoutType === "cross_train"
           ? 0
           : toDistanceUnit(
               { value: r.distanceValue, unit: r.distanceUnit },

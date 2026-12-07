@@ -3,6 +3,7 @@ import type {
   Equipment,
   Modality,
   Onboarding,
+  StressTag,
   WeekType,
   WeightUnit,
 } from "@workout-app/shared";
@@ -16,6 +17,9 @@ export const isDeloadWeek = (type: WeekType | null | undefined): boolean =>
   type === "deload" || type === "taper";
 
 export type Readiness = "green" | "yellow" | "red";
+
+/** A check-in pain flag (SPEC §5.5): a body region and its severity, 0–10. */
+export type PainFlag = { region: StressTag; severity: number };
 
 /** Everything a prescription may depend on besides the engine's own state. */
 export type EngineContext = {

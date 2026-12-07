@@ -402,7 +402,10 @@ describe("Today", () => {
       .setup()
       .click(await screen.findByRole("button", { name: "Why this? Push A" }));
     const why = await screen.findByRole("dialog", { name: "Why this?" });
-    expect(why.textContent).toContain("Dumbbell Bench Press");
+    // The targets load after the sheet opens.
+    await waitFor(() =>
+      expect(why.textContent).toContain("Dumbbell Bench Press"),
+    );
     expect(why.textContent).toContain("The planner chose this target");
     expect(why.textContent).toContain("Dumbbell Curl");
     expect(why.textContent).toContain("An accessory target reason.");
