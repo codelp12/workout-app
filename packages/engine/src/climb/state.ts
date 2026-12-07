@@ -11,7 +11,7 @@ import type { ClimbWorkoutType, EngineConfig } from "../config.js";
 import { gradeAt, gradeIndex } from "../grades.js";
 
 /** Stored with every `fitness_state` row and plan the climbing engine writes. */
-export const CLIMB_ENGINE_VERSION = "climb-4";
+export const CLIMB_ENGINE_VERSION = "climb-5";
 
 type ClimbConfig = EngineConfig["climb"];
 
@@ -22,6 +22,7 @@ export type ClimbSessionLog = {
   session: Pick<SessionLog, "localDate"> & Partial<Pick<SessionLog, "rpe">>;
   /** The planned session's type, when the log came from one. */
   workoutType?: ClimbWorkoutType;
+  deload?: true;
   planned?: {
     layout: { grade: string; problems: number }[];
     rounds: number | null;
@@ -35,6 +36,7 @@ export type ScaleEntry = {
   date: string | null;
   setup: boolean;
   workoutType?: ClimbWorkoutType;
+  deload?: true;
   rpe: number | null;
   planned?: {
     layout: { index: number; problems: number }[];
@@ -144,6 +146,7 @@ export function updateClimbState(
       date,
       setup: false,
       ...(log.workoutType ? { workoutType: log.workoutType } : {}),
+      ...(log.deload ? { deload: true as const } : {}),
       rpe: log.session.rpe ?? null,
       ...(planned ? { planned } : {}),
       sends: [],

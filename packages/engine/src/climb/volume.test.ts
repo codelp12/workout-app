@@ -2,7 +2,9 @@ import type { Onboarding } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
 import { ENGINE_CONFIG } from "../config.js";
 import {
+  climbLevel,
   initClimbState,
+  limitGradeAt,
   updateClimbState,
   volumeGradeAt,
   type ClimbSessionLog,
@@ -66,13 +68,17 @@ const v5FourByFour = (date: string, harder: number, rpe = 7) =>
     rpe,
   );
 
-const stateFor = (logs: ClimbSessionLog[] = [], volumeGrade = "V4") =>
+const stateFor = (
+  logs: ClimbSessionLog[] = [],
+  volumeGrade = "V4",
+  limitGrade = onboarding.climb!.limitGrade,
+) =>
   logs.reduce(
     updateClimbState,
     initClimbState(
       {
         ...onboarding,
-        climb: { ...onboarding.climb!, volumeGrade },
+        climb: { ...onboarding.climb!, limitGrade, volumeGrade },
       },
       "2023-12-18",
     ),
@@ -126,6 +132,61 @@ describe("volume progression", () => {
     expect(volumeStep(state, "boulder", "2024-01-09", config)?.problems).toBe(
       12,
     );
+  });
+
+  it("ignores a deload pyramid without changing problem progression", () => {
+    const state = stateFor([
+      full("2024-01-01", 12),
+      {
+        ...full("2024-01-15", 14),
+        deload: true,
+      },
+    ]);
+    expect(volumeStep(state, "boulder", "2024-01-16", config)).toMatchObject({
+      problems: 14,
+      shifts: 0,
+      streak: 0,
+    });
+  });
+
+  it("ignores a deload volume log without changing a streak", () => {
+    const state = stateFor([
+      full("2024-01-01", 12),
+      full("2024-01-08", 16),
+      full("2024-01-15", 14),
+      full("2024-01-22", 16),
+      {
+        ...log("2024-01-29", ["V1"]),
+        deload: true,
+      },
+    ]);
+    expect(volumeStep(state, "boulder", "2024-01-30", config)).toMatchObject({
+      problems: 16,
+      streak: 1,
+      shifts: 0,
+    });
+  });
+
+  it("counts deload sends for grade and pyramid metrics", () => {
+    const state = stateFor(
+      [
+        {
+          ...log("2024-01-01", ["V5", "V5", "V5"]),
+          deload: true,
+        },
+      ],
+      "V3",
+      "V4",
+    );
+    expect(limitGradeAt(state, "boulder", "2024-01-02", config)?.grade).toBe(
+      "V5",
+    );
+    expect(volumeGradeAt(state, "boulder", "2024-01-02", config)?.grade).toBe(
+      "V5",
+    );
+    expect(climbLevel(state, "boulder", "2024-01-02", config).pyramid).toEqual([
+      { grade: "V5", sends: 3 },
+    ]);
   });
 
   it("does not count sends below volume−2", () => {

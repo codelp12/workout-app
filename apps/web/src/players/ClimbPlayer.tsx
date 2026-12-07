@@ -85,6 +85,12 @@ function PlannedClimb({ view }: { view: SessionView }) {
                 .filter(Boolean)
                 .join(" · ")}
             </span>
+            {climb.backoff && (
+              <span className="text-fg-muted tabular-nums">
+                Back-off: {formatRange(climb.backoff.problems)} problems{" "}
+                {formatRange(climb.backoff.grades)}
+              </span>
+            )}
           </li>
         );
       })}

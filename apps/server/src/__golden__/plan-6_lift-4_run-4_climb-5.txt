@@ -11,7 +11,7 @@
 - Reverse Flyes: - - 2×12–15 @2 [no_history]
 - Dumbbell Bicep Curl: - - 1×10–12 @2 [no_history]
 ## 2026-01-06 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-01-07 pm lift legs_a key
 - Split Squat with Dumbbells: 35lb - 2×8–10 @3 [from_e1rm, calibrating, block_rir]
 - Kettlebell One-Legged Deadlift: - - 2×8–10 @3 [no_history, block_rir]
@@ -34,7 +34,7 @@
 - Reverse Flyes: 30lb - 2×12–15 @2 [increase, calibrating]
 - Hammer Curls: - - 2×10–12 @2 [no_history]
 ## 2026-01-10 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-01-11 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-11 pm lift legs_b recovery
@@ -56,7 +56,7 @@
 - Reverse Flyes: 35lb - 3×12–15 @2 [increase, calibrating, ramp_set]
 - Dumbbell Bicep Curl: 30lb - 1×10–12 @2 [increase, calibrating]
 ## 2026-01-13 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-01-14 pm lift legs_a key
 - Split Squat with Dumbbells: 40lb - 3×8–10 @2 [from_e1rm, calibrating, block_rir, ramp_set]
 - Kettlebell One-Legged Deadlift: 25lb - 3×8–12 @2 [progress_reps, calibrating, block_rir, ramp_set]
@@ -79,7 +79,7 @@
 - Reverse Flyes: 40lb - 3×12–15 @2 [increase, calibrating, ramp_hold]
 - Hammer Curls: 30lb - 2×10–12 @2 [increase, calibrating]
 ## 2026-01-17 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
 ## 2026-01-18 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-18 pm lift legs_b recovery
@@ -101,7 +101,7 @@
 - Reverse Flyes: 45lb - 4×12–15 @2 [increase, ramp_set]
 - Dumbbell Bicep Curl: 35lb - 1×10–12 @2 [increase]
 ## 2026-01-20 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-01-21 pm lift legs_a key
 - Split Squat with Dumbbells: 40lb - 4×8–10 @1 [from_e1rm, block_rir, ramp_set]
 - Kettlebell One-Legged Deadlift: 25lb - 4×8–14 @1 [progress_reps, block_rir, ramp_set]
@@ -124,7 +124,7 @@
 - Reverse Flyes: 50lb - 4×12–15 @2 [increase, ramp_hold]
 - Hammer Curls: 35lb - 2×10–12 @2 [increase]
 ## 2026-01-24 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-01-25 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-25 pm lift legs_b recovery
@@ -146,7 +146,7 @@
 - Reverse Flyes: 20lb - 1×12–15 @3 [increase, deload, deload_load]
 - Dumbbell Bicep Curl: 20lb - 1×10–12 @3 [increase, deload, deload_load]
 ## 2026-01-27 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":2,"max":3},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Deload week: no attempts above limit−2 and about a third fewer problems.
 ## 2026-01-28 pm lift legs_a key
 - Split Squat with Dumbbells: 30lb - 1×8–10 @3 [from_e1rm, deload, deload_load]
 - Kettlebell One-Legged Deadlift: 23lb - 2×8–14 @3 [harder_variation, deload, deload_load]
@@ -169,7 +169,7 @@
 - Reverse Flyes: 25lb - 1×12–15 @3 [increase, deload, deload_load]
 - Hammer Curls: 20lb - 1×10–12 @3 [increase, deload, deload_load]
 ## 2026-01-31 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":8,"max":11},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Deload week: no attempts above limit−2, about a third fewer problems, and this week does not count toward progression. Rest 1–2 minutes between problems.
 ## 2026-02-01 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-01 pm lift legs_b recovery
@@ -191,7 +191,7 @@
 - Reverse Flyes: 55lb - 2×12–15 @2 [increase]
 - Dumbbell Bicep Curl: 40lb - 1×10–12 @2 [increase]
 ## 2026-02-03 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-02-04 pm lift legs_a key
 - Split Squat with Dumbbells: 40lb - 2×8–10 @3 [from_e1rm, block_rir]
 - Kettlebell One-Legged Deadlift: 25lb - 3×8–14 @3 [harder_variation, block_rir]
@@ -214,7 +214,7 @@
 - Reverse Flyes: 60lb - 2×12–15 @2 [increase]
 - Hammer Curls: 40lb - 2×10–12 @2 [increase]
 ## 2026-02-07 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-02-08 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-08 pm lift legs_b recovery
@@ -236,7 +236,7 @@
 - Reverse Flyes: 65lb - 3×12–15 @2 [increase, ramp_set]
 - Dumbbell Bicep Curl: 45lb - 1×10–12 @2 [increase]
 ## 2026-02-10 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-02-11 pm lift legs_a key
 - Split Squat with Dumbbells: 40lb - 3×8–10 @2 [from_e1rm, block_rir, ramp_set]
 - Kettlebell One-Legged Deadlift: 25lb - 4×8–14 @2 [progress_sets, block_rir, ramp_set]
@@ -259,7 +259,7 @@
 - Reverse Flyes: 70lb - 3×12–15 @2 [increase, ramp_hold]
 - Hammer Curls: 45lb - 2×10–12 @2 [increase]
 ## 2026-02-14 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
 ## 2026-02-15 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-15 pm lift legs_b recovery
@@ -281,7 +281,7 @@
 - Reverse Flyes: 75lb - 4×12–15 @2 [increase, ramp_set]
 - Dumbbell Bicep Curl: 50lb - 1×10–12 @2 [increase]
 ## 2026-02-17 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-02-18 pm lift legs_a key
 - Split Squat with Dumbbells: 40lb - 3×8–10 @2 [hold_after_miss, block_rir, ramp_hold]
 - Kettlebell One-Legged Deadlift: 25lb - 3×8–10 @2 [hold_after_miss, block_rir, ramp_hold]
@@ -304,7 +304,7 @@
 - Reverse Flyes: 80lb - 4×12–15 @2 [increase, ramp_hold]
 - Hammer Curls: 50lb - 2×10–12 @2 [increase]
 ## 2026-02-21 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-02-22 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-22 pm lift legs_b recovery
@@ -326,7 +326,7 @@
 - Reverse Flyes: 50lb - 1×12–15 @3 [increase, deload, deload_load]
 - Dumbbell Bicep Curl: 35lb - 1×10–12 @3 [increase, deload, deload_load]
 ## 2026-02-24 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":2,"max":3},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Deload week: no attempts above limit−2 and about a third fewer problems.
 ## 2026-02-25 pm lift legs_a key
 - Split Squat with Dumbbells: 35lb - 1×8–10 @3 [from_e1rm, stall, deload, deload_load]
 - Kettlebell One-Legged Deadlift: 23lb - 1×8–10 @3 [cut_after_stall, deload, deload_load]
@@ -349,7 +349,7 @@
 - Reverse Flyes: 55lb - 1×12–15 @3 [increase, deload, deload_load]
 - Hammer Curls: 35lb - 1×10–12 @3 [increase, deload, deload_load]
 ## 2026-02-28 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":8,"max":11},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Deload week: no attempts above limit−2, about a third fewer problems, and this week does not count toward progression. Rest 1–2 minutes between problems.
 ## 2026-03-01 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-01 pm lift legs_b recovery
@@ -371,7 +371,7 @@
 - Reverse Flyes: 85lb - 2×12–15 @2 [increase]
 - Dumbbell Bicep Curl: 55lb - 1×10–12 @2 [increase]
 ## 2026-03-03 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-03-04 pm lift legs_a key
 - Split Squat with Dumbbells: 35lb - 2×8–10 @3 [from_e1rm, stall, block_rir]
 - Kettlebell One-Legged Deadlift: 25lb - 2×8–10 @3 [cut_after_stall, block_rir]
@@ -394,7 +394,7 @@
 - Reverse Flyes: 85lb - 2×12–15 @2 [increase]
 - Hammer Curls: 55lb - 2×10–12 @2 [increase]
 ## 2026-03-07 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-03-08 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-08 pm lift legs_b recovery
@@ -416,7 +416,7 @@
 - Reverse Flyes: 85lb - 2×12–15 @2 [increase]
 - Dumbbell Bicep Curl: 55lb - 1×10–12 @2 [increase]
 ## 2026-03-10 pm climb limit key
-- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
+- {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-03-11 pm lift legs_a key
 - Split Squat with Dumbbells: 35lb - 2×8–10 @2 [from_e1rm, stall, block_rir]
 - Kettlebell One-Legged Deadlift: 25lb - 2×8–10 @2 [cut_after_stall, block_rir]
@@ -439,7 +439,7 @@
 - Reverse Flyes: 90lb - 3×12–15 @2 [increase, ramp_set]
 - Hammer Curls: 55lb - 2×10–12 @2 [increase]
 ## 2026-03-14 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
 ## 2026-03-15 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-15 pm lift legs_b recovery

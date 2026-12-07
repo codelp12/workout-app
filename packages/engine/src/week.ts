@@ -972,7 +972,10 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     settings.onboarding,
     input.onboardingDate ?? null,
   );
-  for (const log of input.logs.climb) climb = climbEngine.update(climb, log);
+  for (const log of input.logs.climb) {
+    const deload = isDeloadWeek(calendar.weekTypeOf?.(log.session.localDate));
+    climb = climbEngine.update(climb, deload ? { ...log, deload: true } : log);
+  }
 
   const ctxFor = (date: string): EngineContext => ({
     date,

@@ -173,6 +173,22 @@ describe("ClimbPlayer", () => {
     expect(within(plan).getByText("4 problems × 4 rounds")).toBeTruthy();
   });
 
+  it("shows a limit session's volume back-off", async () => {
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: {
+        ...block.targets,
+        backoff: {
+          grades: { min: "V2", max: "V3" },
+          problems: { min: 4, max: 4 },
+        },
+      },
+    });
+    renderPlayer();
+    const plan = await screen.findByRole("list", { name: "Planned climb" });
+    expect(within(plan).getByText("Back-off: 4 problems V2–V3")).toBeTruthy();
+  });
+
   it("opens the sheet on a long press to log attempts on a new project", async () => {
     const user = userEvent.setup();
     renderPlayer();

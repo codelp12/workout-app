@@ -338,6 +338,50 @@ describe("planWeek", () => {
     ]);
   });
 
+  it("keeps limit-band progress across a deload-week climb log", () => {
+    const blocks = [{ ...plan.block!, userId: 1, serverSeq: 1 }];
+    const onboarding: Onboarding = {
+      completedAt: 0,
+      lifts: [],
+      run: null,
+      climb: {
+        discipline: "boulder",
+        limitGrade: "V4",
+        volumeGrade: "V2",
+      },
+    };
+    const climbLog = (localDate: string, grade: string, attempts: number) => ({
+      session: { localDate },
+      workoutType: "limit" as const,
+      ascents: [{ grade, style: "send" as const, attempts }],
+    });
+    const planned = planWeek(
+      input({
+        weekStart: addDays(MONDAY, 35),
+        blocks,
+        onboardingDate: "2026-10-01",
+        settings: withSetup(onboarding),
+        logs: {
+          lift: [],
+          run: [],
+          climb: [
+            climbLog("2026-11-02", "V4", 2),
+            climbLog("2026-11-23", "V2", 1),
+            climbLog("2026-11-30", "V4", 2),
+          ],
+        },
+      }),
+    );
+    const limitSession = planned.sessions.find(
+      (session) =>
+        session.modality === "climb" && session.workoutType === "limit",
+    )!;
+    const limitItem = planned.items.find(
+      (item) => item.plannedSessionId === limitSession.id,
+    )!;
+    expect(limitItem.targets.grades).toEqual({ min: "V4", max: "V6" });
+  });
+
   it("ignores a deleted block", () => {
     const blocks = [{ ...plan.block!, userId: 1, serverSeq: 1, deletedAt: 5 }];
     const next = planWeek(input({ weekStart: addDays(MONDAY, 7), blocks }));
