@@ -304,18 +304,31 @@ describe("climb engine", () => {
     expect(limit.warmup).toBeNull();
     expect(codes(limit.reasons)).toEqual(["no_history", "rest", "attempt_cap"]);
 
-    const volume = climbEngine.prescribe(
-      climbEngine.initState(null),
+    const noHistory = climbEngine.initState(null);
+    const fourByFour = climbEngine.prescribe(
+      noHistory,
       { workoutType: "volume" },
-      ctx,
+      { ...ctx, date: "2024-01-08" },
     );
-    expect(volume).toMatchObject({
+    expect(fourByFour).toMatchObject({
+      format: "4x4",
+      layout: null,
+      rounds: 4,
+      grades: null,
+      problems: { min: 4, max: 4 },
+    });
+    expect(codes(fourByFour.reasons)).toEqual(["no_history", "format", "rest"]);
+    const pyramid = climbEngine.prescribe(
+      noHistory,
+      { workoutType: "volume" },
+      { ...ctx, date: "2024-01-01" },
+    );
+    expect(pyramid).toMatchObject({
+      format: "pyramid",
       layout: null,
       rounds: null,
       grades: null,
       problems: ENGINE_CONFIG.climb.problems.volume,
     });
-    expect(["pyramid", "4x4"]).toContain(volume.format);
-    expect(codes(volume.reasons)).toEqual(["no_history", "format", "rest"]);
   });
 });

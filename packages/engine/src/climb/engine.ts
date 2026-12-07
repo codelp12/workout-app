@@ -156,8 +156,11 @@ function prescribeVolume(
   const reasons: Reason[] = [];
   let grades: ClimbPrescription["grades"] = null;
   let layout: ClimbPrescription["layout"] = null;
-  let problems = climb.problems.volume;
-  let rounds: number | null = null;
+  let problems =
+    format === "pyramid"
+      ? climb.problems.volume
+      : { min: fourByFour.problems, max: fourByFour.problems };
+  const rounds = format === "4x4" ? fourByFour.rounds : null;
   const restSec =
     format === "pyramid" ? climb.volume.restSec : fourByFour.restSec;
 
@@ -171,11 +174,9 @@ function prescribeVolume(
       min: layout[0]!.grade,
       max: layout.at(-1)!.grade,
     };
-    problems =
-      format === "pyramid"
-        ? { min: step.problems, max: step.problems }
-        : { min: fourByFour.problems, max: fourByFour.problems };
-    rounds = format === "4x4" ? fourByFour.rounds : null;
+    if (format === "pyramid") {
+      problems = { min: step.problems, max: step.problems };
+    }
     reasons.push(gradeReason("volume", volume, climb.level));
   }
 
