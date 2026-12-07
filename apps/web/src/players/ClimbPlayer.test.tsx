@@ -159,12 +159,17 @@ describe("ClimbPlayer", () => {
         ...block.targets,
         workoutType: "volume",
         problems: { min: 4, max: 4 },
+        layout: [
+          { grade: "V3", problems: 3 },
+          { grade: "V4", problems: 1 },
+        ],
         rounds: 4,
         maxHardAttempts: null,
       },
     });
     renderPlayer();
     const plan = await screen.findByRole("list", { name: "Planned climb" });
+    expect(within(plan).getByText("3 at V3 · 1 at V4")).toBeTruthy();
     expect(within(plan).getByText("4 problems × 4 rounds")).toBeTruthy();
   });
 

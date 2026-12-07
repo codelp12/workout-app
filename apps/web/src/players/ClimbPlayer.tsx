@@ -68,7 +68,13 @@ function PlannedClimb({ view }: { view: SessionView }) {
         return (
           <li key={item.id} className="flex flex-col">
             <span className="font-medium tabular-nums">
-              {climb.grades ? formatRange(climb.grades) : "Grades by feel"}
+              {climb.layout?.length
+                ? climb.layout
+                    .map(({ grade, problems }) => `${problems} at ${grade}`)
+                    .join(" · ")
+                : climb.grades
+                  ? formatRange(climb.grades)
+                  : "Grades by feel"}
             </span>
             <span className="text-fg-muted tabular-nums">
               {[
