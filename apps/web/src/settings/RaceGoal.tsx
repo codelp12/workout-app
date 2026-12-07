@@ -228,7 +228,10 @@ export function RaceGoal({ settings }: { settings: SettingsData }) {
             <button
               type="button"
               className={`${buttonBase} min-h-tap bg-accent text-bg`}
-              disabled={!editing.date || editing.date < start}
+              disabled={
+                !editing.date ||
+                (editing.date < start && editing.date !== saved?.date)
+              }
               onClick={() => void save()}
             >
               Save race
