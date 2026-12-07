@@ -38,8 +38,17 @@ const full = (date: string, problems: number, rpe: number | null = 7) =>
     rpe,
   );
 
-const stateFor = (logs: ClimbSessionLog[] = []) =>
-  logs.reduce(updateClimbState, initClimbState(onboarding, "2023-12-18"));
+const stateFor = (logs: ClimbSessionLog[] = [], volumeGrade = "V4") =>
+  logs.reduce(
+    updateClimbState,
+    initClimbState(
+      {
+        ...onboarding,
+        climb: { ...onboarding.climb!, volumeGrade },
+      },
+      "2023-12-18",
+    ),
+  );
 
 describe("volume format", () => {
   it("alternates each week from the 2024-01-01 anchor", () => {
@@ -101,6 +110,23 @@ describe("volume progression", () => {
     expect(volumeStep(state, "boulder", "2024-01-02", config)?.problems).toBe(
       12,
     );
+  });
+
+  it("judges a session against the volume grade from its planned week", () => {
+    const state = stateFor(
+      [
+        log("2024-01-02", ["V6", "V6", "V6"], 7, "limit"),
+        log("2024-01-06", [
+          ...Array.from({ length: 8 }, () => "V3"),
+          ...Array.from({ length: 4 }, () => "V4"),
+        ]),
+      ],
+      "V5",
+    );
+    expect(volumeStep(state, "boulder", "2024-01-07", config)).toMatchObject({
+      volume: 6,
+      problems: 14,
+    });
   });
 
   it("shifts thirds after two full sessions at RPE 7 or below", () => {

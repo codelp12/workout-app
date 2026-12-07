@@ -46,7 +46,7 @@ export function volumeStep(
     const before = volumeGradeAt(
       state,
       discipline,
-      addDays(entry.date, -1),
+      addDays(weekStartOf(entry.date), -1),
       config,
     );
     if (before === null) continue;
