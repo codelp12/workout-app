@@ -231,7 +231,9 @@ export function RaceGoal({ settings }: { settings: SettingsData }) {
               disabled={
                 !editing.date ||
                 (editing.date < start &&
-                  raceOf(editing, saved, start).startDate !== saved?.startDate)
+                  (editing.date !== saved?.date ||
+                    raceOf(editing, saved, start).startDate !==
+                      saved.startDate))
               }
               onClick={() => void save()}
             >
