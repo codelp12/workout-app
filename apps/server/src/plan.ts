@@ -118,6 +118,9 @@ function planInput(
     blocks: tx.select().from(block).all(),
     weeks: tx.select().from(week).all(),
     settings: owner,
+    onboardingDate: owner.onboarding
+      ? localDateAt(owner.timezone, owner.onboarding.completedAt)
+      : null,
     templates: tx.select().from(template).all(),
     exercises,
     logs: groupLogs({

@@ -23,7 +23,7 @@ if (templates.upgraded > 0)
 const checklists = seedChecklists(db);
 if (checklists > 0) console.log(`Added ${checklists} default checklist(s)`);
 const fitness = db.transaction((tx) => refreshFitnessState(tx, Date.now()));
-if (fitness > 0) console.log(`Refreshed ${fitness} e1RM point(s)`);
+if (fitness > 0) console.log(`Refreshed ${fitness} fitness point(s)`);
 if (!hasPassword(db))
   console.warn(
     "No password set, so nobody can sign in. Run `node dist/set-password.js`.",

@@ -60,6 +60,9 @@ export function planProvisionalWeek(
         blocks: await db.rows("block").toArray(),
         weeks: await db.rows("week").toArray(),
         settings,
+        onboardingDate: settings.onboarding
+          ? localDateAt(settings.timezone, settings.onboarding.completedAt)
+          : null,
         templates: await db.rows("template").toArray(),
         exercises,
         logs: groupLogs({

@@ -528,7 +528,7 @@ Options considered:
 
 - **Grades name their own scale.** `V4` is V-scale and `5.10a` is YDS (`disciplineOf` in `grades.ts`), so ascents and projects need no new column, and existing ascents keep their grades.
 - **Each climb session picks its scale.** The player has V-scale / YDS chips. The pick is remembered on the device for that session; otherwise the session uses the scale of its last logged climb, then the plan's scale, then onboarding.
-- **The climb stub keeps state per scale** (`stub-2`). Setup grades belong to the onboarding scale. Each scale has its own last hardest send. A session type (limit or volume) follows the scale most of its latest logged climbs were on, so if Saturday's volume session is logged in YDS, next Saturday's targets are in YDS. A scale with no setup grades is climbed by feel.
+- **The climb stub kept state per scale** (`stub-2`; replaced by `climb-1`, #204). Setup grades belong to the onboarding scale. Each scale has its own last hardest send. A session type (limit or volume) follows the scale most of its latest logged climbs were on, so if Saturday's volume session is logged in YDS, next Saturday's targets are in YDS. A scale with no setup grades is climbed by feel.
 - **Pyramids, hardest sends and project pickers never mix scales.** There is one pyramid per scale, and the log sheet only offers projects on the sheet's scale.
 
 ## RIR is 0, 1, 2 or 3+ (#151)
@@ -654,3 +654,15 @@ Options considered:
 - **1–3/10 freezes progression.** Weekly volume doesn't rise, the quality run repeats its last W, and the long run doesn't grow. Deload and taper cuts still apply.
 - **4+/10 swaps every run, the race included, for `cross_train`.** A new run workout type: non-impact aerobic work (bike, elliptical or pool) at easy effort for the run's planned minutes, "or rest" in its reason. Logged cross-training doesn't count toward run volume, quality progression, the long run or VDOT.
 - **Pain is an engine input now.** `planWeek` takes `pain` flags, empty until the Phase 5 check-in (#67) supplies them. Engine versions: run-4.
+
+## Climbing level model (#204)
+
+- **Per-scale state from every logged session** (`packages/engine/src/climb/state.ts`, engine `climb-1`, replacing the climb stub). Each scale keeps its own sessions, so V-scale and YDS never mix (#119). Session types still follow the scale most of their latest climbs were on.
+- **Limit grade** is the hardest send in the last 6 weeks. **Volume grade** is the highest grade with 3 sends at it or harder in one session in the last 3 weeks, never above limit. Sends across sessions don't add up. Attempts never count as sends.
+- **Grades hold through a break.** With nothing qualifying in the window, the grade stays at its value on the last day the latest qualifying session was still in the window (owner-approved on #66). A break never moves a grade; only new climbing does.
+- **Setup grades are a session on the onboarding date**: one send at the limit grade and three at the volume grade, so they set both grades until real climbing replaces them. Without an onboarding date they stand until something is logged.
+- **Hard attempts** are attempts at limit−1 or harder (owner-approved on #66), judged against the limit the day before the session. The weekly count runs Monday to Sunday.
+- **The pyramid** counts sends per grade over the last 4 weeks, setup grades excluded.
+- **`fitness_state` stores grades as indexes on their scale** (`V0` = 0, `5.6` = 0) under `limit_grade_boulder`, `limit_grade_route`, `volume_grade_boulder` and `volume_grade_route`, one point per day climbed on that scale plus the onboarding date. Ascent pushes now refresh `fitness_state`.
+- **Projects** get attempts and sessions summed across sessions in engine state, for the project tracker (#211).
+- **Prescriptions are unchanged in shape**: limit sessions are limit−1 to limit+1 and volume sessions volume−2 to volume−1, with the first reason saying where the grade came from. Limit and volume session structure comes in #205 and #206.

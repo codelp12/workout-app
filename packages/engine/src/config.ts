@@ -88,6 +88,17 @@ export type EngineConfig = {
     /** Hard-attempt cap in a limit session (§5.3). */
     maxHardAttempts: number;
     problems: Record<ClimbWorkoutType, Range>;
+    /** The level model (§5.3 State). */
+    level: {
+      /** Limit grade: hardest send in this many days. */
+      limitDays: number;
+      /** Volume grade: highest grade with `volumeSends` sends in one session in this many days. */
+      volumeDays: number;
+      volumeSends: number;
+      pyramidDays: number;
+      /** A hard attempt is on a climb at most this many grades below limit. */
+      hardBelowLimit: number;
+    };
   };
 };
 
@@ -300,5 +311,12 @@ export const ENGINE_CONFIG: EngineConfig = {
   climb: {
     maxHardAttempts: 12,
     problems: { limit: { min: 3, max: 5 }, volume: { min: 12, max: 16 } },
+    level: {
+      limitDays: 42,
+      volumeDays: 21,
+      volumeSends: 3,
+      pyramidDays: 28,
+      hardBelowLimit: 1,
+    },
   },
 };

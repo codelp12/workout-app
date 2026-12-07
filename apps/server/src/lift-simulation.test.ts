@@ -17,7 +17,7 @@ import fc from "fast-check";
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  climbStub,
+  CLIMB_ENGINE_VERSION,
   e1rmSeries,
   ENGINE_CONFIG,
   groupLogs,
@@ -673,7 +673,7 @@ const VERSION = [
   PLAN_VERSION,
   LIFT_ENGINE_VERSION,
   RUN_VERSION,
-  `climb-${climbStub.version}`,
+  CLIMB_ENGINE_VERSION,
 ].join("_");
 const GOLDEN_DIR = new URL("./__golden__/", import.meta.url);
 
