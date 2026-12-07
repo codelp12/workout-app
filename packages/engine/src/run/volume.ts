@@ -19,6 +19,8 @@ export type VolumeInput = {
   weekType: WeekType;
   readiness: Readiness;
   config: Run;
+  /** In a taper week, the share of volume to cut. */
+  taperCut?: number | null;
 };
 
 export type WeeklyVolume = { distance: number | null; reasons: Reason[] };
@@ -60,16 +62,17 @@ export function weeklyVolume(input: VolumeInput): WeeklyVolume {
 
   const lastPlanned = loading.at(-1)?.planned ?? null;
   const capped = lastPlanned !== null && lastPlanned > 0;
-  if (input.weekType === "deload") {
+  if (input.weekType === "deload" || input.weekType === "taper") {
     const from = capped ? Math.min(base, lastPlanned) : base;
+    const taper = input.weekType === "taper";
+    const cut = taper ? (input.taperCut ?? volume.deloadCut) : volume.deloadCut;
     return {
-      distance: tenth(from * (1 - volume.deloadCut)),
+      distance: tenth(from * (1 - cut)),
       reasons: [
         baseReason,
-        {
-          code: "deload_volume",
-          text: `Deload week: ${pct(volume.deloadCut)} less.`,
-        },
+        taper
+          ? { code: "taper_volume", text: `Taper week: ${pct(cut)} less.` }
+          : { code: "deload_volume", text: `Deload week: ${pct(cut)} less.` },
       ],
     };
   }

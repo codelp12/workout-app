@@ -9,7 +9,7 @@ import {
 import type { EngineConfig } from "../config.js";
 import { roundToLoadable } from "../loads.js";
 import { implementOf, topSet, type LiftExercise } from "../stubs/lift.js";
-import type { EngineContext, Reason } from "../types.js";
+import { isDeloadWeek, type EngineContext, type Reason } from "../types.js";
 import { formatAmount, toWeightUnit } from "../units.js";
 import { modelOf, type SlotScheme } from "./progression.js";
 import {
@@ -85,7 +85,7 @@ export function weekScheme(
     repMax: slot.repMax,
     targetRir: slot.targetRir,
   };
-  if (position.type === "deload") {
+  if (isDeloadWeek(position.type)) {
     const sets = Math.ceil(slot.sets * config.deloadSets);
     const targetRir =
       slot.targetRir === null
@@ -99,8 +99,12 @@ export function weekScheme(
       rampGained: false,
       reasons: [
         {
-          code: position.earlyDeload ? "early_deload" : "deload",
-          text: `${position.earlyDeload ? "Early deload, as main lifts stalled this block" : "Deload week"}: ${sets} of ${slot.sets} sets${targetRir === null ? "" : ` at ${targetRir}+ RIR`}.`,
+          code: position.earlyDeload
+            ? "early_deload"
+            : position.type === "taper"
+              ? "taper"
+              : "deload",
+          text: `${position.earlyDeload ? "Early deload, as main lifts stalled this block" : position.type === "taper" ? "Taper week, lifting as a deload" : "Deload week"}: ${sets} of ${slot.sets} sets${targetRir === null ? "" : ` at ${targetRir}+ RIR`}.`,
         },
       ],
     };

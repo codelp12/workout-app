@@ -11,6 +11,7 @@ import {
   type QualityProgress,
   type QualityType,
 } from "./quality.js";
+import { formatDuration, racePhaseReason, type RaceWeek } from "./race.js";
 import {
   formatPace,
   raceTime,
@@ -37,7 +38,7 @@ export type RunHistory = {
   fitnessCheckDue: Reason | null;
 };
 
-export const RUN_VERSION = "run-2";
+export const RUN_VERSION = "run-3";
 
 export type RunTargets = {
   workoutType: RunWorkoutType;
@@ -59,10 +60,28 @@ export type RunTargets = {
   trial: { distance: Distance; goalSec: number | null } | null;
 };
 
-export type RunPlan = Record<
-  RunWorkoutType,
-  RunTargets & { reasons: Reason[] }
->;
+export type PlannedRun = RunTargets & { reasons: Reason[] };
+
+export type RunPlan = Record<RunWorkoutType, PlannedRun>;
+
+/** The quality type a race phase calls for (SPEC §5.2 Race mode). */
+function raceQualityType(
+  race: RaceWeek | null,
+  next: QualityType,
+  config: Run,
+): QualityType {
+  if (!race) return next;
+  const short = race.metres <= config.race.shortMaxMetres + 1;
+  switch (race.phase) {
+    case "base":
+      return "threshold";
+    case "specific":
+    case "taper":
+      return short ? "intervals" : "threshold";
+    default:
+      return next;
+  }
+}
 
 const tenth = (value: number) => Math.round(value * 10) / 10;
 const ZONE: Record<RunWorkoutType, PaceZone> = {
@@ -84,8 +103,70 @@ export function planRunWeek(input: {
   readiness: Readiness;
   unit: DistanceUnit;
   config: Run;
-}): { plan: RunPlan; qualityType: QualityType | "time_trial" } {
+  /** This week of race mode, if a race goal owns the calendar. */
+  race?: RaceWeek | null;
+  /** Race goal warnings, added to every run's reasons. */
+  raceWarnings?: Reason[];
+}): {
+  plan: RunPlan;
+  qualityType: QualityType | "time_trial";
+  /** In race week, the race itself, run in place of the long run. */
+  race: PlannedRun | null;
+} {
   const { history, weekType, readiness, unit, config } = input;
+  const race = input.race ?? null;
+  const raceReasons: Reason[] = race
+    ? [racePhaseReason(race), ...(input.raceWarnings ?? [])]
+    : [];
+  const withRace = (plan: RunPlan): RunPlan =>
+    Object.fromEntries(
+      Object.entries(plan).map(([type, run]) => [
+        type,
+        { ...run, reasons: [...run.reasons, ...raceReasons] },
+      ]),
+    ) as RunPlan;
+  const raceRun = (): PlannedRun | null => {
+    if (!race || race.weeksToRace !== 0) return null;
+    const metresPerUnit = toDistanceUnit({ value: 1, unit }, "km") * 1000;
+    const units = Math.round((race.metres / metresPerUnit) * 100) / 100;
+    const predicted = history.vdot
+      ? raceTime(history.vdot.value, race.metres)
+      : null;
+    const goal = race.race.targetSec ?? predicted;
+    const name = race.race.name.trim() || "the race";
+    return {
+      workoutType: "time_trial",
+      distance: { value: units, unit },
+      targetRpe: config.targetRpe.time_trial,
+      pace: null,
+      minutes: goal === null ? null : Math.round(goal / 60),
+      quality: null,
+      strides: null,
+      trial: { distance: { value: units, unit }, goalSec: goal },
+      reasons: [
+        {
+          code: "race_day",
+          text: `Race day: ${name}, in place of the long run. Log it as a time trial and your paces follow it.`,
+        },
+        ...(race.race.targetSec !== undefined
+          ? [
+              {
+                code: "race_target",
+                text: `Target ${formatDuration(race.race.targetSec)}${predicted === null ? "" : `; VDOT ${history.vdot!.value.toFixed(1)} says about ${formatDuration(predicted)}`}.`,
+              },
+            ]
+          : predicted !== null
+            ? [
+                {
+                  code: "race_predicted",
+                  text: `VDOT ${history.vdot!.value.toFixed(1)} says about ${formatDuration(predicted)}.`,
+                },
+              ]
+            : []),
+        ...raceReasons,
+      ],
+    };
+  };
   const paces = history.vdot
     ? trainingPaces(history.vdot.value, unit, config)
     : null;
@@ -110,9 +191,15 @@ export function planRunWeek(input: {
     trial: null,
   });
 
-  const nextQuality = nextQualityType(history.lastQualityType);
+  const nextQuality = raceQualityType(
+    race,
+    nextQualityType(history.lastQualityType),
+    config,
+  );
+  const checksAllowed =
+    !race || race.phase === "base" || race.phase === "build";
   const qualityType =
-    history.fitnessCheckDue && weekType === "loading"
+    history.fitnessCheckDue && weekType === "loading" && checksAllowed
       ? "time_trial"
       : nextQuality;
   const trialMetres = config.fitnessCheck.metres;
@@ -143,6 +230,7 @@ export function planRunWeek(input: {
     weekType,
     readiness,
     config,
+    taperCut: race?.taperCut ?? null,
   });
   const noPace: Reason[] = paces
     ? []
@@ -162,7 +250,8 @@ export function planRunWeek(input: {
     });
     return {
       qualityType,
-      plan: {
+      race: raceRun(),
+      plan: withRace({
         easy: empty("easy"),
         long: empty("long"),
         threshold: empty("threshold"),
@@ -171,7 +260,7 @@ export function planRunWeek(input: {
           ...empty("time_trial"),
           reasons: [...volume.reasons, ...trialReasons()],
         },
-      },
+      }),
     };
   }
   const weekly = volume.distance;
@@ -198,6 +287,7 @@ export function planRunWeek(input: {
       weekType,
       readiness,
       config,
+      hold: race?.phase === "taper",
     });
     const work = session.work / metresPerUnit;
     // Warm-up and cool-down make up the rest of the run's share of the week.
@@ -282,7 +372,8 @@ export function planRunWeek(input: {
   };
   return {
     qualityType,
-    plan: {
+    race: raceRun(),
+    plan: withRace({
       easy: {
         ...base("easy"),
         distance: { value: easyDistance, unit },
@@ -314,6 +405,6 @@ export function planRunWeek(input: {
       threshold: strip(threshold),
       intervals: strip(intervals),
       time_trial: strip(timeTrial),
-    },
+    }),
   };
 }

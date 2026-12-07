@@ -114,6 +114,18 @@ export type Run = {
     failedSessions: number;
     vdotDrop: number;
   };
+  /** Race mode (§5.2): phases and taper built back from race day. */
+  race: {
+    /** Taper weeks for races up to `shortMaxMetres`, and for longer ones. */
+    taperWeeks: { short: number; long: number };
+    shortMaxMetres: number;
+    /** Volume cut in the week before race week, and in race week. */
+    taperCut: { before: number; raceWeek: number };
+    /** Least lead time, by the next standard distance at or above the race. */
+    minWeeks: { metres: number; weeks: number }[];
+    /** Weeks of training per VDOT point a target time may ask for. */
+    weeksPerVdot: number;
+  };
   /** Weekly volume progression (§5.2 Volume progression). */
   volume: {
     /** Loading weeks averaged for the base. */
@@ -236,6 +248,18 @@ export const ENGINE_CONFIG: EngineConfig = {
       threshold: { vdot: { min: 0.86, max: 0.9 }, rpe: { min: 6, max: 7 } },
       interval: { vdot: { min: 0.98, max: 1.02 }, rpe: { min: 8, max: 9 } },
       repetition: { vdot: { min: 1.03, max: 1.07 }, rpe: { min: 9, max: 9 } },
+    },
+    race: {
+      taperWeeks: { short: 1, long: 2 },
+      shortMaxMetres: 10000,
+      taperCut: { before: 0.25, raceWeek: 0.4 },
+      minWeeks: [
+        { metres: 5000, weeks: 6 },
+        { metres: 10000, weeks: 8 },
+        { metres: 21097.5, weeks: 12 },
+        { metres: 42195, weeks: 16 },
+      ],
+      weeksPerVdot: 4,
     },
     volume: {
       trailingWeeks: 4,

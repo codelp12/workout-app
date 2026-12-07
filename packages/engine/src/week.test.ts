@@ -1426,3 +1426,123 @@ describe("block calendar", () => {
     );
   });
 });
+
+describe("race mode (SPEC §5.2)", () => {
+  const race = {
+    name: "Spring Half",
+    date: addDays(MONDAY, 7 * 13 + 6),
+    distanceValue: 13.1,
+    distanceUnit: "mi" as const,
+    startDate: MONDAY,
+  };
+  const weekAt = (n: number, onboarding: Onboarding = datedSetup()) =>
+    planWeek(
+      input({
+        weekStart: addDays(MONDAY, 7 * n),
+        settings: {
+          ...withSetup(onboarding),
+          goals: { race, targetLifts: [] },
+        },
+      }),
+    );
+  const runs = (plan: WeekPlan) =>
+    plan.sessions.filter((s) => s.modality === "run");
+  const runItem = (plan: WeekPlan, workoutType: string) => {
+    const session = runs(plan).find((s) => s.workoutType === workoutType)!;
+    return plan.items.find((i) => i.plannedSessionId === session.id)!;
+  };
+
+  it("owns the calendar: 4-week blocks back to the taper, then recovery", () => {
+    const types = Array.from({ length: 16 }, (_, n) => weekAt(n).week.type);
+    expect(types).toEqual([
+      ...["loading", "loading", "loading", "deload"],
+      ...["loading", "loading", "loading", "deload"],
+      ...["loading", "loading", "loading", "deload"],
+      "taper",
+      "taper",
+      "deload",
+      "loading",
+    ]);
+    expect(weekAt(0).block).toMatchObject({
+      startDate: MONDAY,
+      weekCount: 4,
+      name: "Spring Half",
+    });
+    // Open-block mode resumes after the recovery week.
+    expect(weekAt(15).block).toMatchObject({
+      startDate: addDays(MONDAY, 7 * 15),
+      weekCount: 4,
+      name: null,
+    });
+  });
+
+  it("lifts a taper week as a deload and cuts run volume", () => {
+    const taper = weekAt(12);
+    const legs = taper.items.find((i) => i.exerciseId === slotId("legs_a", 1))!;
+    expect(legs.targets.sets).toBeLessThan(3);
+    expect(legs.reasons.join(" ")).toContain("Taper week");
+    expect(runItem(taper, "easy").reasons).toContain("Taper week: 25% less.");
+    expect(runItem(weekAt(13), "easy").reasons).toContain(
+      "Taper week: 40% less.",
+    );
+  });
+
+  it("runs threshold in base and race-pace work late, with no fitness check", () => {
+    const stale = datedSetup("2026-01-05");
+    expect(runs(weekAt(0, stale)).map((s) => s.workoutType)).toContain(
+      "time_trial",
+    );
+    const specific = runs(weekAt(9, stale)).map((s) => s.workoutType);
+    expect(specific).not.toContain("time_trial");
+    expect(specific).toContain("threshold");
+    expect(runs(weekAt(1)).map((s) => s.workoutType)).toContain("threshold");
+  });
+
+  it("puts the race on race day in place of the long run", () => {
+    const raceWeek = weekAt(13);
+    const raceRun = runs(raceWeek).find((s) => s.date === race.date)!;
+    expect(raceRun.workoutType).toBe("time_trial");
+    expect(raceRun.intent).toBe("key");
+    expect(runs(raceWeek)).toHaveLength(3);
+    const targets = runItem(raceWeek, "time_trial").targets as {
+      trial: { distance: { value: number } };
+    };
+    expect(targets.trial.distance.value).toBeCloseTo(13.1, 1);
+    expect(runItem(raceWeek, "time_trial").reasons[0]).toMatch(/^Race day/);
+  });
+
+  it("moves runs around a midweek race and keeps after-race runs easy", () => {
+    const midweek = { ...race, date: addDays(MONDAY, 7 * 13 + 2) };
+    const plan = planWeek(
+      input({
+        weekStart: addDays(MONDAY, 7 * 13),
+        settings: {
+          ...withSetup(datedSetup()),
+          goals: { race: midweek, targetLifts: [] },
+        },
+      }),
+    );
+    const byDate = runs(plan).map((s) => [isoWeekday(s.date), s.workoutType]);
+    expect(byDate).toContainEqual([3, "time_trial"]);
+    expect(byDate).toContainEqual([5, "easy"]);
+    expect(byDate).not.toContainEqual([5, "threshold"]);
+  });
+
+  it("adds warnings to the plan's reasons", () => {
+    const late = planWeek(
+      input({
+        settings: {
+          ...withSetup(datedSetup()),
+          goals: {
+            race: { ...race, startDate: addDays(MONDAY, 7 * 8) },
+            targetLifts: [],
+          },
+        },
+        weekStart: addDays(MONDAY, 7 * 8),
+      }),
+    );
+    expect(runItem(late, "easy").reasons.join(" ")).toContain(
+      "Only 6 weeks to train",
+    );
+  });
+});

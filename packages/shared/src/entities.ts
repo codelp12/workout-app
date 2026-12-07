@@ -154,6 +154,10 @@ export const goalsSchema = z.object({
       date: localDate,
       distanceValue: z.number().positive(),
       distanceUnit: z.enum(DISTANCE_UNITS),
+      /** Optional goal time for the race. */
+      targetSec: z.int().positive().optional(),
+      /** The Monday race mode starts planning from (SPEC §5.2 Race mode). */
+      startDate: localDate.optional(),
     })
     .nullable(),
   targetLifts: z.array(

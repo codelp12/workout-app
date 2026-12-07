@@ -21,6 +21,7 @@ import {
   raceTime,
   RUN_VERSION,
   type PlanExercise,
+  type RaceGoal,
   type RunTargets,
   type WeekPlan,
   type WeekPlanInput,
@@ -71,6 +72,7 @@ type Runner = {
   /** Chance of finishing a quality session. */
   finishRate: number;
   setupWeekly: number;
+  race?: RaceGoal;
 };
 
 type Logged = {
@@ -122,6 +124,7 @@ function simulate(runner: Runner, weeks: number): Sim {
       equipment: DEFAULT_EQUIPMENT,
       availability: DEFAULT_AVAILABILITY,
       onboarding,
+      goals: { race: runner.race ?? null, targetLifts: [] },
     },
     templates,
     exercises,
@@ -155,9 +158,10 @@ function simulate(runner: Runner, weeks: number): Sim {
         const type = session.workoutType;
         const quality = type === "threshold" || type === "intervals";
         if (type === "time_trial") {
+          const metres = t.trial ? t.trial.distance.value * MILE : 5000;
           logged = {
-            distance: 5000 / MILE,
-            durationSec: Math.round(raceTime(vdot, 5000)),
+            distance: metres / MILE,
+            durationSec: Math.round(raceTime(vdot, metres)),
             rpe: 10,
             completed: true,
           };
@@ -236,6 +240,7 @@ const actual = (runs: SimRunItem[]) =>
 
 /** Every week's volume against the trailing loading-week average it came from. */
 function expectVolumeCaps(sim: Sim, runner: Runner) {
+  const isRace = (r: SimRunItem) => r.reasons[0]?.startsWith("Race day");
   for (const { week, type } of sim.weeks) {
     // The engine looks back 6 weeks and averages the last 4 loading weeks
     // in them that had runs.
@@ -252,11 +257,13 @@ function expectVolumeCaps(sim: Sim, runner: Runner) {
     const share =
       type === "deload"
         ? 1 - config.volume.deloadCut
-        : 1 + config.volume.maxRise;
-    // Rounding each run to a tenth can add up to 0.15 mi.
-    expect(total(weekRuns(sim, week)), `week ${week}`).toBeLessThanOrEqual(
-      base * share + 0.2,
-    );
+        : type === "taper"
+          ? 1 - config.race.taperCut.before
+          : 1 + config.volume.maxRise;
+    // The race itself is on top of the week's volume. Rounding each run to a
+    // tenth can add up to 0.15 mi.
+    const runs = weekRuns(sim, week).filter((r) => !isRace(r));
+    expect(total(runs), `week ${week}`).toBeLessThanOrEqual(base * share + 0.2);
   }
 }
 
@@ -420,5 +427,65 @@ describe("run golden plans (SPEC §5.6)", () => {
 
   it("keep only the current version's snapshot", () => {
     expect(readdirSync(GOLDEN_DIR)).toEqual([`${RUN_VERSION}.txt`]);
+  });
+});
+
+describe("race simulation (SPEC §5.2 Race mode)", () => {
+  const racer: Runner = {
+    ...steady,
+    seed: 7,
+    race: {
+      name: "Spring Half",
+      date: addDays(START, 7 * 13 + 6),
+      distanceValue: 21.0975,
+      distanceUnit: "km",
+      startDate: START,
+    },
+  };
+  const sim = simulate(racer, 16);
+  const qualityOf = (week: number) =>
+    weekRuns(sim, week).find((r) =>
+      ["threshold", "intervals", "time_trial"].includes(r.workoutType),
+    )?.workoutType;
+
+  it("keeps a 14-week half build inside every cap", () => {
+    expectVolumeCaps(sim, racer);
+    expectLongRunCaps(sim);
+    expectQualityCaps(sim);
+  });
+
+  it("lines every block's deload and the taper up with race day", () => {
+    expect(sim.weeks.map((w) => w.type)).toEqual([
+      ...["loading", "loading", "loading", "deload"],
+      ...["loading", "loading", "loading", "deload"],
+      ...["loading", "loading", "loading", "deload"],
+      "taper",
+      "taper",
+      "deload",
+      "loading",
+    ]);
+    const volume = (week: number) => total(weekRuns(sim, week));
+    expect(volume(12)).toBeLessThan(volume(10));
+  });
+
+  it("runs threshold through base and the race-specific weeks", () => {
+    expect([0, 1, 2, 3].map(qualityOf)).toEqual(Array(4).fill("threshold"));
+    expect(qualityOf(4)).toBe("time_trial");
+    expect([8, 9, 10, 11, 12].map(qualityOf)).toEqual(
+      Array(5).fill("threshold"),
+    );
+  });
+
+  it("runs the race on race day and sets VDOT from it", () => {
+    const raceRun = sim.runs.find((r) => r.date === racer.race!.date)!;
+    expect(raceRun.workoutType).toBe("time_trial");
+    expect(raceRun.targets.trial?.distance.value).toBeCloseTo(13.11, 1);
+    expect(weekRuns(sim, 13).filter((r) => r.workoutType === "long")).toEqual(
+      [],
+    );
+    const easyPace = (week: number) =>
+      weekRuns(sim, week).find((r) => r.workoutType === "easy")!.targets.pace!
+        .min;
+    expect(easyPace(14)).toBeLessThan(easyPace(13));
   });
 });

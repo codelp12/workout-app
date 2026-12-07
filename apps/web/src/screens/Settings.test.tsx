@@ -2,6 +2,7 @@
 import "fake-indexeddb/auto";
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -341,5 +342,53 @@ describe("Report a problem", () => {
         .getAllByRole("listitem")
         .map((li) => li.textContent),
     ).toEqual(["NewerSent", "OlderFiled as #112"]);
+  });
+});
+
+describe("Race goal", () => {
+  const race = () => within(screen.getByRole("region", { name: "Race goal" }));
+
+  it("saves a race from next Monday, warns, and removes it", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(await screen.findByRole("button", { name: "Add a race" }));
+    await user.type(race().getByLabelText("Race name"), "City Marathon");
+    await user.click(chip("Race distance", "Marathon"));
+    await user.click(race().getByRole("button", { name: "Add a target time" }));
+    await user.click(
+      race().getByRole("button", { name: "Increase Target hours" }),
+    );
+    await user.click(
+      race().getByRole("button", { name: "Increase Target hours" }),
+    );
+    const date = race().getByLabelText<HTMLInputElement>("Race date");
+    const start = date.min;
+    expect(new Date(`${start}T12:00:00`).getDay()).toBe(1);
+    fireEvent.change(date, { target: { value: start } });
+    expect(
+      within(race().getByRole("list", { name: "Race warnings" })).getByText(
+        /^Only 1 week to train; 16 is the least/,
+      ),
+    ).toBeTruthy();
+    await user.click(race().getByRole("button", { name: "Save race" }));
+
+    await waitFor(async () =>
+      expect((await saved())?.goals.race).toEqual({
+        name: "City Marathon",
+        date: start,
+        distanceValue: 42.195,
+        distanceUnit: "km",
+        targetSec: 2 * 3600,
+        startDate: start,
+      }),
+    );
+    expect(
+      await race().findByText(
+        `City Marathon: Marathon on ${start}, target 2:00:00.`,
+      ),
+    ).toBeTruthy();
+
+    await user.click(race().getByRole("button", { name: "Remove race" }));
+    await waitFor(async () => expect((await saved())?.goals.race).toBeNull());
   });
 });

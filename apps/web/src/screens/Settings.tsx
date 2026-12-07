@@ -5,6 +5,7 @@ import { ChipGroup } from "../components/ChipGroup";
 import { Skeleton } from "../components/Skeleton";
 import { EquipmentEditor } from "../settings/EquipmentEditor";
 import { ExportData } from "../settings/ExportData";
+import { RaceGoal } from "../settings/RaceGoal";
 import { ReportProblem } from "../settings/ReportProblem";
 import { Section, Subsection } from "../settings/Sections";
 import {
@@ -214,6 +215,9 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
           onChange={(longRunDay) => void updateSettings(() => ({ longRunDay }))}
         />
         <p className="text-sm text-fg-muted">Time zone: {settings.timezone}</p>
+      </Section>
+      <Section title="Race goal">
+        <RaceGoal settings={settings} />
       </Section>
       <Templates />
       <Section title="Setup">

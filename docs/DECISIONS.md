@@ -635,3 +635,15 @@ Options considered:
   - **Missed weeks** aren't made up.
   - **Determinism:** the same inputs give the same plans.
 - **Golden plans:** `__run_golden__/<RUN_VERSION>.txt` holds a 12-week plan, with one missed week, for a runner with a dated setup run. It sits next to the lift harness's goldens, which have no setup run, and fails CI if run plan output changes without a run engine version bump.
+
+## Race mode (#187)
+
+- **Race goal:** Settings → Race goal saves `goals.race`: name, distance (5K, 10K, half, marathon or custom), date and an optional `targetSec`. One race at a time. Race mode starts planning from `startDate`, the Monday after the race is saved; editing only the name or target time keeps it. Both new fields are optional in the JSON column, so there's no migration.
+- **Phases, back from race day** (`packages/engine/src/run/race.ts`, owner-approved defaults on #187):
+  - **Taper:** 1 week up to 10K, else 2. Volume is 25% less the week before race week and 40% less in race week. Quality keeps its intensity but repeats instead of advancing.
+  - **Base, build, specific:** the weeks before the taper in about equal thirds, extra weeks to base. Base is threshold only, build alternates, and specific is intervals every week up to 10K and threshold for longer races.
+  - **No fitness check** in specific or taper weeks.
+- **Calendar:** race mode owns the global calendar. Blocks of 4 (3 loading weeks and a deload) are laid back from the taper. A leftover of 3 makes a shorter first block; 1–2 leftover weeks join the first block. Taper weeks are week type `taper`; lifting treats them as deloads (`isDeloadWeek`), as do climbs once the climbing engine reads the week type. The week after race week is a recovery deload, then open-block mode starts a new block.
+- **Race week:** the race replaces the long run on race day as a `time_trial` session at the race distance, with the target time (or VDOT's prediction) as its goal. A run already on race day moves to the long run's day, and runs after the race are easy. Logging it as a time trial sets VDOT, as in open-block mode.
+- **Warnings** (in Settings and in every run's reasons; planning goes on either way): lead time under 6, 8, 12 or 16 weeks for 5K, 10K, half or marathon, with a custom distance using the next standard distance up; or a target time needing more than 1 VDOT point per 4 weeks of lead time above current VDOT. Settings uses the setup run's VDOT; the plan uses VDOT from the logs.
+- **Engine versions:** `run-3` and `plan-6`, which regenerate both golden files.

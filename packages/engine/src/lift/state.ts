@@ -8,6 +8,7 @@ import {
   type WeekType,
 } from "@workout-app/shared";
 import type { EngineConfig } from "../config.js";
+import { isDeloadWeek } from "../types.js";
 import { roundDownToLoadable, type WeightImplement } from "../loads.js";
 import type {
   LiftExposure,
@@ -451,10 +452,9 @@ function foldExposure(
   config: Lift,
   calendar?: LiftStateCalendar,
 ): ExerciseState {
-  const foldedExposure =
-    calendar?.weekTypeOf?.(exposure.date) === "deload"
-      ? { ...exposure, deload: true as const }
-      : exposure;
+  const foldedExposure = isDeloadWeek(calendar?.weekTypeOf?.(exposure.date))
+    ? { ...exposure, deload: true as const }
+    : exposure;
   const firstLoggedDate = previous.firstLoggedDate ?? exposure.date;
   const lastLogged = previous.exposures.findLast((e) => e.source === "log");
   const calibrating = isCalibrating({ firstLoggedDate }, exposure.date, config);
@@ -477,7 +477,7 @@ function foldExposure(
   const currentWeekType = calendar?.weekTypeOf?.(exposure.date) ?? null;
 
   if (
-    currentWeekType === "deload" &&
+    isDeloadWeek(currentWeekType) &&
     previousBlock !== null &&
     currentBlock !== null &&
     previousBlock?.id === currentBlock?.id &&
@@ -487,7 +487,7 @@ function foldExposure(
   ) {
     noteBlockStall(next, currentBlock, exposure.date, config, true);
   } else if (
-    currentWeekType !== "deload" &&
+    !isDeloadWeek(currentWeekType) &&
     previousBlock !== null &&
     currentBlock !== null &&
     previousBlock.id !== currentBlock.id
