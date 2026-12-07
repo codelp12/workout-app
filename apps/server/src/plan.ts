@@ -38,9 +38,10 @@ const serverTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const owned = <T>(row: T) => ({ ...row, userId: OWNER_USER_ID });
 
 function insertPlan(tx: Tx, plan: ReturnType<typeof planWeek>) {
-  if (plan.block) {
-    // An early deload rewrites the current block's length.
-    const row = { ...owned(plan.block), serverSeq: nextSeq(tx) };
+  // An early deload or the start of race mode rewrites a block's length.
+  for (const b of [plan.endedBlock, plan.block]) {
+    if (!b) continue;
+    const row = { ...owned(b), serverSeq: nextSeq(tx) };
     tx.insert(block)
       .values(row)
       .onConflictDoUpdate({ target: block.id, set: row })
@@ -115,6 +116,7 @@ function planInput(
     weekStart,
     now,
     blocks: tx.select().from(block).all(),
+    weeks: tx.select().from(week).all(),
     settings: owner,
     templates: tx.select().from(template).all(),
     exercises,

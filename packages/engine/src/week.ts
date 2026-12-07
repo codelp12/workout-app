@@ -21,6 +21,7 @@ import {
   type Settings,
   type Template,
   type UpsertData,
+  type Week,
   type WeekType,
 } from "@workout-app/shared";
 import {
@@ -344,6 +345,8 @@ export type WeekPlanInput = {
     "id" | "createdAt" | "name" | "startDate" | "weekCount" | "engineVersion"
   > &
     Live)[];
+  /** Planned weeks so far; their stored type wins over the calendar's. */
+  weeks?: readonly (Pick<Week, "id" | "type"> & Live)[];
   settings: Pick<
     Settings,
     "weightUnit" | "distanceUnit" | "equipment" | "availability" | "onboarding"
@@ -361,6 +364,8 @@ export type WeekPlan = {
    * current block shortened by an early deload; otherwise null.
    */
   block: UpsertData<"block"> | null;
+  /** An earlier block cut short where race mode's calendar takes over. */
+  endedBlock: UpsertData<"block"> | null;
   week: UpsertData<"week">;
   sessions: UpsertData<"planned_session">[];
   items: UpsertData<"planned_item">[];
@@ -437,6 +442,11 @@ function liftCalendarFor(
   return {
     blockOf,
     weekTypeOf: (date) => {
+      const id = weekId(weekStartOf(date));
+      const stored = input.weeks?.find(
+        (w) => w.id === id && w.deletedAt === null,
+      );
+      if (stored) return stored.type;
       const race = raceWeekOf(input, config, date);
       if (race) return race.weekType;
       const block = blockOf(date);
@@ -478,10 +488,24 @@ function blockFor(
   config: EngineConfig,
   lift: LiftEngineState,
   race: RaceWeek | null,
-): { id: string; position: BlockPosition; row: UpsertData<"block"> | null } {
+): {
+  id: string;
+  position: BlockPosition;
+  row: UpsertData<"block"> | null;
+  ended?: UpsertData<"block"> | null;
+} {
   if (race) {
     const { startDate, index, weekCount, name } = race.block;
     const id = blockId(startDate);
+    const overlapping = input.blocks
+      .filter(
+        (b) =>
+          b.deletedAt === null &&
+          b.id !== id &&
+          b.startDate < startDate &&
+          daysBetween(b.startDate, startDate) < b.weekCount * 7,
+      )
+      .sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
     const stored = input.blocks.find((b) => b.id === id);
     const unchanged =
       stored?.deletedAt === null &&
@@ -509,6 +533,18 @@ function blockFor(
             weekCount,
             engineVersion: PLAN_VERSION,
           },
+      ended: overlapping
+        ? {
+            id: overlapping.id,
+            createdAt: overlapping.createdAt,
+            updatedAt: input.now,
+            deletedAt: null,
+            name: overlapping.name,
+            startDate: overlapping.startDate,
+            weekCount: daysBetween(overlapping.startDate, startDate) / 7,
+            engineVersion: PLAN_VERSION,
+          }
+        : null,
     };
   }
   const containing = input.blocks
@@ -1122,7 +1158,14 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     });
   }
 
-  return { block: block.row, week, sessions, items, decisions };
+  return {
+    block: block.row,
+    endedBlock: block.ended ?? null,
+    week,
+    sessions,
+    items,
+    decisions,
+  };
 }
 
 /** The spec's slot, or the day's other slot if only that one is free and available. */
