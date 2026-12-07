@@ -26,6 +26,50 @@ const volumeOnboarding: Onboarding = {
 const codes = (reasons: { code: string }[]) => reasons.map((r) => r.code);
 
 describe("climb engine", () => {
+  it("sets the hard-attempt grade from the limit grade", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "boulder",
+          limitGrade: "V5",
+          volumeGrade: "V3",
+        },
+      },
+      "2026-11-01",
+    );
+    expect(
+      climbEngine.prescribe(state, { workoutType: "limit" }, ctx),
+    ).toMatchObject({ maxHardAttempts: 12, hardFrom: "V4" });
+  });
+
+  it("leaves hardFrom null for deload, volume, no-history, and yellow swap", () => {
+    const state = climbEngine.initState(onboarding, "2026-11-01");
+    const deload = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, weekType: "deload" },
+    );
+    const volume = climbEngine.prescribe(state, { workoutType: "volume" }, ctx);
+    const noHistory = climbEngine.prescribe(
+      climbEngine.initState({ ...onboarding, climb: null }, "2026-11-01"),
+      { workoutType: "limit" },
+      ctx,
+    );
+    const yellowSwap = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, readiness: "yellow" },
+    );
+
+    expect([
+      deload.hardFrom,
+      volume.hardFrom,
+      noHistory.hardFrom,
+      yellowSwap.hardFrom,
+    ]).toEqual([null, null, null, null]);
+  });
+
   it("prescribes a pyramid layout and short rests on pyramid weeks", () => {
     const state = climbEngine.initState(volumeOnboarding, "2023-12-18");
     const volume = climbEngine.prescribe(

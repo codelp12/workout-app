@@ -50,6 +50,8 @@ export type ClimbPrescription = {
   backoff: { grades: GradeRange; problems: Range } | null;
   /** Limit sessions only. */
   maxHardAttempts: number | null;
+  /** Limit sessions only: the lowest grade counted toward the hard-attempt cap. */
+  hardFrom: string | null;
   reasons: Reason[];
 };
 
@@ -245,6 +247,13 @@ function prescribeLimit(
     rounds: null,
     backoff,
     maxHardAttempts,
+    hardFrom:
+      level.limit && maxHardAttempts !== null
+        ? gradeAt(
+            discipline,
+            Math.max(0, level.limit.index - climb.level.hardBelowLimit),
+          )
+        : null,
     reasons,
   };
 }
@@ -408,6 +417,7 @@ function prescribeVolume(
     rounds,
     backoff: null,
     maxHardAttempts: null,
+    hardFrom: null,
     reasons,
   };
 }

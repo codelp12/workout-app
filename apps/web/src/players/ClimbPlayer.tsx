@@ -1,4 +1,9 @@
-import { disciplineOf, GRADE_SCALES } from "@workout-app/engine";
+import {
+  ENGINE_CONFIG,
+  disciplineOf,
+  GRADE_SCALES,
+  gradeIndex,
+} from "@workout-app/engine";
 import {
   ASCENT_STYLES,
   type Ascent,
@@ -10,7 +15,9 @@ import { Link } from "react-router";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChipGroup } from "../components/ChipGroup";
 import { Stepper } from "../components/Stepper";
+import { WhyThisSheet } from "../components/WhyThisSheet";
 import {
+  climbDetail,
   formatRange,
   type ClimbTargets,
   type SessionView,
@@ -61,40 +68,123 @@ function PlannedClimb({ view }: { view: SessionView }) {
       </p>
     );
   }
+  const whyEntries = view.items.map((item) => ({
+    exerciseName: view.title,
+    target: climbDetail(item.targets as ClimbTargets).join(" · "),
+    reasons: item.reasons,
+  }));
   return (
-    <ul aria-label="Planned climb" className={`${card} flex flex-col gap-1`}>
-      {view.items.map((item) => {
-        const climb = item.targets as ClimbTargets;
-        return (
-          <li key={item.id} className="flex flex-col">
-            <span className="font-medium tabular-nums">
-              {climb.layout?.length
-                ? climb.layout
-                    .map(({ grade, problems }) => `${problems} at ${grade}`)
-                    .join(" · ")
-                : climb.grades
-                  ? formatRange(climb.grades)
-                  : "Grades by feel"}
-            </span>
-            <span className="text-fg-muted tabular-nums">
-              {[
-                `${formatRange(climb.problems)} problems${climb.rounds != null ? ` × ${climb.rounds} rounds` : ""}`,
-                climb.maxHardAttempts !== null &&
-                  `up to ${climb.maxHardAttempts} hard attempts`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-            {climb.backoff && (
-              <span className="text-fg-muted tabular-nums">
-                Back-off: {formatRange(climb.backoff.problems)} problems{" "}
-                {formatRange(climb.backoff.grades)}
+    <section className={`${card} flex flex-col gap-2`}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Planned climb</h2>
+        <WhyThisSheet
+          ariaLabel={`Why this? ${view.title}`}
+          entries={whyEntries}
+        />
+      </div>
+      <ul aria-label="Planned climb" className="flex flex-col gap-1">
+        {view.items.map((item) => {
+          const climb = item.targets as ClimbTargets;
+          const layout = climb.layout ?? null;
+          const grades = climb.grades ?? null;
+          const warmup = climb.warmup ?? null;
+          const restSec = climb.restSec ?? null;
+          const rounds = climb.rounds ?? null;
+          const backoff = climb.backoff ?? null;
+          const maxHardAttempts = climb.maxHardAttempts ?? null;
+          const between =
+            climb.format === "pyramid"
+              ? "between problems"
+              : climb.format === "4x4"
+                ? "between rounds"
+                : "between attempts";
+          return (
+            <li key={item.id} className="flex flex-col">
+              {warmup && (
+                <span className="text-fg-muted tabular-nums">
+                  Warm-up: {formatRange(warmup.problems)} problems{" "}
+                  {formatRange(warmup.grades)}
+                </span>
+              )}
+              <span className="font-medium tabular-nums">
+                {layout?.length
+                  ? layout
+                      .map(({ grade, problems }) => `${problems} at ${grade}`)
+                      .join(" · ")
+                  : grades
+                    ? formatRange(grades)
+                    : "Grades by feel"}
               </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+              <span className="text-fg-muted tabular-nums">
+                {[
+                  `${formatRange(climb.problems)} problems${rounds !== null ? ` × ${rounds} rounds` : ""}`,
+                  maxHardAttempts !== null &&
+                    `up to ${maxHardAttempts} hard attempts`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              {restSec && (
+                <span className="text-fg-muted tabular-nums">
+                  Rest{" "}
+                  {formatRange({
+                    min: restSec.min / 60,
+                    max: restSec.max / 60,
+                  })}{" "}
+                  min {between}
+                </span>
+              )}
+              {backoff && (
+                <span className="text-fg-muted tabular-nums">
+                  Back-off: {formatRange(backoff.problems)} problems{" "}
+                  {formatRange(backoff.grades)}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function HardAttemptCounter({
+  targets,
+  ascents,
+}: {
+  targets: ClimbTargets | undefined;
+  ascents: readonly Ascent[];
+}) {
+  const maxHardAttempts = targets?.maxHardAttempts ?? null;
+  const hardFrom = targets?.hardFrom ?? null;
+  if (!targets || maxHardAttempts === null || hardFrom === null) return null;
+
+  const hardFromIndex = gradeIndex(targets.discipline, hardFrom);
+  const count =
+    hardFromIndex === null
+      ? 0
+      : ascents.reduce((total, ascent) => {
+          if (disciplineOf(ascent.grade) !== targets.discipline) return total;
+          const index = gradeIndex(targets.discipline, ascent.grade);
+          return index !== null && index >= hardFromIndex
+            ? total + ascent.attempts
+            : total;
+        }, 0);
+
+  return (
+    <p role="status" className="text-sm text-fg-muted tabular-nums">
+      <span>
+        Hard attempts: {count} of {maxHardAttempts} (hard means {hardFrom} or
+        harder)
+      </span>
+      {count >= maxHardAttempts ? (
+        <span className="block">Cap reached: finish on easier climbs.</span>
+      ) : (
+        count >= ENGINE_CONFIG.climb.hardAttemptsFrom && (
+          <span className="block">Stop once quality drops.</span>
+        )
+      )}
+    </p>
   );
 }
 
@@ -674,6 +764,10 @@ export function ClimbPlayer({ view }: { view: SessionView }) {
             view={view}
             checked={data.log?.checked ?? []}
             startOpen={data.ascents.length === 0}
+          />
+          <HardAttemptCounter
+            targets={view.items[0]?.targets as ClimbTargets | undefined}
+            ascents={data.ascents}
           />
           <ClimbLogger
             view={view}

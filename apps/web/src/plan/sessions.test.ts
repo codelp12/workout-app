@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import {
   formatLongDate,
   formatRange,
+  climbDetail,
   liftDetail,
   type LiftTargets,
+  type ClimbTargets,
   sessionSummary,
   sessionTitle,
   type SessionView,
@@ -69,6 +71,22 @@ const lift: LiftTargets = {
   targetRir: 2,
   restSec: 150,
 };
+
+const climbTargets = (overrides: Partial<ClimbTargets> = {}): ClimbTargets => ({
+  workoutType: "limit",
+  discipline: "boulder",
+  warmup: null,
+  grades: { min: "V4", max: "V6" },
+  problems: { min: 3, max: 5 },
+  restSec: { min: 180, max: 300 },
+  format: null,
+  layout: null,
+  rounds: null,
+  backoff: null,
+  maxHardAttempts: 12,
+  hardFrom: "V3",
+  ...overrides,
+});
 
 describe("session titles", () => {
   it("prefers the template name", () => {
@@ -196,13 +214,62 @@ describe("session summaries", () => {
       maxHardAttempts: 12,
     };
     expect(sessionSummary(view(s, [item("climb_block", targets)]))).toBe(
-      "V4–V6 · 3–5 problems",
+      "V4–V6 · 3–5 problems · up to 12 hard attempts",
     );
     expect(
       sessionSummary(
         view(s, [item("climb_block", { ...targets, grades: null })]),
       ),
-    ).toBe("3–5 problems");
+    ).toBe("3–5 problems · up to 12 hard attempts");
+  });
+});
+
+describe("climb details", () => {
+  it("formats pyramids, 4×4s, limit sessions and older targets", () => {
+    expect(
+      climbDetail(
+        climbTargets({
+          workoutType: "volume",
+          format: "pyramid",
+          grades: { min: "V2", max: "V3" },
+          problems: { min: 12, max: 12 },
+        }),
+      ),
+    ).toEqual(["Pyramid", "V2–V3", "12 problems"]);
+    expect(
+      climbDetail(
+        climbTargets({
+          workoutType: "volume",
+          format: "4x4",
+          grades: { min: "V2", max: "V3" },
+          problems: { min: 4, max: 4 },
+          rounds: 4,
+        }),
+      ),
+    ).toEqual(["4×4", "V2–V3", "4 problems × 4 rounds"]);
+    expect(climbDetail(climbTargets())).toEqual([
+      "V4–V6",
+      "3–5 problems",
+      "up to 12 hard attempts",
+    ]);
+    expect(climbDetail(climbTargets({ maxHardAttempts: null }))).toEqual([
+      "V4–V6",
+      "3–5 problems",
+    ]);
+    expect(climbDetail(climbTargets({ grades: null }))).toEqual([
+      "3–5 problems",
+      "up to 12 hard attempts",
+    ]);
+    expect(
+      climbDetail({
+        ...climbTargets(),
+        format: undefined,
+        rounds: undefined,
+        layout: undefined,
+        backoff: undefined,
+        hardFrom: undefined,
+      } as unknown as ClimbTargets),
+    ).toEqual(["V4–V6", "3–5 problems", "up to 12 hard attempts"]);
   });
 });
 
