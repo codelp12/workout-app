@@ -4,6 +4,7 @@ import { ENGINE_CONFIG } from "../config.js";
 import {
   initClimbState,
   updateClimbState,
+  volumeGradeAt,
   type ClimbSessionLog,
 } from "./state.js";
 import { volumeFormat, volumeLayout, volumeStep } from "./volume.js";
@@ -21,9 +22,11 @@ const log = (
   grades: string[],
   rpe: number | null = 7,
   workoutType: ClimbSessionLog["workoutType"] = "volume",
+  planned?: ClimbSessionLog["planned"],
 ): ClimbSessionLog => ({
   session: { localDate, rpe },
   workoutType,
+  ...(planned ? { planned } : {}),
   ascents: grades.map((grade) => ({
     grade,
     style: "send",
@@ -31,15 +34,49 @@ const log = (
   })),
 });
 
-const full = (date: string, problems: number, rpe: number | null = 7) =>
+const full = (date: string, problems: number, rpe: number | null = 7) => {
+  return log(
+    date,
+    Array.from({ length: problems }, () => "V4"),
+    rpe,
+  );
+};
+
+const v5Pyramid = (date: string, problems: number, rpe = 7) => {
+  const harder = Math.round(problems / 3);
+  return log(
+    date,
+    [
+      ...Array.from({ length: problems - harder }, () => "V3"),
+      ...Array.from({ length: harder - 3 }, () => "V4"),
+      ...Array.from({ length: 3 }, () => "V5"),
+    ],
+    rpe,
+  );
+};
+
+const v5FourByFour = (date: string, harder: number, rpe = 7) =>
   log(
     date,
-    ["V4", "V4", "V4", ...Array.from({ length: problems - 3 }, () => "V2")],
+    [
+      ...Array.from({ length: 16 - harder }, () => "V3"),
+      ...Array.from({ length: harder - 3 }, () => "V4"),
+      ...Array.from({ length: 3 }, () => "V5"),
+    ],
     rpe,
   );
 
-const stateFor = (logs: ClimbSessionLog[] = []) =>
-  logs.reduce(updateClimbState, initClimbState(onboarding, "2023-12-18"));
+const stateFor = (logs: ClimbSessionLog[] = [], volumeGrade = "V4") =>
+  logs.reduce(
+    updateClimbState,
+    initClimbState(
+      {
+        ...onboarding,
+        climb: { ...onboarding.climb!, volumeGrade },
+      },
+      "2023-12-18",
+    ),
+  );
 
 describe("volume format", () => {
   it("alternates each week from the 2024-01-01 anchor", () => {
@@ -101,6 +138,208 @@ describe("volume progression", () => {
     expect(volumeStep(state, "boulder", "2024-01-02", config)?.problems).toBe(
       12,
     );
+  });
+
+  it("uses the stored planned layout when the higher grade expires", () => {
+    const earlierLogs = [
+      log("2023-12-25", ["V5", "V5", "V5"], 7, "limit"),
+      log("2024-01-03", ["V4", "V4", "V4"], 7, "limit"),
+    ];
+    const plannedLayout = {
+      layout: [
+        { grade: "V2", problems: 8 },
+        { grade: "V3", problems: 4 },
+      ],
+      rounds: null,
+    };
+    const sends = [
+      ...Array.from({ length: 8 }, () => "V2"),
+      ...Array.from({ length: 4 }, () => "V3"),
+    ];
+    const planned = stateFor([
+      ...earlierLogs,
+      log("2024-01-20", sends, 7, "volume", plannedLayout),
+    ]);
+    expect(volumeGradeAt(planned, "boulder", "2024-01-14", config)?.grade).toBe(
+      "V5",
+    );
+    expect(volumeGradeAt(planned, "boulder", "2024-01-20", config)?.grade).toBe(
+      "V4",
+    );
+    expect(volumeStep(planned, "boulder", "2024-01-21", config)).toMatchObject({
+      volume: 4,
+      problems: 14,
+    });
+
+    const wrongPlan = stateFor([
+      ...earlierLogs,
+      log("2024-01-20", sends, 7, "volume", {
+        layout: [
+          { grade: "V3", problems: 8 },
+          { grade: "V4", problems: 4 },
+        ],
+        rounds: null,
+      }),
+    ]);
+    expect(
+      volumeStep(wrongPlan, "boulder", "2024-01-21", config)?.problems,
+    ).toBe(12);
+
+    const noPlan = stateFor([...earlierLogs, log("2024-01-20", sends)]);
+    expect(volumeStep(noPlan, "boulder", "2024-01-21", config)?.problems).toBe(
+      12,
+    );
+  });
+
+  it("stores a planned layout only on a matching discipline entry", () => {
+    const state = updateClimbState(initClimbState(onboarding, "2023-12-18"), {
+      session: { localDate: "2024-01-01" },
+      workoutType: "volume",
+      planned: {
+        layout: [{ grade: "V3", problems: 4 }],
+        rounds: null,
+      },
+      ascents: [
+        { grade: "V3", style: "send", attempts: 1 },
+        { grade: "5.10a", style: "send", attempts: 1 },
+      ],
+    });
+    expect(state.entries.boulder.at(-1)?.planned).toEqual({
+      layout: [{ index: 3, problems: 4 }],
+      rounds: null,
+    });
+    expect(state.entries.route[0]?.planned).toBeUndefined();
+  });
+
+  it("multiplies a stored 4×4 layout across rounds", () => {
+    const fourByFourConfig = {
+      ...config,
+      problems: {
+        ...config.problems,
+        volume: { ...config.problems.volume, min: 16 },
+      },
+    };
+    const planned = {
+      layout: [
+        { grade: "V2", problems: 3 },
+        { grade: "V3", problems: 1 },
+      ],
+      rounds: 4,
+    };
+    const underMix = stateFor([
+      log(
+        "2024-01-08",
+        ["V4", "V4", "V4", ...Array.from({ length: 13 }, () => "V2")],
+        7,
+        "volume",
+        planned,
+      ),
+    ]);
+    expect(
+      volumeStep(underMix, "boulder", "2024-01-09", fourByFourConfig),
+    ).toMatchObject({ problems: 16, streak: 0 });
+
+    const matchingMix = stateFor([
+      log(
+        "2024-01-08",
+        ["V4", "V4", "V4", "V3", ...Array.from({ length: 12 }, () => "V2")],
+        7,
+        "volume",
+        planned,
+      ),
+    ]);
+    expect(
+      volumeStep(matchingMix, "boulder", "2024-01-09", fourByFourConfig),
+    ).toMatchObject({ problems: 16, streak: 1 });
+  });
+
+  it("falls back to the volume grade at the start of the week without a plan", () => {
+    const state = stateFor(
+      [
+        log("2024-01-02", ["V6", "V6", "V6"], 7, "limit"),
+        log("2024-01-06", [
+          ...Array.from({ length: 8 }, () => "V3"),
+          ...Array.from({ length: 4 }, () => "V4"),
+        ]),
+      ],
+      "V5",
+    );
+    expect(volumeStep(state, "boulder", "2024-01-07", config)).toMatchObject({
+      volume: 6,
+      problems: 14,
+    });
+  });
+
+  it("requires the prescribed pyramid grade mix and accepts harder substitutions", () => {
+    const easierOnly = stateFor(
+      [
+        log(
+          "2024-01-01",
+          Array.from({ length: 12 }, () => "V3"),
+        ),
+      ],
+      "V5",
+    );
+    expect(
+      volumeStep(easierOnly, "boulder", "2024-01-02", config)?.problems,
+    ).toBe(12);
+
+    const harderSubstitutions = stateFor(
+      [
+        log("2024-01-01", [
+          ...Array.from({ length: 8 }, () => "V3"),
+          ...Array.from({ length: 4 }, () => "V5"),
+        ]),
+      ],
+      "V5",
+    );
+    expect(
+      volumeStep(harderSubstitutions, "boulder", "2024-01-02", config)
+        ?.problems,
+    ).toBe(14);
+  });
+
+  it("requires the prescribed 4×4 grade mix across all four rounds", () => {
+    const pyramids = [v5Pyramid("2024-01-01", 12), v5Pyramid("2024-01-15", 14)];
+    const easierOnly = stateFor(
+      [...pyramids, v5FourByFour("2024-01-22", 3)],
+      "V5",
+    );
+    expect(
+      volumeStep(easierOnly, "boulder", "2024-01-23", config),
+    ).toMatchObject({ problems: 16, streak: 0 });
+
+    const harderSubstitutions = stateFor(
+      [...pyramids, v5FourByFour("2024-01-22", 4)],
+      "V5",
+    );
+    expect(
+      volumeStep(harderSubstitutions, "boulder", "2024-01-23", config),
+    ).toMatchObject({ problems: 16, streak: 1 });
+  });
+
+  it("checks a shifted 4×4 against its higher grade mix", () => {
+    const history = [
+      v5Pyramid("2024-01-01", 12),
+      v5Pyramid("2024-01-15", 14),
+      v5FourByFour("2024-01-22", 4),
+      v5Pyramid("2024-01-29", 16),
+    ];
+    const underMix = stateFor(
+      [...history, v5FourByFour("2024-02-05", 11)],
+      "V5",
+    );
+    expect(volumeStep(underMix, "boulder", "2024-02-06", config)).toMatchObject(
+      { shifts: 1, streak: 0 },
+    );
+
+    const matchingMix = stateFor(
+      [...history, v5FourByFour("2024-02-05", 12)],
+      "V5",
+    );
+    expect(
+      volumeStep(matchingMix, "boulder", "2024-02-06", config),
+    ).toMatchObject({ shifts: 1, streak: 1 });
   });
 
   it("shifts thirds after two full sessions at RPE 7 or below", () => {

@@ -11,7 +11,7 @@ import type { ClimbWorkoutType, EngineConfig } from "../config.js";
 import { gradeAt, gradeIndex } from "../grades.js";
 
 /** Stored with every `fitness_state` row and plan the climbing engine writes. */
-export const CLIMB_ENGINE_VERSION = "climb-3";
+export const CLIMB_ENGINE_VERSION = "climb-4";
 
 type ClimbConfig = EngineConfig["climb"];
 
@@ -22,6 +22,10 @@ export type ClimbSessionLog = {
   session: Pick<SessionLog, "localDate"> & Partial<Pick<SessionLog, "rpe">>;
   /** The planned session's type, when the log came from one. */
   workoutType?: ClimbWorkoutType;
+  planned?: {
+    layout: { grade: string; problems: number }[];
+    rounds: number | null;
+  };
   ascents: readonly ClimbAscent[];
 };
 
@@ -32,6 +36,10 @@ export type ScaleEntry = {
   setup: boolean;
   workoutType?: ClimbWorkoutType;
   rpe: number | null;
+  planned?: {
+    layout: { index: number; problems: number }[];
+    rounds: number | null;
+  };
   /** Grade index of every send, hardest first. */
   sends: number[];
   /** Every climb logged, sends included. */
@@ -108,6 +116,20 @@ export function initClimbState(
   return { discipline, entries, sessionScales: {}, projects: {} };
 }
 
+function plannedLayoutAt(
+  discipline: ClimbDiscipline,
+  planned: ClimbSessionLog["planned"],
+): ScaleEntry["planned"] {
+  if (!planned || planned.layout.length === 0) return undefined;
+  const layout: { index: number; problems: number }[] = [];
+  for (const item of planned.layout) {
+    const index = gradeIndex(discipline, item.grade);
+    if (index === null) return undefined;
+    layout.push({ index, problems: item.problems });
+  }
+  return { layout, rounds: planned.rounds };
+}
+
 /** Fold one logged session into the state. */
 export function updateClimbState(
   state: ClimbEngineState,
@@ -117,11 +139,13 @@ export function updateClimbState(
   const entries = { ...state.entries };
   const counts = { boulder: 0, route: 0 };
   for (const discipline of DISCIPLINES) {
+    const planned = plannedLayoutAt(discipline, log.planned);
     const entry: ScaleEntry = {
       date,
       setup: false,
       ...(log.workoutType ? { workoutType: log.workoutType } : {}),
       rpe: log.session.rpe ?? null,
+      ...(planned ? { planned } : {}),
       sends: [],
       climbs: [],
     };

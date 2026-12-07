@@ -148,6 +148,31 @@ describe("ClimbPlayer", () => {
     expect(ascents.map((a) => a.grade).sort()).toEqual(["V3", "V3", "V5"]);
   });
 
+  it("shows the rounds for a 4×4 plan", async () => {
+    await localDb.rows("planned_session").put({
+      ...limit,
+      workoutType: "volume",
+    });
+    await localDb.rows("planned_item").put({
+      ...block,
+      targets: {
+        ...block.targets,
+        workoutType: "volume",
+        problems: { min: 4, max: 4 },
+        layout: [
+          { grade: "V3", problems: 3 },
+          { grade: "V4", problems: 1 },
+        ],
+        rounds: 4,
+        maxHardAttempts: null,
+      },
+    });
+    renderPlayer();
+    const plan = await screen.findByRole("list", { name: "Planned climb" });
+    expect(within(plan).getByText("3 at V3 · 1 at V4")).toBeTruthy();
+    expect(within(plan).getByText("4 problems × 4 rounds")).toBeTruthy();
+  });
+
   it("opens the sheet on a long press to log attempts on a new project", async () => {
     const user = userEvent.setup();
     renderPlayer();

@@ -394,6 +394,113 @@ describe("planWeek", () => {
     });
   });
 
+  it("passes valid planned volume layouts and drops malformed layouts", () => {
+    const logs = groupLogs({
+      sessions: [
+        {
+          id: "planned",
+          modality: "climb",
+          localDate: "2026-10-27",
+          startedAt: 0,
+          plannedSessionId: "p1",
+          deletedAt: null,
+        },
+        {
+          id: "malformed",
+          modality: "climb",
+          localDate: "2026-10-28",
+          startedAt: 0,
+          plannedSessionId: "p2",
+          deletedAt: null,
+        },
+        {
+          id: "nonnumeric-rounds",
+          modality: "climb",
+          localDate: "2026-10-29",
+          startedAt: 0,
+          plannedSessionId: "p3",
+          deletedAt: null,
+        },
+      ],
+      sets: [],
+      runs: [],
+      ascents: [
+        {
+          sessionLogId: "planned",
+          grade: "V3",
+          style: "send",
+          attempts: 1,
+          deletedAt: null,
+        },
+        {
+          sessionLogId: "malformed",
+          grade: "V3",
+          style: "send",
+          attempts: 1,
+          deletedAt: null,
+        },
+        {
+          sessionLogId: "nonnumeric-rounds",
+          grade: "V3",
+          style: "send",
+          attempts: 1,
+          deletedAt: null,
+        },
+      ],
+      items: [
+        {
+          plannedSessionId: "p1",
+          exerciseId: null,
+          targets: {
+            workoutType: "volume",
+            discipline: "boulder",
+            layout: [
+              { grade: "V2", problems: 3 },
+              { grade: "V3", problems: 1 },
+            ],
+            rounds: 4,
+          },
+          deletedAt: null,
+        },
+        {
+          plannedSessionId: "p2",
+          exerciseId: null,
+          targets: {
+            workoutType: "volume",
+            discipline: "boulder",
+            layout: [{ grade: "V2", problems: "3" }],
+            rounds: 4,
+          },
+          deletedAt: null,
+        },
+        {
+          plannedSessionId: "p3",
+          exerciseId: null,
+          targets: {
+            workoutType: "volume",
+            discipline: "boulder",
+            layout: [{ grade: "V2", problems: 3 }],
+            rounds: "4",
+          },
+          deletedAt: null,
+        },
+      ],
+    });
+    expect(logs.climb[0]?.planned).toEqual({
+      layout: [
+        { grade: "V2", problems: 3 },
+        { grade: "V3", problems: 1 },
+      ],
+      rounds: 4,
+    });
+    expect(logs.climb[1]?.planned).toBeUndefined();
+    expect(logs.climb[1]?.workoutType).toBe("volume");
+    expect(logs.climb[2]?.planned).toEqual({
+      layout: [{ grade: "V2", problems: 3 }],
+      rounds: null,
+    });
+  });
+
   it("prefills from logs", () => {
     const [bench] = templates.find((t) => t.name === "Push A")!.slots;
     const logs = groupLogs({

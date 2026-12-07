@@ -5,12 +5,31 @@ import {
   type ClimbDiscipline,
 } from "@workout-app/shared";
 import type { EngineConfig } from "../config.js";
-import { gradeAt } from "../grades.js";
+import { gradeAt, gradeIndex } from "../grades.js";
 import { volumeGradeAt, type ClimbEngineState } from "./state.js";
 
 type ClimbConfig = EngineConfig["climb"];
 
 export type VolumeFormat = "pyramid" | "4x4";
+
+function meetsLayout(
+  sends: number[],
+  layout: { index: number; problems: number }[],
+  rounds: number,
+): boolean {
+  const requirements = layout.map(({ index, problems }) => ({
+    index,
+    problems: problems * rounds,
+  }));
+  return requirements.every(({ index }) => {
+    const required = requirements.reduce(
+      (total, requirement) =>
+        requirement.index >= index ? total + requirement.problems : total,
+      0,
+    );
+    return sends.filter((send) => send >= index).length >= required;
+  });
+}
 
 export type VolumeStep = {
   volume: number;
@@ -46,7 +65,7 @@ export function volumeStep(
     const before = volumeGradeAt(
       state,
       discipline,
-      addDays(entry.date, -1),
+      addDays(weekStartOf(entry.date), -1),
       config,
     );
     if (before === null) continue;
@@ -57,15 +76,28 @@ export function volumeStep(
       anchor = before.index;
     }
 
-    const sends = entry.sends.filter(
-      (index) => index >= before.index - 2,
-    ).length;
     const format = volumeFormat(entry.date);
-    const target =
-      format === "pyramid"
-        ? problems
-        : config.volume.fourByFour.problems * config.volume.fourByFour.rounds;
-    const full = sends >= target;
+    const fourByFour = format === "4x4";
+    const layout =
+      entry.planned?.layout ??
+      volumeLayout(
+        before.index,
+        shifts,
+        fourByFour ? config.volume.fourByFour.problems : problems,
+        discipline,
+      ).map(({ grade, problems }) => ({
+        index: gradeIndex(discipline, grade)!,
+        problems,
+      }));
+    const full = meetsLayout(
+      entry.sends,
+      layout,
+      entry.planned
+        ? (entry.planned.rounds ?? 1)
+        : fourByFour
+          ? config.volume.fourByFour.rounds
+          : 1,
+    );
 
     if (format === "pyramid" && problems < config.problems.volume.max) {
       if (full) {

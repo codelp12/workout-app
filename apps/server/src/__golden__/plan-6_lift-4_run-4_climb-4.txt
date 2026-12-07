@@ -34,7 +34,7 @@
 - Reverse Flyes: 30lb - 2×12–15 @2 [increase, calibrating]
 - Hammer Curls: - - 2×10–12 @2 [no_history]
 ## 2026-01-10 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-01-11 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-11 pm lift legs_b recovery
@@ -124,7 +124,7 @@
 - Reverse Flyes: 50lb - 4×12–15 @2 [increase, ramp_hold]
 - Hammer Curls: 35lb - 2×10–12 @2 [increase]
 ## 2026-01-24 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-01-25 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-01-25 pm lift legs_b recovery
@@ -214,7 +214,7 @@
 - Reverse Flyes: 60lb - 2×12–15 @2 [increase]
 - Hammer Curls: 40lb - 2×10–12 @2 [increase]
 ## 2026-02-07 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-02-08 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-08 pm lift legs_b recovery
@@ -304,7 +304,7 @@
 - Reverse Flyes: 80lb - 4×12–15 @2 [increase, ramp_hold]
 - Hammer Curls: 50lb - 2×10–12 @2 [increase]
 ## 2026-02-21 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-02-22 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-02-22 pm lift legs_b recovery
@@ -394,7 +394,7 @@
 - Reverse Flyes: 85lb - 2×12–15 @2 [increase]
 - Hammer Curls: 55lb - 2×10–12 @2 [increase]
 ## 2026-03-07 pm climb volume support
-- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":null,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
+- {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"maxHardAttempts":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
 ## 2026-03-08 am run long key
 - {"workoutType":"long","targetRpe":{"min":4,"max":5},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. No race or time trial in setup yet, so no paces: run by RPE.
 ## 2026-03-08 pm lift legs_b recovery
