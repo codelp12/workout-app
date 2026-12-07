@@ -11,7 +11,7 @@ import type { ClimbWorkoutType, EngineConfig } from "../config.js";
 import { gradeAt, gradeIndex } from "../grades.js";
 
 /** Stored with every `fitness_state` row and plan the climbing engine writes. */
-export const CLIMB_ENGINE_VERSION = "climb-2";
+export const CLIMB_ENGINE_VERSION = "climb-3";
 
 type ClimbConfig = EngineConfig["climb"];
 
@@ -19,7 +19,7 @@ export type ClimbAscent = Pick<Ascent, "grade" | "style" | "attempts"> &
   Partial<Pick<Ascent, "projectId">>;
 
 export type ClimbSessionLog = {
-  session: Pick<SessionLog, "localDate">;
+  session: Pick<SessionLog, "localDate"> & Partial<Pick<SessionLog, "rpe">>;
   /** The planned session's type, when the log came from one. */
   workoutType?: ClimbWorkoutType;
   ascents: readonly ClimbAscent[];
@@ -31,6 +31,7 @@ export type ScaleEntry = {
   date: string | null;
   setup: boolean;
   workoutType?: ClimbWorkoutType;
+  rpe: number | null;
   /** Grade index of every send, hardest first. */
   sends: number[];
   /** Every climb logged, sends included. */
@@ -100,7 +101,7 @@ export function initClimbState(
     ].sort((a, b) => b - a);
     if (sends.length > 0) {
       entries[discipline] = [
-        { date: onboardingDate, setup: true, sends, climbs: [] },
+        { date: onboardingDate, setup: true, rpe: null, sends, climbs: [] },
       ];
     }
   }
@@ -120,6 +121,7 @@ export function updateClimbState(
       date,
       setup: false,
       ...(log.workoutType ? { workoutType: log.workoutType } : {}),
+      rpe: log.session.rpe ?? null,
       sends: [],
       climbs: [],
     };

@@ -208,7 +208,7 @@ export function groupLogs(rows: {
     SessionLog,
     "id" | "modality" | "localDate" | "startedAt"
   > &
-    Partial<Pick<SessionLog, "plannedSessionId">> &
+    Partial<Pick<SessionLog, "plannedSessionId" | "rpe">> &
     Live)[];
   sets: readonly (LiftSessionLog["sets"][number] &
     Pick<SetLog, "sessionLogId"> &
@@ -308,7 +308,7 @@ export function groupLogs(rows: {
         ? climbTypes.get(s.plannedSessionId)
         : undefined;
       logs.climb.push({
-        session,
+        session: { localDate: s.localDate, rpe: s.rpe },
         ...(workoutType ? { workoutType } : {}),
         ascents: ascents.get(s.id) ?? [],
       });

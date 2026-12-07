@@ -3,6 +3,7 @@ export * from "./grades.js";
 export * from "./climb/state.js";
 export * from "./climb/engine.js";
 export * from "./climb/limit.js";
+export * from "./climb/volume.js";
 export * from "./lift/state.js";
 export * from "./loads.js";
 export * from "./stubs/lift.js";
