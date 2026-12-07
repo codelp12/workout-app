@@ -230,7 +230,8 @@ export function RaceGoal({ settings }: { settings: SettingsData }) {
               className={`${buttonBase} min-h-tap bg-accent text-bg`}
               disabled={
                 !editing.date ||
-                (editing.date < start && editing.date !== saved?.date)
+                (editing.date < start &&
+                  raceOf(editing, saved, start).startDate !== saved?.startDate)
               }
               onClick={() => void save()}
             >
