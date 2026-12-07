@@ -372,16 +372,6 @@ function planRuns(input: {
       ),
     ),
   );
-  if (qualityType === "time_trial" && long.distance + trialDistance > weekly) {
-    long.distance = tenth(Math.max(0, weekly - trialDistance));
-    const longPace = mid("long");
-    long.minutes =
-      longPace === null ? null : Math.round((long.distance * longPace) / 60);
-    long.reasons.push({
-      code: "long_run_fitness_check",
-      text: "Shorter this week, to fit the fitness check in the week's volume.",
-    });
-  }
   const goal = history.vdot ? raceTime(history.vdot.value, trialMetres) : null;
   const easyMid = mid("easy");
   const timeTrial = {
@@ -401,6 +391,26 @@ function planRuns(input: {
       : qualityType === "threshold"
         ? threshold
         : intervals;
+  // A small week (e.g. a low-mileage taper) can't fit the quality run and
+  // the full long run, so the long run gives way.
+  const chosenDistance = chosen.distance?.value ?? 0;
+  if (long.distance + chosenDistance > weekly) {
+    long.distance = tenth(Math.max(0, weekly - chosenDistance));
+    const longPace = mid("long");
+    long.minutes =
+      longPace === null ? null : Math.round((long.distance * longPace) / 60);
+    long.reasons.push(
+      qualityType === "time_trial"
+        ? {
+            code: "long_run_fitness_check",
+            text: "Shorter this week, to fit the fitness check in the week's volume.",
+          }
+        : {
+            code: "long_run_quality",
+            text: "Shorter this week, to fit the quality run in the week's volume.",
+          },
+    );
+  }
 
   const easyDistance = tenth(
     Math.max(0, weekly - long.distance - (chosen.distance?.value ?? 0)),

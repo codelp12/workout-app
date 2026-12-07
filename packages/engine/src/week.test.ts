@@ -1541,6 +1541,76 @@ describe("race mode (SPEC §5.2)", () => {
     expect(byDate).not.toContainEqual([5, "threshold"]);
   });
 
+  it("ends an open block where race mode begins", () => {
+    const open = planWeek(input({ weekStart: addDays(MONDAY, -14) })).block!;
+    const plan = weekAt(0);
+    const withOpen = planWeek(
+      input({
+        weekStart: MONDAY,
+        blocks: [open],
+        settings: {
+          ...withSetup(datedSetup()),
+          goals: { race, targetLifts: [] },
+        },
+      }),
+    );
+    expect(plan.endedBlock).toBeNull();
+    expect(withOpen.endedBlock).toMatchObject({
+      id: open.id,
+      startDate: addDays(MONDAY, -14),
+      weekCount: 2,
+    });
+    expect(withOpen.block?.startDate).toBe(MONDAY);
+  });
+
+  it("keeps planned taper and recovery weeks out of the volume base after the race goal goes", () => {
+    const ran = [9, 10, 11, 12, 13, 14].map((n) => {
+      const id = `r${n}`;
+      const localDate = addDays(MONDAY, 7 * n + 6);
+      return {
+        session: {
+          id,
+          modality: "run" as const,
+          localDate,
+          startedAt: 0,
+          plannedSessionId: null,
+          deletedAt: null,
+        },
+        run: {
+          sessionLogId: id,
+          workoutType: "long",
+          distanceValue: n < 12 ? 30 : 10,
+          distanceUnit: "mi" as const,
+          durationSec: 3600,
+          rpe: 4,
+          deletedAt: null,
+        },
+      };
+    });
+    const weeks = [12, 13, 14].map((n) => ({
+      id: weekId(addDays(MONDAY, 7 * n)),
+      type: n < 14 ? ("taper" as const) : ("deload" as const),
+      deletedAt: null,
+    }));
+    const plan = planWeek(
+      input({
+        weekStart: addDays(MONDAY, 7 * 15),
+        weeks,
+        settings: withSetup(datedSetup()),
+        logs: groupLogs({
+          sessions: ran.map((r) => r.session),
+          sets: [],
+          runs: ran.map((r) => r.run),
+          ascents: [],
+          items: [],
+        }),
+      }),
+    );
+    expect(runItem(plan, "easy").reasons).toContain(
+      "Your last 3 loading weeks averaged 30.",
+    );
+  });
+
   it("adds warnings to the plan's reasons", () => {
     const late = planWeek(
       input({

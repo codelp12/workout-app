@@ -124,6 +124,54 @@ describe("planRunWeek", () => {
     expect(plan({}, "deload").plan.easy.strides).toBeNull();
   });
 
+  it("keeps a low-mileage taper week inside its cut", () => {
+    const week = planRunWeek({
+      history: history({
+        setupWeekly: 4,
+        lastLongMinutes: 90,
+        quality: {
+          threshold: {
+            work: 6000,
+            advances: 3,
+            completed: true,
+            rpe: 7,
+            date: "2026-12-28",
+          },
+        },
+      }),
+      weekType: "taper",
+      readiness: "green",
+      unit: "mi",
+      config,
+      race: {
+        race: {
+          name: "Half",
+          date: "2027-01-17",
+          distanceValue: 13.1,
+          distanceUnit: "mi",
+          startDate: "2026-11-02",
+        },
+        metres: 21082,
+        phase: "taper",
+        weekType: "taper",
+        block: {
+          startDate: "2027-01-04",
+          index: 0,
+          weekCount: 2,
+          name: "Half: taper",
+        },
+        weeksToRace: 1,
+        taperCut: 0.4,
+      },
+    });
+    const { long, easy, threshold } = week.plan;
+    expect(week.qualityType).toBe("threshold");
+    expect(
+      long.distance!.value + easy.distance!.value + threshold.distance!.value,
+    ).toBeLessThanOrEqual(2.4 + 0.05);
+    expect(long.reasons.map((r) => r.code)).toContain("long_run_quality");
+  });
+
   it("fits a fitness check into a low-mileage week", () => {
     const due = { code: "fitness_check_due", text: "Fitness check." };
     const week = plan({ setupWeekly: 6, fitnessCheckDue: due });

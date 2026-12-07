@@ -9,7 +9,13 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { newId, SETTINGS_ID } from "@workout-app/shared";
+import {
+  addDays,
+  localDateAt,
+  newId,
+  SETTINGS_ID,
+  weekStartOf,
+} from "@workout-app/shared";
 import { MemoryRouter } from "react-router";
 import {
   afterEach,
@@ -23,6 +29,7 @@ import {
 import { ToastProvider } from "../components/Toast";
 import { Navigation } from "../Navigation";
 import { rememberScreen } from "../settings/problem-report";
+import { updateSettings } from "../settings/settings";
 import { localDb } from "../sync";
 import { UpdateContext, type AppUpdate } from "../update/update-context";
 
@@ -390,5 +397,32 @@ describe("Race goal", () => {
 
     await user.click(race().getByRole("button", { name: "Remove race" }));
     await waitFor(async () => expect((await saved())?.goals.race).toBeNull());
+  });
+
+  it("lets a race this week change its target time", async () => {
+    const today = localDateAt(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      Date.now(),
+    );
+    const goal = {
+      name: "Parkrun",
+      date: addDays(weekStartOf(today), 6),
+      distanceValue: 5,
+      distanceUnit: "km" as const,
+      startDate: addDays(weekStartOf(today), -42),
+    };
+    await updateSettings((s) => ({ goals: { ...s.goals, race: goal } }));
+    const user = userEvent.setup();
+    renderSettings();
+    await screen.findByRole("region", { name: "Race goal" });
+    await user.click(await race().findByRole("button", { name: "Edit race" }));
+    await user.click(race().getByRole("button", { name: "Add a target time" }));
+    await user.click(
+      race().getByRole("button", { name: "Increase Target minutes" }),
+    );
+    await user.click(race().getByRole("button", { name: "Save race" }));
+    await waitFor(async () =>
+      expect((await saved())?.goals.race).toEqual({ ...goal, targetSec: 60 }),
+    );
   });
 });
