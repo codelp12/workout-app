@@ -13,7 +13,7 @@ import {
 } from "../config.js";
 import { isLoadable } from "../loads.js";
 import type { EngineContext } from "../types.js";
-import { climbStub } from "./climb.js";
+import { climbEngine } from "../climb/engine.js";
 import { liftStub, type LiftExercise, type LiftIntent } from "./lift.js";
 import { runStub } from "./run.js";
 
@@ -406,110 +406,6 @@ describe("run stub", () => {
   });
 });
 
-describe("climb stub", () => {
-  it("brackets the setup grades", () => {
-    const state = climbStub.initState(onboarding);
-    const limit = climbStub.prescribe(state, { workoutType: "limit" }, ctx);
-    expect(limit).toMatchObject({
-      discipline: "boulder",
-      grades: { min: "V3", max: "V5" },
-      problems: { min: 3, max: 5 },
-      maxHardAttempts: 12,
-    });
-    const volume = climbStub.prescribe(state, { workoutType: "volume" }, ctx);
-    expect(volume).toMatchObject({
-      grades: { min: "V0", max: "V1" },
-      maxHardAttempts: null,
-    });
-  });
-
-  it("clamps to the scale and handles routes", () => {
-    const state = climbStub.initState({
-      ...onboarding,
-      climb: { discipline: "route", limitGrade: "5.13d", volumeGrade: "5.7" },
-    });
-    expect(
-      climbStub.prescribe(state, { workoutType: "limit" }, ctx).grades,
-    ).toEqual({
-      min: "5.13c",
-      max: "5.13d",
-    });
-    expect(
-      climbStub.prescribe(state, { workoutType: "volume" }, ctx).grades,
-    ).toEqual({
-      min: "5.6",
-      max: "5.6",
-    });
-  });
-
-  it("notes the last hardest send, ignoring attempts", () => {
-    const state = climbStub.update(climbStub.initState(onboarding), {
-      session: { localDate: "2026-11-05" },
-      ascents: [
-        { grade: "V5", style: "send" },
-        { grade: "V7", style: "attempt" },
-        { grade: "V3", style: "flash" },
-      ],
-    });
-    const limit = climbStub.prescribe(state, { workoutType: "limit" }, ctx);
-    expect(limit.reasons.at(-1)?.text).toBe(
-      "Last hardest send: V5 (2026-11-05).",
-    );
-  });
-
-  it("keeps each session type on the scale it was last climbed on (#119)", () => {
-    let state = climbStub.initState(onboarding);
-    state = climbStub.update(state, {
-      session: { localDate: "2026-11-05" },
-      workoutType: "limit",
-      ascents: [{ grade: "V5", style: "send" }],
-    });
-    state = climbStub.update(state, {
-      session: { localDate: "2026-11-07" },
-      workoutType: "volume",
-      ascents: [
-        { grade: "5.10a", style: "send" },
-        { grade: "5.9", style: "flash" },
-        { grade: "V2", style: "send" },
-      ],
-    });
-    const limit = climbStub.prescribe(state, { workoutType: "limit" }, ctx);
-    expect(limit).toMatchObject({
-      discipline: "boulder",
-      grades: { min: "V3", max: "V5" },
-    });
-    expect(limit.reasons.at(-1)?.text).toBe(
-      "Last hardest send: V2 (2026-11-07).",
-    );
-    const volume = climbStub.prescribe(state, { workoutType: "volume" }, ctx);
-    expect(volume).toMatchObject({ discipline: "route", grades: null });
-    expect(codes(volume.reasons)).toEqual(["no_history", "last_send"]);
-    expect(volume.reasons.at(-1)?.text).toBe(
-      "Last hardest send: 5.10a (2026-11-07).",
-    );
-  });
-
-  it("keeps the setup scale for logs without a session type", () => {
-    const state = climbStub.update(climbStub.initState(onboarding), {
-      session: { localDate: "2026-11-05" },
-      ascents: [{ grade: "5.10a", style: "send" }],
-    });
-    expect(
-      climbStub.prescribe(state, { workoutType: "volume" }, ctx).discipline,
-    ).toBe("boulder");
-  });
-
-  it("climbs by feel with no grades", () => {
-    const limit = climbStub.prescribe(
-      climbStub.initState(null),
-      { workoutType: "limit" },
-      ctx,
-    );
-    expect(limit.grades).toBeNull();
-    expect(codes(limit.reasons)).toEqual(["no_history", "attempt_cap"]);
-  });
-});
-
 // --- Properties (SPEC §5.6) -------------------------------------------------
 
 function deepFreeze<T>(value: T): T {
@@ -611,11 +507,11 @@ describe("every stub", () => {
             expect(runStub.prescribe(run, { workoutType }, context)).toEqual(p);
             expect(p.reasons.length).toBeGreaterThan(0);
           }
-          const climb = deepFreeze(climbStub.initState(frozen));
+          const climb = deepFreeze(climbEngine.initState(frozen));
           for (const workoutType of CLIMB_WORKOUT_TYPES) {
-            const p = climbStub.prescribe(climb, { workoutType }, context);
+            const p = climbEngine.prescribe(climb, { workoutType }, context);
             expect(
-              climbStub.prescribe(climb, { workoutType }, context),
+              climbEngine.prescribe(climb, { workoutType }, context),
             ).toEqual(p);
             expect(p.reasons.length).toBeGreaterThan(0);
           }
@@ -654,8 +550,8 @@ describe("every stub", () => {
       { workoutType: "long" },
       ctx,
     );
-    climbStub.prescribe(
-      climbStub.initState(onboarding),
+    climbEngine.prescribe(
+      climbEngine.initState(onboarding),
       { workoutType: "limit" },
       ctx,
     );

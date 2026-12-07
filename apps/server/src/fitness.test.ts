@@ -11,7 +11,13 @@ import { createApp } from "./app.js";
 import { setPassword } from "./auth.js";
 import { openDb, runMigrations, type Db } from "./db.js";
 import { refreshFitnessState } from "./fitness.js";
-import { fitnessState, sessionLog, setLog, settings } from "./schema.js";
+import {
+  ascent,
+  fitnessState,
+  sessionLog,
+  setLog,
+  settings,
+} from "./schema.js";
 import { OWNER_USER_ID } from "./sync.js";
 
 const T0 = Date.UTC(2026, 10, 2, 15);
@@ -139,6 +145,62 @@ describe("refreshFitnessState", () => {
     db.update(sessionLog).set({ deletedAt: T0 }).run();
     expect(refresh()).toBe(1);
     expect(live().map(([date]) => date)).toEqual(["2026-11-02"]);
+  });
+});
+
+function logClimb(localDate: string, grades: string[]) {
+  const sessionLogId = newId();
+  db.insert(sessionLog)
+    .values({
+      ...sync,
+      id: sessionLogId,
+      createdAt: T0,
+      updatedAt: T0,
+      plannedSessionId: null,
+      modality: "climb",
+      startedAt: T0,
+      endedAt: T0,
+      localDate,
+      timezone: "America/New_York",
+      rpe: null,
+      notes: null,
+      checked: [],
+    })
+    .run();
+  for (const grade of grades) {
+    db.insert(ascent)
+      .values({
+        ...sync,
+        id: newId(),
+        createdAt: T0,
+        updatedAt: T0,
+        sessionLogId,
+        projectId: null,
+        grade,
+        style: "send",
+        attempts: 1,
+        tags: [],
+      })
+      .run();
+  }
+}
+
+describe("climbing grades in fitness_state", () => {
+  it("writes limit and volume grade indexes per scale", () => {
+    logClimb("2026-11-04", ["V5", "V3", "V3", "V3", "5.10a"]);
+    expect(refresh()).toBe(3);
+    expect(
+      db
+        .select()
+        .from(fitnessState)
+        .all()
+        .map((r) => [r.metric, r.exerciseId, r.date, r.value, r.unit]),
+    ).toEqual([
+      ["limit_grade_boulder", null, "2026-11-04", 5, null],
+      ["limit_grade_route", null, "2026-11-04", 4, null],
+      ["volume_grade_boulder", null, "2026-11-04", 3, null],
+    ]);
+    expect(refresh()).toBe(0);
   });
 });
 

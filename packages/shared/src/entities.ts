@@ -52,8 +52,17 @@ export const MEDIA_KINDS = ["image", "video"] as const;
 export const CLIMB_DISCIPLINES = ["boulder", "route"] as const;
 export const PROBLEM_REPORT_STATUSES = ["new", "filed"] as const;
 export const CHECKLIST_KINDS = ["warmup", "stretch"] as const;
-/** What a `fitness_state` row measures. Running and climbing add theirs in Phases 3–4. */
-export const FITNESS_METRICS = ["e1rm"] as const;
+/**
+ * What a `fitness_state` row measures. Climbing grades are per scale, stored
+ * as the grade's index on it (V0 = 0, 5.6 = 0).
+ */
+export const FITNESS_METRICS = [
+  "e1rm",
+  "limit_grade_boulder",
+  "limit_grade_route",
+  "volume_grade_boulder",
+  "volume_grade_route",
+] as const;
 /** What a checklist goes with: a run or climb, or a lift session's family (`push_a` is push). */
 export const CHECKLIST_SESSION_TYPES = [
   "run",

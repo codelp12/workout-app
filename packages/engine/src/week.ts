@@ -51,7 +51,8 @@ import {
   type LiftStateCalendar,
   LIFT_ENGINE_VERSION,
 } from "./lift/state.js";
-import { climbStub, type ClimbSessionLog } from "./stubs/climb.js";
+import { climbEngine } from "./climb/engine.js";
+import type { ClimbSessionLog } from "./climb/state.js";
 import {
   resolveSlots,
   slotReasons,
@@ -213,7 +214,12 @@ export function groupLogs(rows: {
     Pick<SetLog, "sessionLogId"> &
     Live)[];
   runs: readonly (RunSessionLog["run"] & Pick<RunLog, "sessionLogId"> & Live)[];
-  ascents: readonly (Pick<Ascent, "sessionLogId" | "grade" | "style"> & Live)[];
+  ascents: readonly (Pick<
+    Ascent,
+    "sessionLogId" | "grade" | "style" | "attempts"
+  > &
+    Partial<Pick<Ascent, "projectId">> &
+    Live)[];
   items?: readonly (Pick<
     PlannedItem,
     "plannedSessionId" | "exerciseId" | "targets"
@@ -356,6 +362,8 @@ export type WeekPlanInput = {
     Live)[];
   /** Today's pain flags; none until the check-in ships (§5.5, #67). */
   pain?: readonly PainFlag[];
+  /** The owner's local date at onboarding, which dates the setup climbing grades. */
+  onboardingDate?: string | null;
   /** Planned weeks so far; their stored type wins over the calendar's. */
   weeks?: readonly (Pick<Week, "id" | "type"> & Live)[];
   settings: Pick<
@@ -926,8 +934,11 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
         : {}),
     };
   };
-  let climb = climbStub.initState(settings.onboarding);
-  for (const log of input.logs.climb) climb = climbStub.update(climb, log);
+  let climb = climbEngine.initState(
+    settings.onboarding,
+    input.onboardingDate ?? null,
+  );
+  for (const log of input.logs.climb) climb = climbEngine.update(climb, log);
 
   const ctxFor = (date: string): EngineContext => ({
     date,
@@ -1131,8 +1142,8 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     } else {
       workoutType = spec.workoutType;
       intent = spec.intent;
-      version = climbStub.version;
-      const { reasons, ...rest } = climbStub.prescribe(
+      version = climbEngine.version;
+      const { reasons, ...rest } = climbEngine.prescribe(
         climb,
         { workoutType: spec.workoutType },
         ctx,

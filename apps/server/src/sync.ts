@@ -46,11 +46,12 @@ const pullQuery = z.object({
     .default(DEFAULT_PULL_LIMIT),
 });
 
-/** Entities the e1RM series is computed from (`refreshFitnessState`). */
+/** Entities the e1RM and climbing grade series are computed from (`refreshFitnessState`). */
 const FITNESS_INPUTS = new Set<EntityName>([
   "settings",
   "session_log",
   "set_log",
+  "ascent",
 ]);
 
 /** Synced entities that can change the current week's lift prescriptions. */
@@ -191,14 +192,14 @@ export function syncRoutes(
     const receivedAt = now();
     const response = db.transaction((tx): PushResponse => {
       const results = body.data.ops.map((op) => applyOp(tx, op, receivedAt));
-      const liftInputsChanged = results.some(
+      const fitnessInputsChanged = results.some(
         (result, i) =>
           result.status === "applied" &&
           FITNESS_INPUTS.has(
             (body.data.ops[i] as { entity?: unknown }).entity as EntityName,
           ),
       );
-      if (liftInputsChanged) refreshFitnessState(tx, receivedAt);
+      if (fitnessInputsChanged) refreshFitnessState(tx, receivedAt);
       const planInputsChanged = results.some(
         (result, i) =>
           result.status === "applied" &&
