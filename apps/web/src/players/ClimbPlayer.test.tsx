@@ -156,6 +156,24 @@ describe("ClimbPlayer", () => {
     expect(ascents.map((a) => a.grade).sort()).toEqual(["V3", "V3", "V5"]);
   });
 
+  it("shows project-attempt instructions for a limit session", async () => {
+    const user = userEvent.setup();
+    renderPlayer();
+    await user.click(
+      await screen.findByRole("button", {
+        name: "How to: Project attempts",
+      }),
+    );
+    const howTo = await screen.findByRole("dialog", {
+      name: "Project attempts",
+    });
+    expect(
+      within(howTo).getByText(
+        "Warm up with the easy pyramid at the start of your plan.",
+      ),
+    ).toBeTruthy();
+  });
+
   it("shows the warm-up target and limit rest wording", async () => {
     await localDb.rows("planned_item").put({
       ...block,
@@ -192,6 +210,9 @@ describe("ClimbPlayer", () => {
       },
     });
     renderPlayer();
+    expect(
+      await screen.findByRole("button", { name: "How to: Pyramid" }),
+    ).toBeTruthy();
     const plan = await screen.findByRole("list", { name: "Planned climb" });
     expect(
       within(plan).getByText("Rest 1–2 min between problems"),
@@ -216,6 +237,9 @@ describe("ClimbPlayer", () => {
       },
     });
     renderPlayer();
+    expect(
+      await screen.findByRole("button", { name: "How to: 4×4" }),
+    ).toBeTruthy();
     const plan = await screen.findByRole("list", { name: "Planned climb" });
     expect(within(plan).getByText("Rest 3–4 min between rounds")).toBeTruthy();
   });

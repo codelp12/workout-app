@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "drills": [
+    {
+      "id": "pyramid",
+      "title": "Pyramid",
+      "summary": "Build from easier problems toward the top of your plan, keeping your movement clean.",
+      "steps": [
+        "Start at the easiest grade in your plan and climb bottom-up.",
+        "Do more problems at the bottom grade, fewer at each grade up, and one or two near the top.",
+        "Take the short rests shown in your plan. Add sends before you move the plan up."
+      ],
+      "cues": [
+        "Send first; keep each climb controlled.",
+        "Stop a problem if your movement gets sloppy."
+      ],
+      "diagram": {
+        "src": "/content/climb/pyramid.svg",
+        "alt": "A pyramid of problems, with more at V−2, fewer at V−1, and one at V."
+      }
+    },
+    {
+      "id": "4x4",
+      "title": "4×4",
+      "summary": "Climb four problems back-to-back, rest, and repeat for four rounds.",
+      "steps": [
+        "Choose the four problems shown in your plan, well below your limit.",
+        "Climb all four back-to-back without coming off between them; down-climb or walk to the next problem.",
+        "Rest between rounds for the time shown in your plan, then repeat for four rounds. Follow a reduced round count if your plan shows one.",
+        "Stop a round early if your form falls apart."
+      ],
+      "cues": [
+        "Keep moving between problems.",
+        "Finish each round with control, not at your limit."
+      ],
+      "diagram": {
+        "src": "/content/climb/4x4.svg",
+        "alt": "Four rounds, each with four problems, separated by rest gaps."
+      }
+    },
+    {
+      "id": "project-attempts",
+      "title": "Project attempts",
+      "summary": "Warm up with the easy pyramid, then give hard attempts full rests and stop while your movement is still sharp.",
+      "steps": [
+        "Warm up with the easy pyramid at the start of your plan.",
+        "Work on problems from one grade below your limit to one grade above it.",
+        "Rest fully for 3–5 minutes between hard attempts. Count them toward the cap shown in the player.",
+        "Stop when quality drops. Rehearse individual moves or sections, and note useful beta."
+      ],
+      "cues": [
+        "Give each hard attempt a clear goal.",
+        "Use the rest to recover fully before trying again.",
+        "Write down beta that helps you link the moves."
+      ],
+      "diagram": {
+        "src": "/content/climb/project-attempts.svg",
+        "alt": "Hard attempt blocks on a timeline with long rests between attempts."
+      }
+    }
+  ]
+}
