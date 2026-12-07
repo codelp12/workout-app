@@ -673,3 +673,11 @@ Options considered:
 - **The band is centre−1 to centre+1.** The centre starts at the limit grade. A limit session qualifies when it sends above the centre, or the centre within 3 attempts. Two qualifying limit sessions in a row move the centre up one grade and restart the count; a non-qualifying one restarts it. Only logs from a planned limit session count.
 - **The centre stays at limit or limit+1**, so it follows the limit grade both ways. A send above the centre raises the limit grade itself, so the band moves with it straight away.
 - **Yellow readiness swaps the limit session for a volume session** (§5.5), effective once the check-in (#67) supplies readiness. Red readiness and pain flags come with #210.
+
+## Volume session (#206)
+
+- **Formats alternate weekly**, with parity anchored to Monday 2024-01-01: pyramid, then 4×4. The format depends on the planned session date, not on whether the previous session was logged.
+- **Pyramids start at 12 problems and add 2 after a full session**, up to 16. A 4×4 is always 4 problems × 4 rounds (16 climbs) and never adds sends.
+- **At 16 problems, two full sessions at RPE 7 or below shift a third of the problems up one grade.** The shift caps at two thirds, keeping the layout within volume−2 to volume−1. Shifts reset when the volume grade changes, while the problem count stays.
+- **Only sends at volume−2 or harder count** toward a full session; attempts and sends below that grade do not. Missing RPE does not count toward a shift.
+- **Rest is 1–2 minutes between pyramid problems** and **3–4 minutes between 4×4 rounds**.

@@ -103,6 +103,21 @@ export type EngineConfig = {
       /** Qualifying limit sessions in a row that raise the band a grade. */
       sessionsToRaise: number;
     };
+    /** Volume sessions (§5.3). */
+    volume: {
+      /** Sends added after a full pyramid, up to the configured maximum. */
+      addSends: number;
+      /** Pyramid rest between problems, in seconds. */
+      restSec: Range;
+      /** Fixed 4×4 structure and the rest between rounds, in seconds. */
+      fourByFour: { problems: number; rounds: number; restSec: Range };
+      /** RPE at or below which a full session counts toward a grade shift. */
+      easyRpe: number;
+      /** Consecutive full easy sessions before shifting a third up one grade. */
+      sessionsToShift: number;
+      /** Maximum number of thirds shifted up from the base layout. */
+      maxShifts: number;
+    };
     /** The level model (§5.3 State). */
     level: {
       /** Limit grade: hardest send in this many days. */
@@ -334,6 +349,18 @@ export const ENGINE_CONFIG: EngineConfig = {
       restSec: { min: 180, max: 300 },
       sendWithin: 3,
       sessionsToRaise: 2,
+    },
+    volume: {
+      addSends: 2,
+      restSec: { min: 60, max: 120 },
+      fourByFour: {
+        problems: 4,
+        rounds: 4,
+        restSec: { min: 180, max: 240 },
+      },
+      easyRpe: 7,
+      sessionsToShift: 2,
+      maxShifts: 2,
     },
     level: {
       limitDays: 42,

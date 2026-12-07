@@ -372,6 +372,28 @@ describe("planWeek", () => {
     );
   });
 
+  it("passes session RPE into climb logs", () => {
+    const logs = groupLogs({
+      sessions: [
+        {
+          id: "climb",
+          modality: "climb",
+          localDate: "2026-10-27",
+          startedAt: 0,
+          rpe: 6,
+          deletedAt: null,
+        },
+      ],
+      sets: [],
+      runs: [],
+      ascents: [],
+    });
+    expect(logs.climb[0]?.session).toEqual({
+      localDate: "2026-10-27",
+      rpe: 6,
+    });
+  });
+
   it("prefills from logs", () => {
     const [bench] = templates.find((t) => t.name === "Push A")!.slots;
     const logs = groupLogs({

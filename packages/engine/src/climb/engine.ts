@@ -4,6 +4,12 @@ import { gradeAt } from "../grades.js";
 import type { EngineContext, ModalityEngine, Reason } from "../types.js";
 import { limitBand } from "./limit.js";
 import {
+  volumeFormat,
+  volumeLayout,
+  volumeStep,
+  type VolumeFormat,
+} from "./volume.js";
+import {
   CLIMB_ENGINE_VERSION,
   climbLevel,
   initClimbState,
@@ -26,8 +32,14 @@ export type ClimbPrescription = {
   /** The main work; null when there are no grades to base it on. */
   grades: GradeRange | null;
   problems: Range;
-  /** Rest between attempts; limit sessions only. */
+  /** Rest between limit attempts, pyramid problems or 4×4 rounds. */
   restSec: Range | null;
+  /** Volume sessions only. */
+  format: VolumeFormat | null;
+  /** Volume sessions only: problems per grade, easiest first. */
+  layout: { grade: string; problems: number }[] | null;
+  /** 4×4 only: rounds of `problems`. */
+  rounds: number | null;
   /** Limit sessions only. */
   maxHardAttempts: number | null;
   reasons: Reason[];
@@ -122,12 +134,15 @@ function prescribeLimit(
     grades,
     problems: climb.problems.limit,
     restSec,
+    format: null,
+    layout: null,
+    rounds: null,
     maxHardAttempts: climb.maxHardAttempts,
     reasons,
   };
 }
 
-/** Volume session (§5.3): volume grade −2 to −1. */
+/** Volume session (§5.3): alternating pyramid and 4×4 progression. */
 function prescribeVolume(
   state: ClimbEngineState,
   ctx: EngineContext,
@@ -135,24 +150,90 @@ function prescribeVolume(
   const climb = ctx.config.climb;
   const discipline = sessionScale(state, "volume");
   const { volume } = climbLevel(state, discipline, ctx.date, climb);
+  const format = volumeFormat(ctx.date);
+  const step = volumeStep(state, discipline, ctx.date, climb);
+  const fourByFour = climb.volume.fourByFour;
   const reasons: Reason[] = [];
   let grades: ClimbPrescription["grades"] = null;
-  if (!volume) {
+  let layout: ClimbPrescription["layout"] = null;
+  let problems = climb.problems.volume;
+  let rounds: number | null = null;
+  const restSec =
+    format === "pyramid" ? climb.volume.restSec : fourByFour.restSec;
+
+  if (!volume || !step) {
     reasons.push(noHistory("volume"));
   } else {
-    grades = band(discipline, volume.index - 2, volume.index - 1);
-    reasons.push(gradeReason("volume", volume, climb.level), {
-      code: "grade_band",
-      text: `${grades.min}–${grades.max}, around your volume grade.`,
-    });
+    const targetProblems =
+      format === "pyramid" ? step.problems : fourByFour.problems;
+    layout = volumeLayout(step.volume, step.shifts, targetProblems, discipline);
+    grades = {
+      min: layout[0]!.grade,
+      max: layout.at(-1)!.grade,
+    };
+    problems =
+      format === "pyramid"
+        ? { min: step.problems, max: step.problems }
+        : { min: fourByFour.problems, max: fourByFour.problems };
+    rounds = format === "4x4" ? fourByFour.rounds : null;
+    reasons.push(gradeReason("volume", volume, climb.level));
   }
+
+  reasons.push({
+    code: "format",
+    text:
+      format === "pyramid"
+        ? `This week's pyramid alternates weekly with 4×4${layout ? `: ${problems.min} problems, ${layout.map((item) => `${item.problems} at ${item.grade}`).join(" and ")}` : ""}.`
+        : `This week's 4×4 alternates weekly with a pyramid${layout ? `: ${fourByFour.problems} problems per round, ${layout.map((item) => `${item.problems} at ${item.grade}`).join(" and ")}` : ""}.`,
+  });
+
+  if (step && volume) {
+    if (step.problems < climb.problems.volume.max) {
+      reasons.push({
+        code: "add_sends",
+        text: `Send all ${step.problems} problems in the pyramid to add ${climb.volume.addSends} to the next pyramid.`,
+      });
+    }
+    if (
+      step.problems >= climb.problems.volume.max &&
+      step.shifts < climb.volume.maxShifts &&
+      step.streak > 0
+    ) {
+      reasons.push({
+        code: "shift_streak",
+        text: `${step.streak} of ${climb.volume.sessionsToShift} full sessions at RPE ${climb.volume.easyRpe} or below toward shifting a third up one grade.`,
+      });
+    }
+    if (step.shifts > 0) {
+      reasons.push({
+        code: "grades_shifted",
+        text: `${step.shifts} third${step.shifts === 1 ? "" : "s"} moved up one grade after ${climb.volume.sessionsToShift} full sessions at RPE ${climb.volume.easyRpe} or below${step.steppedOn ? ` (last on ${step.steppedOn})` : ""}.`,
+      });
+    }
+    if (step.shifts === climb.volume.maxShifts) {
+      reasons.push({
+        code: "band_top",
+        text: `Everything is at ${gradeAt(discipline, step.volume - 1)}; the band moves when your volume grade rises.`,
+      });
+    }
+  }
+
+  const restUnit = format === "pyramid" ? "between problems" : "between rounds";
+  reasons.push({
+    code: "rest",
+    text: `Rest ${restSec.min / 60}–${restSec.max / 60} minutes ${restUnit}.`,
+  });
+
   return {
     workoutType: "volume",
     discipline,
     warmup: null,
     grades,
-    problems: climb.problems.volume,
-    restSec: null,
+    problems,
+    restSec,
+    format,
+    layout,
+    rounds,
     maxHardAttempts: null,
     reasons,
   };

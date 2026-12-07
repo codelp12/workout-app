@@ -19,9 +19,121 @@ const onboarding: Onboarding = {
   run: null,
   climb: { discipline: "boulder", limitGrade: "V4", volumeGrade: "V2" },
 };
+const volumeOnboarding: Onboarding = {
+  ...onboarding,
+  climb: { discipline: "boulder", limitGrade: "V6", volumeGrade: "V4" },
+};
 const codes = (reasons: { code: string }[]) => reasons.map((r) => r.code);
 
 describe("climb engine", () => {
+  it("prescribes a pyramid layout and short rests on pyramid weeks", () => {
+    const state = climbEngine.initState(volumeOnboarding, "2023-12-18");
+    const volume = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      {
+        ...ctx,
+        date: "2024-01-01",
+      },
+    );
+    expect(volume).toMatchObject({
+      format: "pyramid",
+      grades: { min: "V2", max: "V3" },
+      layout: [
+        { grade: "V2", problems: 8 },
+        { grade: "V3", problems: 4 },
+      ],
+      problems: { min: 12, max: 12 },
+      rounds: null,
+      restSec: { min: 60, max: 120 },
+    });
+    expect(codes(volume.reasons)).toEqual([
+      "volume_grade",
+      "format",
+      "add_sends",
+      "rest",
+    ]);
+  });
+
+  it("prescribes four problems across four rounds on 4×4 weeks", () => {
+    const state = climbEngine.initState(volumeOnboarding, "2023-12-18");
+    const volume = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      {
+        ...ctx,
+        date: "2024-01-08",
+      },
+    );
+    expect(volume).toMatchObject({
+      format: "4x4",
+      grades: { min: "V2", max: "V3" },
+      layout: [
+        { grade: "V2", problems: 3 },
+        { grade: "V3", problems: 1 },
+      ],
+      problems: { min: 4, max: 4 },
+      rounds: 4,
+      restSec: { min: 180, max: 240 },
+    });
+    expect(codes(volume.reasons)).toEqual([
+      "volume_grade",
+      "format",
+      "add_sends",
+      "rest",
+    ]);
+  });
+
+  it("prescribes the shifted 4×4 layout after two easy full sessions", () => {
+    const state = [
+      ["2024-01-01", 12, 7],
+      ["2024-01-08", 16, 7],
+      ["2024-01-15", 14, 7],
+      ["2024-01-22", 16, 7],
+      ["2024-01-29", 16, 7],
+    ].reduce(
+      (current, [date, count, rpe]) =>
+        climbEngine.update(current, {
+          session: { localDate: date as string, rpe: rpe as number },
+          workoutType: "volume",
+          ascents: [
+            { grade: "V4", style: "send", attempts: 1 },
+            { grade: "V4", style: "send", attempts: 1 },
+            { grade: "V4", style: "send", attempts: 1 },
+            ...Array.from({ length: (count as number) - 3 }, () => ({
+              grade: "V2",
+              style: "send" as const,
+              attempts: 1,
+            })),
+          ],
+        }),
+      climbEngine.initState(volumeOnboarding, "2023-12-18"),
+    );
+    const volume = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      {
+        ...ctx,
+        date: "2024-02-05",
+      },
+    );
+    expect(volume).toMatchObject({
+      format: "4x4",
+      layout: [
+        { grade: "V2", problems: 1 },
+        { grade: "V3", problems: 3 },
+      ],
+      problems: { min: 4, max: 4 },
+      rounds: 4,
+    });
+    expect(codes(volume.reasons)).toEqual([
+      "volume_grade",
+      "format",
+      "grades_shifted",
+      "rest",
+    ]);
+  });
+
   it("brackets the setup grades", () => {
     const state = climbEngine.initState(onboarding, "2026-11-01");
     const limit = climbEngine.prescribe(state, { workoutType: "limit" }, ctx);
@@ -38,6 +150,12 @@ describe("climb engine", () => {
     expect(volume).toMatchObject({
       grades: { min: "V0", max: "V1" },
       maxHardAttempts: null,
+      format: "4x4",
+      layout: [
+        { grade: "V0", problems: 3 },
+        { grade: "V1", problems: 1 },
+      ],
+      rounds: 4,
     });
   });
 
@@ -63,6 +181,9 @@ describe("climb engine", () => {
       grades: { min: "5.10d", max: "5.11b" },
       problems: { min: 3, max: 5 },
       restSec: { min: 180, max: 300 },
+      format: null,
+      layout: null,
+      rounds: null,
       maxHardAttempts: 12,
     });
     expect(codes(limit.reasons)).toEqual([
@@ -160,7 +281,7 @@ describe("climb engine", () => {
     // Two route sends in one session isn't a volume grade yet.
     const volume = climbEngine.prescribe(state, { workoutType: "volume" }, ctx);
     expect(volume).toMatchObject({ discipline: "route", grades: null });
-    expect(codes(volume.reasons)).toEqual(["no_history"]);
+    expect(codes(volume.reasons)).toEqual(["no_history", "format", "rest"]);
   });
 
   it("keeps the setup scale for logs without a session type", () => {
@@ -182,5 +303,19 @@ describe("climb engine", () => {
     expect(limit.grades).toBeNull();
     expect(limit.warmup).toBeNull();
     expect(codes(limit.reasons)).toEqual(["no_history", "rest", "attempt_cap"]);
+
+    const volume = climbEngine.prescribe(
+      climbEngine.initState(null),
+      { workoutType: "volume" },
+      ctx,
+    );
+    expect(volume).toMatchObject({
+      layout: null,
+      rounds: null,
+      grades: null,
+      problems: ENGINE_CONFIG.climb.problems.volume,
+    });
+    expect(["pyramid", "4x4"]).toContain(volume.format);
+    expect(codes(volume.reasons)).toEqual(["no_history", "format", "rest"]);
   });
 });
