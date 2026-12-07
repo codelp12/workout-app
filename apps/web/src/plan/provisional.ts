@@ -58,6 +58,7 @@ export function planProvisionalWeek(
         weekStart,
         now,
         blocks: await db.rows("block").toArray(),
+        weeks: await db.rows("week").toArray(),
         settings,
         templates: await db.rows("template").toArray(),
         exercises,
@@ -74,6 +75,7 @@ export function planProvisionalWeek(
         userId: OWNER_USER_ID,
         serverSeq: 0,
       });
+      if (plan.endedBlock) await db.rows("block").put(local(plan.endedBlock));
       if (plan.block) await db.rows("block").put(local(plan.block));
       await db.rows("week").put(local(plan.week));
       await db.rows("planned_session").bulkPut(plan.sessions.map(local));
