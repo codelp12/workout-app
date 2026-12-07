@@ -72,7 +72,7 @@ function PlannedClimb({ view }: { view: SessionView }) {
             </span>
             <span className="text-fg-muted tabular-nums">
               {[
-                `${formatRange(climb.problems)} problems`,
+                `${formatRange(climb.problems)} problems${climb.rounds != null ? ` × ${climb.rounds} rounds` : ""}`,
                 climb.maxHardAttempts !== null &&
                   `up to ${climb.maxHardAttempts} hard attempts`,
               ]
