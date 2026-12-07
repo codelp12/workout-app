@@ -89,7 +89,10 @@ export function initClimbState(
   const entries: ClimbEngineState["entries"] = { boulder: [], route: [] };
   if (climb) {
     const limit = gradeIndex(discipline, climb.limitGrade);
-    const volume = gradeIndex(discipline, climb.volumeGrade);
+    const entered = gradeIndex(discipline, climb.volumeGrade);
+    // A volume grade above limit would raise the limit; cap it there.
+    const volume =
+      entered !== null && limit !== null ? Math.min(entered, limit) : entered;
     const sends = [
       ...(limit === null ? [] : [limit]),
       ...(volume === null ? [] : [volume, volume, volume]),

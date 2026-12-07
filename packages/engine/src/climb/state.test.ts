@@ -57,6 +57,19 @@ describe("cold start", () => {
     expect(level.weeklyHardAttempts).toBe(0);
   });
 
+  it("caps a setup volume grade above limit at the limit", () => {
+    const state = initClimbState(
+      {
+        ...onboarding,
+        climb: { discipline: "boulder", limitGrade: "V4", volumeGrade: "V6" },
+      },
+      "2026-09-01",
+    );
+    const level = climbLevel(state, "boulder", "2026-09-02", config);
+    expect(level.limit?.grade).toBe("V4");
+    expect(level.volume?.grade).toBe("V4");
+  });
+
   it("uses undated setup grades until something is logged", () => {
     const state = initClimbState(onboarding);
     expect(limitGradeAt(state, "boulder", "2027-06-01", config)).toMatchObject({
