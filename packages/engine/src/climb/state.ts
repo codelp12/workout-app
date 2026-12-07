@@ -11,7 +11,7 @@ import type { ClimbWorkoutType, EngineConfig } from "../config.js";
 import { gradeAt, gradeIndex } from "../grades.js";
 
 /** Stored with every `fitness_state` row and plan the climbing engine writes. */
-export const CLIMB_ENGINE_VERSION = "climb-1";
+export const CLIMB_ENGINE_VERSION = "climb-2";
 
 type ClimbConfig = EngineConfig["climb"];
 
@@ -30,10 +30,11 @@ export type ScaleEntry = {
   /** Null only for setup grades with no onboarding date. */
   date: string | null;
   setup: boolean;
+  workoutType?: ClimbWorkoutType;
   /** Grade index of every send, hardest first. */
   sends: number[];
-  /** Attempts per climb, sends included. */
-  climbs: { index: number; attempts: number }[];
+  /** Every climb logged, sends included. */
+  climbs: { index: number; attempts: number; sent: boolean }[];
 };
 
 /** A project's progress across sessions, from the ascents logged on it. */
@@ -115,13 +116,20 @@ export function updateClimbState(
   const entries = { ...state.entries };
   const counts = { boulder: 0, route: 0 };
   for (const discipline of DISCIPLINES) {
-    const entry: ScaleEntry = { date, setup: false, sends: [], climbs: [] };
+    const entry: ScaleEntry = {
+      date,
+      setup: false,
+      ...(log.workoutType ? { workoutType: log.workoutType } : {}),
+      sends: [],
+      climbs: [],
+    };
     for (const ascent of log.ascents) {
       const index = gradeIndex(discipline, ascent.grade);
       if (index === null) continue;
       counts[discipline]++;
-      entry.climbs.push({ index, attempts: ascent.attempts });
-      if (ascent.style !== "attempt") entry.sends.push(index);
+      const sent = ascent.style !== "attempt";
+      entry.climbs.push({ index, attempts: ascent.attempts, sent });
+      if (sent) entry.sends.push(index);
     }
     if (entry.climbs.length === 0) continue;
     entry.sends.sort((a, b) => b - a);

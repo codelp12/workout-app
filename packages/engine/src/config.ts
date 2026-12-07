@@ -87,7 +87,22 @@ export type EngineConfig = {
   climb: {
     /** Hard-attempt cap in a limit session (§5.3). */
     maxHardAttempts: number;
+    /** Hard attempts after which a limit session stops once quality drops. */
+    hardAttemptsFrom: number;
     problems: Record<ClimbWorkoutType, Range>;
+    /** The limit session (§5.3). */
+    limit: {
+      warmupProblems: Range;
+      /** Warm-up grades: this many grades below limit and easier… */
+      warmupBelowLimit: number;
+      /** …spanning this many grades below that. */
+      warmupSpan: number;
+      restSec: Range;
+      /** A limit session qualifies with a send at band centre + 1, or at the centre within this many attempts. */
+      sendWithin: number;
+      /** Qualifying limit sessions in a row that raise the band a grade. */
+      sessionsToRaise: number;
+    };
     /** The level model (§5.3 State). */
     level: {
       /** Limit grade: hardest send in this many days. */
@@ -310,7 +325,16 @@ export const ENGINE_CONFIG: EngineConfig = {
   },
   climb: {
     maxHardAttempts: 12,
+    hardAttemptsFrom: 10,
     problems: { limit: { min: 3, max: 5 }, volume: { min: 12, max: 16 } },
+    limit: {
+      warmupProblems: { min: 6, max: 8 },
+      warmupBelowLimit: 3,
+      warmupSpan: 2,
+      restSec: { min: 180, max: 300 },
+      sendWithin: 3,
+      sessionsToRaise: 2,
+    },
     level: {
       limitDays: 42,
       volumeDays: 21,

@@ -666,3 +666,10 @@ Options considered:
 - **`fitness_state` stores grades as indexes on their scale** (`V0` = 0, `5.6` = 0) under `limit_grade_boulder`, `limit_grade_route`, `volume_grade_boulder` and `volume_grade_route`, one point per day climbed on that scale plus the onboarding date. Ascent pushes now refresh `fitness_state`.
 - **Projects** get attempts and sessions summed across sessions in engine state, for the project tracker (#211).
 - **Prescriptions are unchanged in shape**: limit sessions are limit−1 to limit+1 and volume sessions volume−2 to volume−1, with the first reason saying where the grade came from. Limit and volume session structure comes in #205 and #206.
+
+## Limit session (#205)
+
+- **Structure** (`packages/engine/src/climb/limit.ts`, engine `climb-2`): a warm-up pyramid of 6–8 problems from limit−5 to limit−3 (owner-approved "limit−3 and easier" on #66; the 2-grade span is a default), then 3–5 problems in the band, 3–5 minute rests, and a cap of 12 hard attempts, stopping from 10 once quality drops. Prescriptions gained `warmup` and `restSec`, both null for volume sessions.
+- **The band is centre−1 to centre+1.** The centre starts at the limit grade. A limit session qualifies when it sends above the centre, or the centre within 3 attempts. Two qualifying limit sessions in a row move the centre up one grade and restart the count; a non-qualifying one restarts it. Only logs from a planned limit session count.
+- **The centre stays at limit or limit+1**, so it follows the limit grade both ways. A send above the centre raises the limit grade itself, so the band moves with it straight away.
+- **Yellow readiness swaps the limit session for a volume session** (§5.5), effective once the check-in (#67) supplies readiness. Red readiness and pain flags come with #210.
