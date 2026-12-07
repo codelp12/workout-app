@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" role="img" aria-labelledby="title">
+  <title id="title">Hard climbing attempts with full rests</title>
+  <g fill="#4ade80">
+    <rect x="14" y="32" width="50" height="30" rx="6"/>
+    <rect x="136" y="32" width="50" height="30" rx="6"/>
+    <rect x="258" y="32" width="50" height="30" rx="6"/>
+  </g>
+  <g fill="#111827" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">
+    <text x="39" y="51">try</text>
+    <text x="161" y="51">try</text>
+    <text x="283" y="51">try</text>
+  </g>
+  <g fill="#e5e7eb" font-family="sans-serif" font-size="11" text-anchor="middle">
+    <text x="100" y="49">full rest</text>
+    <text x="222" y="49">full rest</text>
+  </g>
+  <path d="M14 84h294" stroke="#6b7280" stroke-width="2"/>
+  <g fill="#9ca3af" font-family="sans-serif" font-size="11" text-anchor="middle">
+    <text x="100" y="104">3–5 min</text>
+    <text x="222" y="104">3–5 min</text>
+  </g>
+</svg>

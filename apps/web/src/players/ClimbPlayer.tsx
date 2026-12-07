@@ -22,6 +22,7 @@ import {
   type ClimbTargets,
   type SessionView,
 } from "../plan/sessions";
+import { climbDrillsFor } from "../content/climb-content";
 import { readSettings } from "../settings/settings";
 import { localDb, syncSoon } from "../sync";
 import { button, buttonBase, card, input } from "../ui";
@@ -73,14 +74,59 @@ function PlannedClimb({ view }: { view: SessionView }) {
     target: climbDetail(item.targets as ClimbTargets).join(" · "),
     reasons: item.reasons,
   }));
+  const seenDrills = new Set<string>();
+  const drills = view.items.flatMap((item) =>
+    climbDrillsFor(item.targets as ClimbTargets).filter((drill) => {
+      if (seenDrills.has(drill.id)) return false;
+      seenDrills.add(drill.id);
+      return true;
+    }),
+  );
   return (
     <section className={`${card} flex flex-col gap-2`}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-semibold">Planned climb</h2>
-        <WhyThisSheet
-          ariaLabel={`Why this? ${view.title}`}
-          entries={whyEntries}
-        />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <WhyThisSheet
+            ariaLabel={`Why this? ${view.title}`}
+            entries={whyEntries}
+          />
+          {drills.map((drill) => (
+            <BottomSheet
+              key={drill.id}
+              title={drill.title}
+              trigger={
+                <button
+                  type="button"
+                  className={`${button} min-h-tap`}
+                  aria-label={`How to: ${drill.title}`}
+                >
+                  How to
+                </button>
+              }
+            >
+              <p>{drill.summary}</p>
+              <img
+                className="mx-auto max-h-40 w-full max-w-sm object-contain"
+                src={drill.diagram.src}
+                alt={drill.diagram.alt}
+              />
+              <ol className="list-decimal space-y-2 pl-5">
+                {drill.steps.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+              <section>
+                <h3 className="mb-2 font-semibold">Cues</h3>
+                <ul className="list-disc space-y-1 pl-5">
+                  {drill.cues.map((cue) => (
+                    <li key={cue}>{cue}</li>
+                  ))}
+                </ul>
+              </section>
+            </BottomSheet>
+          ))}
+        </div>
       </div>
       <ul aria-label="Planned climb" className="flex flex-col gap-1">
         {view.items.map((item) => {

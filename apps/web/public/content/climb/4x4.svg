@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 190" role="img" aria-labelledby="title">
+  <title id="title">Four rounds of four climbs</title>
+  <g fill="#4ade80">
+    <rect x="18" y="16" width="34" height="24" rx="5"/>
+    <rect x="60" y="16" width="34" height="24" rx="5"/>
+    <rect x="102" y="16" width="34" height="24" rx="5"/>
+    <rect x="144" y="16" width="34" height="24" rx="5"/>
+    <rect x="18" y="62" width="34" height="24" rx="5"/>
+    <rect x="60" y="62" width="34" height="24" rx="5"/>
+    <rect x="102" y="62" width="34" height="24" rx="5"/>
+    <rect x="144" y="62" width="34" height="24" rx="5"/>
+    <rect x="18" y="108" width="34" height="24" rx="5"/>
+    <rect x="60" y="108" width="34" height="24" rx="5"/>
+    <rect x="102" y="108" width="34" height="24" rx="5"/>
+    <rect x="144" y="108" width="34" height="24" rx="5"/>
+    <rect x="18" y="154" width="34" height="24" rx="5"/>
+    <rect x="60" y="154" width="34" height="24" rx="5"/>
+    <rect x="102" y="154" width="34" height="24" rx="5"/>
+    <rect x="144" y="154" width="34" height="24" rx="5"/>
+  </g>
+  <g fill="#e5e7eb" font-family="sans-serif" font-size="11">
+    <text x="195" y="32">round 1</text>
+    <text x="195" y="78">rest · round 2</text>
+    <text x="195" y="124">rest · round 3</text>
+    <text x="195" y="170">rest · round 4</text>
+  </g>
+</svg>

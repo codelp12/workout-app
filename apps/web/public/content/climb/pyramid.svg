@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" role="img" aria-labelledby="title">
+  <title id="title">Climbing pyramid</title>
+  <g fill="#4ade80">
+    <rect x="82" y="28" width="116" height="24" rx="5"/>
+    <rect x="40" y="68" width="200" height="24" rx="5"/>
+  </g>
+  <g fill="#111827" font-family="sans-serif" font-size="14" text-anchor="middle">
+    <text x="140" y="45">one grade up</text>
+    <text x="140" y="85">easier grade</text>
+  </g>
+  <text x="140" y="126" fill="#9ca3af" font-family="sans-serif" font-size="12" text-anchor="middle">easier grade first</text>
+</svg>
