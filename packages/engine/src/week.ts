@@ -249,6 +249,10 @@ export function groupLogs(rows: {
     targets.set(item.plannedSessionId, forSession);
   }
   const climbTypes = new Map<string, ClimbWorkoutType>();
+  const climbLayouts = new Map<
+    string,
+    NonNullable<ClimbSessionLog["planned"]>
+  >();
   for (const item of live(rows.items ?? [])) {
     const type = item.targets.workoutType;
     if (
@@ -257,6 +261,16 @@ export function groupLogs(rows: {
       (type === "limit" || type === "volume")
     ) {
       climbTypes.set(item.plannedSessionId, type);
+      const layout =
+        type === "volume" ? climbLayoutOf(item.targets.layout) : null;
+      if (layout) {
+        climbLayouts.set(item.plannedSessionId, {
+          layout,
+          rounds: num(item.targets.rounds),
+        });
+      } else {
+        climbLayouts.delete(item.plannedSessionId);
+      }
     }
   }
   const runPlanned = new Map<
@@ -307,9 +321,13 @@ export function groupLogs(rows: {
       const workoutType = s.plannedSessionId
         ? climbTypes.get(s.plannedSessionId)
         : undefined;
+      const planned = s.plannedSessionId
+        ? climbLayouts.get(s.plannedSessionId)
+        : undefined;
       logs.climb.push({
         session: { localDate: s.localDate, rpe: s.rpe },
         ...(workoutType ? { workoutType } : {}),
+        ...(planned ? { planned } : {}),
         ascents: ascents.get(s.id) ?? [],
       });
     }
@@ -318,6 +336,22 @@ export function groupLogs(rows: {
 }
 
 const num = (v: unknown) => (typeof v === "number" ? v : null);
+
+function climbLayoutOf(
+  value: unknown,
+): NonNullable<ClimbSessionLog["planned"]>["layout"] | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const layout: NonNullable<ClimbSessionLog["planned"]>["layout"] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") return null;
+    const target = item as Record<string, unknown>;
+    const grade = target.grade;
+    const problems = num(target.problems);
+    if (typeof grade !== "string" || problems === null) return null;
+    layout.push({ grade, problems });
+  }
+  return layout;
+}
 
 /** A planned item's stored targets as a lift target, or null when they aren't one. */
 function liftTargetOf(targets: Record<string, unknown>): LiftTarget | null {

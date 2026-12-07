@@ -4,6 +4,7 @@ import { ENGINE_CONFIG } from "../config.js";
 import {
   initClimbState,
   updateClimbState,
+  volumeGradeAt,
   type ClimbSessionLog,
 } from "./state.js";
 import { volumeFormat, volumeLayout, volumeStep } from "./volume.js";
@@ -21,9 +22,11 @@ const log = (
   grades: string[],
   rpe: number | null = 7,
   workoutType: ClimbSessionLog["workoutType"] = "volume",
+  planned?: ClimbSessionLog["planned"],
 ): ClimbSessionLog => ({
   session: { localDate, rpe },
   workoutType,
+  ...(planned ? { planned } : {}),
   ascents: grades.map((grade) => ({
     grade,
     style: "send",
@@ -137,7 +140,120 @@ describe("volume progression", () => {
     );
   });
 
-  it("judges a session against the volume grade from its planned week", () => {
+  it("uses the stored planned layout when the higher grade expires", () => {
+    const earlierLogs = [
+      log("2023-12-25", ["V5", "V5", "V5"], 7, "limit"),
+      log("2024-01-03", ["V4", "V4", "V4"], 7, "limit"),
+    ];
+    const plannedLayout = {
+      layout: [
+        { grade: "V2", problems: 8 },
+        { grade: "V3", problems: 4 },
+      ],
+      rounds: null,
+    };
+    const sends = [
+      ...Array.from({ length: 8 }, () => "V2"),
+      ...Array.from({ length: 4 }, () => "V3"),
+    ];
+    const planned = stateFor([
+      ...earlierLogs,
+      log("2024-01-20", sends, 7, "volume", plannedLayout),
+    ]);
+    expect(volumeGradeAt(planned, "boulder", "2024-01-14", config)?.grade).toBe(
+      "V5",
+    );
+    expect(volumeGradeAt(planned, "boulder", "2024-01-20", config)?.grade).toBe(
+      "V4",
+    );
+    expect(volumeStep(planned, "boulder", "2024-01-21", config)).toMatchObject({
+      volume: 4,
+      problems: 14,
+    });
+
+    const wrongPlan = stateFor([
+      ...earlierLogs,
+      log("2024-01-20", sends, 7, "volume", {
+        layout: [
+          { grade: "V3", problems: 8 },
+          { grade: "V4", problems: 4 },
+        ],
+        rounds: null,
+      }),
+    ]);
+    expect(
+      volumeStep(wrongPlan, "boulder", "2024-01-21", config)?.problems,
+    ).toBe(12);
+
+    const noPlan = stateFor([...earlierLogs, log("2024-01-20", sends)]);
+    expect(volumeStep(noPlan, "boulder", "2024-01-21", config)?.problems).toBe(
+      12,
+    );
+  });
+
+  it("stores a planned layout only on a matching discipline entry", () => {
+    const state = updateClimbState(initClimbState(onboarding, "2023-12-18"), {
+      session: { localDate: "2024-01-01" },
+      workoutType: "volume",
+      planned: {
+        layout: [{ grade: "V3", problems: 4 }],
+        rounds: null,
+      },
+      ascents: [
+        { grade: "V3", style: "send", attempts: 1 },
+        { grade: "5.10a", style: "send", attempts: 1 },
+      ],
+    });
+    expect(state.entries.boulder.at(-1)?.planned).toEqual({
+      layout: [{ index: 3, problems: 4 }],
+      rounds: null,
+    });
+    expect(state.entries.route[0]?.planned).toBeUndefined();
+  });
+
+  it("multiplies a stored 4×4 layout across rounds", () => {
+    const fourByFourConfig = {
+      ...config,
+      problems: {
+        ...config.problems,
+        volume: { ...config.problems.volume, min: 16 },
+      },
+    };
+    const planned = {
+      layout: [
+        { grade: "V2", problems: 3 },
+        { grade: "V3", problems: 1 },
+      ],
+      rounds: 4,
+    };
+    const underMix = stateFor([
+      log(
+        "2024-01-08",
+        ["V4", "V4", "V4", ...Array.from({ length: 13 }, () => "V2")],
+        7,
+        "volume",
+        planned,
+      ),
+    ]);
+    expect(
+      volumeStep(underMix, "boulder", "2024-01-09", fourByFourConfig),
+    ).toMatchObject({ problems: 16, streak: 0 });
+
+    const matchingMix = stateFor([
+      log(
+        "2024-01-08",
+        ["V4", "V4", "V4", "V3", ...Array.from({ length: 12 }, () => "V2")],
+        7,
+        "volume",
+        planned,
+      ),
+    ]);
+    expect(
+      volumeStep(matchingMix, "boulder", "2024-01-09", fourByFourConfig),
+    ).toMatchObject({ problems: 16, streak: 1 });
+  });
+
+  it("falls back to the volume grade at the start of the week without a plan", () => {
     const state = stateFor(
       [
         log("2024-01-02", ["V6", "V6", "V6"], 7, "limit"),

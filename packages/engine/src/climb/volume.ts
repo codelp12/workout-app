@@ -14,12 +14,11 @@ export type VolumeFormat = "pyramid" | "4x4";
 
 function meetsLayout(
   sends: number[],
-  layout: { grade: string; problems: number }[],
-  discipline: ClimbDiscipline,
+  layout: { index: number; problems: number }[],
   rounds: number,
 ): boolean {
-  const requirements = layout.map(({ grade, problems }) => ({
-    index: gradeIndex(discipline, grade)!,
+  const requirements = layout.map(({ index, problems }) => ({
+    index,
     problems: problems * rounds,
   }));
   return requirements.every(({ index }) => {
@@ -79,17 +78,25 @@ export function volumeStep(
 
     const format = volumeFormat(entry.date);
     const fourByFour = format === "4x4";
-    const layout = volumeLayout(
-      before.index,
-      shifts,
-      fourByFour ? config.volume.fourByFour.problems : problems,
-      discipline,
-    );
+    const layout =
+      entry.planned?.layout ??
+      volumeLayout(
+        before.index,
+        shifts,
+        fourByFour ? config.volume.fourByFour.problems : problems,
+        discipline,
+      ).map(({ grade, problems }) => ({
+        index: gradeIndex(discipline, grade)!,
+        problems,
+      }));
     const full = meetsLayout(
       entry.sends,
       layout,
-      discipline,
-      fourByFour ? config.volume.fourByFour.rounds : 1,
+      entry.planned
+        ? (entry.planned.rounds ?? 1)
+        : fourByFour
+          ? config.volume.fourByFour.rounds
+          : 1,
     );
 
     if (format === "pyramid" && problems < config.problems.volume.max) {
