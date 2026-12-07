@@ -681,3 +681,10 @@ Options considered:
 - **At 16 problems, two full sessions at RPE 7 or below shift a third of the problems up one grade.** The shift caps at two thirds, keeping the layout within volume−2 to volume−1. Shifts reset when the volume grade changes, while the problem count stays.
 - **Sessions are judged against their stored planned layout.** Logs without a stored layout fall back to the volume grade at the start of their week. A full session must send the prescribed grade mix, and harder sends can substitute for easier targets. Only sends at volume−2 or harder count; attempts and sends below that grade do not. Missing RPE does not count toward a shift.
 - **Rest is 1–2 minutes between pyramid problems** and **3–4 minutes between 4×4 rounds**.
+
+## Emphasis and deloads (#207)
+
+- **The limit-to-volume grade gap uses each session's scale.** A gap above 2 tilts content toward volume, a gap of 1 or less tilts toward limit, and a gap of 2 stays balanced.
+- **A volume tilt trims the limit session** to 3 problems and a 10-hard-attempt cap, with a 4-problem back-off at volume−2 to volume−1. A limit tilt gives the limit session 5 problems. Volume-session content otherwise stays unchanged.
+- **Deload and taper weeks keep about two thirds of the problems, rounded.** Limit work is limit−3 to limit−2 with no hard attempts. Volume layouts are clamped to limit−2 on the volume session's scale; a 4×4 keeps 4 problems and uses 3 rounds.
+- **Deload and taper sends still count toward grade and pyramid metrics**, but their logs do not move the limit band or volume progression, matching lifting.

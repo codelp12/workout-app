@@ -7,6 +7,7 @@ import { climbEngine } from "./engine.js";
 import { limitBand } from "./limit.js";
 import {
   initClimbState,
+  limitGradeAt,
   updateClimbState,
   type ClimbAscent,
   type ClimbSessionLog,
@@ -78,6 +79,36 @@ describe("limit band", () => {
       centre: "V4",
       streak: 1,
     });
+  });
+
+  it("ignores deload limit sessions without resetting the band streak", () => {
+    const deload = {
+      ...limit("2026-10-08", [send("V2")]),
+      deload: true as const,
+    };
+    const logs = [
+      limit("2026-10-05", [send("V4", 2)]),
+      deload,
+      limit("2026-10-12", [send("V4", 3)]),
+    ];
+    expect(centre(logs, "2026-10-19")).toMatchObject({
+      centre: "V5",
+      streak: 0,
+      raisedOn: "2026-10-12",
+    });
+    expect(
+      limitGradeAt(
+        fold([
+          {
+            ...limit("2026-10-08", [send("V5")]),
+            deload: true,
+          },
+        ]),
+        "boulder",
+        "2026-10-09",
+        config,
+      )?.grade,
+    ).toBe("V5");
   });
 
   it("only counts limit sessions", () => {

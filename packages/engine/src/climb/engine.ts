@@ -1,7 +1,13 @@
 import type { ClimbDiscipline, Onboarding } from "@workout-app/shared";
 import type { ClimbWorkoutType, Range } from "../config.js";
-import { gradeAt } from "../grades.js";
-import type { EngineContext, ModalityEngine, Reason } from "../types.js";
+import { gradeAt, gradeIndex } from "../grades.js";
+import {
+  isDeloadWeek,
+  type EngineContext,
+  type ModalityEngine,
+  type Reason,
+} from "../types.js";
+import { climbEmphasis, type ClimbEmphasis } from "./emphasis.js";
 import { limitBand } from "./limit.js";
 import {
   volumeFormat,
@@ -40,6 +46,8 @@ export type ClimbPrescription = {
   layout: { grade: string; problems: number }[] | null;
   /** 4×4 only: rounds of `problems`. */
   rounds: number | null;
+  /** Limit sessions only: the volume back-off for a volume emphasis. */
+  backoff: { grades: GradeRange; problems: Range } | null;
   /** Limit sessions only. */
   maxHardAttempts: number | null;
   reasons: Reason[];
@@ -73,6 +81,42 @@ const noHistory = (workoutType: ClimbWorkoutType): Reason => ({
   text: `No ${workoutType} grade yet: climb by feel and log your sends.`,
 });
 
+const scaledRange = (range: Range, share: number): Range => ({
+  min: Math.round(range.min * share),
+  max: Math.round(range.max * share),
+});
+
+const weekName = (weekType: EngineContext["weekType"]) =>
+  weekType === "taper" ? "Taper week" : "Deload week";
+
+const belowLimitGrade = (
+  discipline: ClimbDiscipline,
+  limit: GradeLevel | null,
+  belowLimit: number,
+) =>
+  limit
+    ? gradeAt(discipline, Math.max(0, limit.index - belowLimit))
+    : `limit−${belowLimit}`;
+
+function clampLayout(
+  layout: { grade: string; problems: number }[],
+  discipline: ClimbDiscipline,
+  maxIndex: number,
+): { grade: string; problems: number }[] {
+  const counts = new Map<number, number>();
+  for (const item of layout) {
+    const index = gradeIndex(discipline, item.grade)!;
+    const clamped = Math.min(index, maxIndex);
+    counts.set(clamped, (counts.get(clamped) ?? 0) + item.problems);
+  }
+  return [...counts]
+    .sort(([a], [b]) => a - b)
+    .map(([index, problems]) => ({
+      grade: gradeAt(discipline, index),
+      problems,
+    }));
+}
+
 /** Limit session (§5.3): warm-up pyramid, then attempts around limit. */
 function prescribeLimit(
   state: ClimbEngineState,
@@ -80,64 +124,127 @@ function prescribeLimit(
 ): ClimbPrescription {
   const climb = ctx.config.climb;
   const { warmupProblems, warmupBelowLimit, warmupSpan, restSec } = climb.limit;
+  const deload = isDeloadWeek(ctx.weekType);
   const discipline = sessionScale(state, "limit");
   const level = climbLevel(state, discipline, ctx.date, climb);
   const limit = limitBand(state, discipline, ctx.date, climb);
+  const emphasis: ClimbEmphasis | null = deload
+    ? null
+    : climbEmphasis(level, climb.emphasis);
   const reasons: Reason[] = [];
   let grades: ClimbPrescription["grades"] = null;
   let warmup: ClimbPrescription["warmup"] = null;
+  let problems = deload
+    ? scaledRange(climb.problems.limit, climb.deload.problemShare)
+    : climb.problems.limit;
+  let maxHardAttempts = deload ? null : climb.maxHardAttempts;
+  let backoff: ClimbPrescription["backoff"] = null;
   if (!level.limit || !limit) {
     reasons.push(noHistory("limit"));
   } else {
     const top = limit.limit - warmupBelowLimit;
     warmup = {
       grades: band(discipline, top - warmupSpan, top),
-      problems: warmupProblems,
+      problems: deload
+        ? scaledRange(warmupProblems, climb.deload.problemShare)
+        : warmupProblems,
     };
-    grades = band(discipline, limit.centre - 1, limit.centre + 1);
+    grades = deload
+      ? band(
+          discipline,
+          Math.max(0, limit.limit - 3),
+          Math.max(0, limit.limit - 2),
+        )
+      : band(discipline, limit.centre - 1, limit.centre + 1);
     reasons.push(gradeReason("limit", level.limit, climb.level), {
       code: "warmup",
-      text: `Warm up with ${warmupProblems.min}–${warmupProblems.max} problems at ${warmup.grades.min}–${warmup.grades.max}, easy to harder.`,
+      text: `Warm up with ${warmup.problems.min}–${warmup.problems.max} problems at ${warmup.grades.min}–${warmup.grades.max}, easy to harder.`,
     });
-    if (limit.centre > limit.limit) {
-      reasons.push({
-        code: "band_raised",
-        text: `Band up a grade to ${grades.min}–${grades.max}: ${climb.limit.sessionsToRaise} limit sessions in a row sent at the top of the band or the middle within ${climb.limit.sendWithin} attempts${limit.raisedOn ? ` (last on ${limit.raisedOn})` : ""}.`,
-      });
-    } else {
-      reasons.push({
-        code: "grade_band",
-        text: `${grades.min}–${grades.max}, around your limit grade.`,
-      });
-    }
-    if (limit.streak > 0) {
-      reasons.push({
-        code: "band_streak",
-        text: `${limit.streak} of ${climb.limit.sessionsToRaise} qualifying limit sessions in a row: send ${gradeAt(discipline, limit.centre + 1)}, or ${gradeAt(discipline, limit.centre)} within ${climb.limit.sendWithin} attempts, to move the band up.`,
-      });
+    if (!deload) {
+      if (limit.centre > limit.limit) {
+        reasons.push({
+          code: "band_raised",
+          text: `Band up a grade to ${grades.min}–${grades.max}: ${climb.limit.sessionsToRaise} limit sessions in a row sent at the top of the band or the middle within ${climb.limit.sendWithin} attempts${limit.raisedOn ? ` (last on ${limit.raisedOn})` : ""}.`,
+        });
+      } else {
+        reasons.push({
+          code: "grade_band",
+          text: `${grades.min}–${grades.max}, around your limit grade.`,
+        });
+      }
+      if (limit.streak > 0) {
+        reasons.push({
+          code: "band_streak",
+          text: `${limit.streak} of ${climb.limit.sessionsToRaise} qualifying limit sessions in a row: send ${gradeAt(discipline, limit.centre + 1)}, or ${gradeAt(discipline, limit.centre)} within ${climb.limit.sendWithin} attempts, to move the band up.`,
+        });
+      }
+      if (emphasis !== null && level.volume) {
+        const gap = level.limit.index - level.volume.index;
+        if (emphasis === "volume") {
+          maxHardAttempts = climb.hardAttemptsFrom;
+          problems = { min: 3, max: 3 };
+          backoff = {
+            grades: band(
+              discipline,
+              Math.max(0, level.volume.index - 2),
+              Math.max(0, level.volume.index - 1),
+            ),
+            problems: {
+              min: climb.emphasis.backoffProblems,
+              max: climb.emphasis.backoffProblems,
+            },
+          };
+          reasons.push({
+            code: "emphasis_volume",
+            text: `The ${gap}-grade limit-to-volume gap tilts this week toward volume: the limit session is shorter at 3 problems with a cap of ${maxHardAttempts} hard attempts, plus a ${climb.emphasis.backoffProblems}-problem back-off at ${backoff.grades.min}–${backoff.grades.max}.`,
+          });
+        } else if (emphasis === "limit") {
+          problems = { min: 5, max: 5 };
+          reasons.push({
+            code: "emphasis_limit",
+            text: `The ${gap}-grade limit-to-volume gap tilts this week toward limit: the limit session gets the full 5 problems.`,
+          });
+        } else {
+          reasons.push({
+            code: "emphasis_balanced",
+            text: `The ${gap}-grade limit-to-volume gap keeps this week balanced.`,
+          });
+        }
+      }
     }
   }
-  reasons.push(
-    {
-      code: "rest",
-      text: `Rest ${restSec.min / 60}–${restSec.max / 60} minutes between attempts.`,
-    },
-    {
+  reasons.push({
+    code: "rest",
+    text: `Rest ${restSec.min / 60}–${restSec.max / 60} minutes between attempts.`,
+  });
+  if (deload) {
+    const ceiling = belowLimitGrade(
+      discipline,
+      level.limit,
+      climb.deload.belowLimit,
+    );
+    reasons.push({
+      code: "deload",
+      text: `${weekName(ctx.weekType)}: no attempts above ${ceiling} and about a third fewer problems.`,
+    });
+  } else if (maxHardAttempts !== null) {
+    reasons.push({
       code: "attempt_cap",
-      text: `Stop at ${climb.maxHardAttempts} hard attempts, or from ${climb.hardAttemptsFrom} once quality drops.`,
-    },
-  );
+      text: `Stop at ${maxHardAttempts} hard attempts, or from ${climb.hardAttemptsFrom} once quality drops.`,
+    });
+  }
   return {
     workoutType: "limit",
     discipline,
     warmup,
     grades,
-    problems: climb.problems.limit,
+    problems,
     restSec,
     format: null,
     layout: null,
     rounds: null,
-    maxHardAttempts: climb.maxHardAttempts,
+    backoff,
+    maxHardAttempts,
     reasons,
   };
 }
@@ -149,7 +256,12 @@ function prescribeVolume(
 ): ClimbPrescription {
   const climb = ctx.config.climb;
   const discipline = sessionScale(state, "volume");
-  const { volume } = climbLevel(state, discipline, ctx.date, climb);
+  const level = climbLevel(state, discipline, ctx.date, climb);
+  const { volume } = level;
+  const deload = isDeloadWeek(ctx.weekType);
+  const emphasis: ClimbEmphasis | null = deload
+    ? null
+    : climbEmphasis(level, climb.emphasis);
   const format = volumeFormat(ctx.date);
   const step = volumeStep(state, discipline, ctx.date, climb);
   const fourByFour = climb.volume.fourByFour;
@@ -160,22 +272,50 @@ function prescribeVolume(
     format === "pyramid"
       ? climb.problems.volume
       : { min: fourByFour.problems, max: fourByFour.problems };
-  const rounds = format === "4x4" ? fourByFour.rounds : null;
+  let rounds = format === "4x4" ? fourByFour.rounds : null;
   const restSec =
     format === "pyramid" ? climb.volume.restSec : fourByFour.restSec;
+
+  if (deload && format === "pyramid") {
+    problems = step
+      ? {
+          min: Math.round(step.problems * climb.deload.problemShare),
+          max: Math.round(step.problems * climb.deload.problemShare),
+        }
+      : scaledRange(climb.problems.volume, climb.deload.problemShare);
+  } else if (deload && format === "4x4") {
+    rounds = Math.round(fourByFour.rounds * climb.deload.problemShare);
+  }
 
   if (!volume || !step) {
     reasons.push(noHistory("volume"));
   } else {
     const targetProblems =
       format === "pyramid" ? step.problems : fourByFour.problems;
-    layout = volumeLayout(step.volume, step.shifts, targetProblems, discipline);
+    const layoutProblems =
+      deload && format === "pyramid"
+        ? Math.round(step.problems * climb.deload.problemShare)
+        : targetProblems;
+    const plannedLayout = volumeLayout(
+      step.volume,
+      step.shifts,
+      layoutProblems,
+      discipline,
+    );
+    layout =
+      deload && level.limit
+        ? clampLayout(
+            plannedLayout,
+            discipline,
+            Math.max(0, level.limit.index - climb.deload.belowLimit),
+          )
+        : plannedLayout;
     grades = {
       min: layout[0]!.grade,
       max: layout.at(-1)!.grade,
     };
     if (format === "pyramid") {
-      problems = { min: step.problems, max: step.problems };
+      problems = { min: layoutProblems, max: layoutProblems };
     }
     reasons.push(gradeReason("volume", volume, climb.level));
   }
@@ -188,14 +328,45 @@ function prescribeVolume(
         : `This week's 4×4 alternates weekly with a pyramid${layout ? `: ${fourByFour.problems} problems per round, ${layout.map((item) => `${item.problems} at ${item.grade}`).join(" and ")}` : ""}.`,
   });
 
+  if (deload) {
+    const ceiling = belowLimitGrade(
+      discipline,
+      level.limit,
+      climb.deload.belowLimit,
+    );
+    reasons.push({
+      code: "deload",
+      text: `${weekName(ctx.weekType)}: no attempts above ${ceiling}, about a third fewer problems, and this week does not count toward progression.`,
+    });
+  } else if (emphasis !== null && level.limit && level.volume) {
+    const gap = level.limit.index - level.volume.index;
+    if (emphasis === "volume") {
+      reasons.push({
+        code: "emphasis_volume",
+        text: `The ${gap}-grade gap tilts content toward volume; this volume session stays unchanged. The limit session is trimmed to 3 problems with a cap of ${climb.hardAttemptsFrom} hard attempts and a ${climb.emphasis.backoffProblems}-problem back-off.`,
+      });
+    } else if (emphasis === "limit") {
+      reasons.push({
+        code: "emphasis_limit",
+        text: `The ${gap}-grade gap tilts content toward limit; this volume session stays unchanged and the limit session gets the full 5 problems.`,
+      });
+    } else {
+      reasons.push({
+        code: "emphasis_balanced",
+        text: `The ${gap}-grade gap keeps content balanced; this volume session is unchanged.`,
+      });
+    }
+  }
+
   if (step && volume) {
-    if (step.problems < climb.problems.volume.max) {
+    if (!deload && step.problems < climb.problems.volume.max) {
       reasons.push({
         code: "add_sends",
         text: `Send all ${step.problems} problems in the pyramid to add ${climb.volume.addSends} to the next pyramid.`,
       });
     }
     if (
+      !deload &&
       step.problems >= climb.problems.volume.max &&
       step.shifts < climb.volume.maxShifts &&
       step.streak > 0
@@ -235,6 +406,7 @@ function prescribeVolume(
     format,
     layout,
     rounds,
+    backoff: null,
     maxHardAttempts: null,
     reasons,
   };

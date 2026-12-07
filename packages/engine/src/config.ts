@@ -118,6 +118,22 @@ export type EngineConfig = {
       /** Maximum number of thirds shifted up from the base layout. */
       maxShifts: number;
     };
+    /** How the gap between limit and volume grades tilts session content. */
+    emphasis: {
+      /** A larger gap tilts content toward volume. */
+      volumeGap: number;
+      /** This gap or smaller tilts content toward limit attempts. */
+      limitGap: number;
+      /** Problems prescribed in the limit session's volume back-off. */
+      backoffProblems: number;
+    };
+    /** Climbing volume and grade restrictions on deload and taper weeks. */
+    deload: {
+      /** Share of limit/pyramid problems and 4×4 rounds kept on deload weeks. */
+      problemShare: number;
+      /** Cap grades this many steps below the limit grade. */
+      belowLimit: number;
+    };
     /** The level model (§5.3 State). */
     level: {
       /** Limit grade: hardest send in this many days. */
@@ -362,6 +378,8 @@ export const ENGINE_CONFIG: EngineConfig = {
       sessionsToShift: 2,
       maxShifts: 2,
     },
+    emphasis: { volumeGap: 2, limitGap: 1, backoffProblems: 4 },
+    deload: { problemShare: 2 / 3, belowLimit: 2 },
     level: {
       limitDays: 42,
       volumeDays: 21,

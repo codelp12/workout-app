@@ -50,6 +50,7 @@ describe("climb engine", () => {
     expect(codes(volume.reasons)).toEqual([
       "volume_grade",
       "format",
+      "emphasis_balanced",
       "add_sends",
       "rest",
     ]);
@@ -79,6 +80,7 @@ describe("climb engine", () => {
     expect(codes(volume.reasons)).toEqual([
       "volume_grade",
       "format",
+      "emphasis_balanced",
       "add_sends",
       "rest",
     ]);
@@ -124,9 +126,270 @@ describe("climb engine", () => {
     expect(codes(volume.reasons)).toEqual([
       "volume_grade",
       "format",
+      "emphasis_limit",
       "grades_shifted",
       "rest",
     ]);
+  });
+
+  it("tilts limit-session problems and attempts by the grade gap", () => {
+    const cases = [
+      {
+        volumeGrade: "V3",
+        problems: { min: 3, max: 3 },
+        maxHardAttempts: 10,
+        backoff: {
+          grades: { min: "V1", max: "V2" },
+          problems: { min: 4, max: 4 },
+        },
+        reason: "emphasis_volume",
+      },
+      {
+        volumeGrade: "V4",
+        problems: { min: 3, max: 5 },
+        maxHardAttempts: 12,
+        backoff: null,
+        reason: "emphasis_balanced",
+      },
+      {
+        volumeGrade: "V5",
+        problems: { min: 5, max: 5 },
+        maxHardAttempts: 12,
+        backoff: null,
+        reason: "emphasis_limit",
+      },
+    ] as const;
+    for (const testCase of cases) {
+      const state = climbEngine.initState(
+        {
+          ...onboarding,
+          climb: {
+            discipline: "boulder",
+            limitGrade: "V6",
+            volumeGrade: testCase.volumeGrade,
+          },
+        },
+        "2026-11-01",
+      );
+      const limit = climbEngine.prescribe(state, { workoutType: "limit" }, ctx);
+      expect(limit).toMatchObject({
+        problems: testCase.problems,
+        maxHardAttempts: testCase.maxHardAttempts,
+        backoff: testCase.backoff,
+      });
+      expect(codes(limit.reasons)).toContain(testCase.reason);
+    }
+  });
+
+  it("uses a reduced limit band and problem counts on deload and taper", () => {
+    let state = climbEngine.initState(onboarding, "2026-10-01");
+    for (const date of ["2026-10-26", "2026-11-02"]) {
+      state = climbEngine.update(state, {
+        session: { localDate: date },
+        workoutType: "limit",
+        ascents: [{ grade: "V4", style: "send", attempts: 2 }],
+      });
+    }
+    expect(
+      climbEngine.prescribe(state, { workoutType: "limit" }, ctx).grades,
+    ).toEqual({ min: "V4", max: "V6" });
+
+    const deload = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, weekType: "deload" },
+    );
+    expect(deload).toMatchObject({
+      warmup: {
+        grades: { min: "V0", max: "V1" },
+        problems: { min: 4, max: 5 },
+      },
+      grades: { min: "V1", max: "V2" },
+      problems: { min: 2, max: 3 },
+      maxHardAttempts: null,
+      backoff: null,
+    });
+    expect(codes(deload.reasons)).toEqual([
+      "limit_grade",
+      "warmup",
+      "rest",
+      "deload",
+    ]);
+    expect(deload.reasons.at(-1)?.text).toContain(
+      "Deload week: no attempts above V2",
+    );
+
+    const taper = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, weekType: "taper" },
+    );
+    expect(taper.reasons.at(-1)?.text).toContain(
+      "Taper week: no attempts above V2",
+    );
+  });
+
+  it("reduces pyramid and 4×4 volume during a deload", () => {
+    const state = climbEngine.initState(volumeOnboarding, "2023-12-18");
+    const pyramid = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      { ...ctx, date: "2024-01-01", weekType: "deload" },
+    );
+    expect(pyramid).toMatchObject({
+      format: "pyramid",
+      problems: { min: 8, max: 8 },
+      layout: [
+        { grade: "V2", problems: 5 },
+        { grade: "V3", problems: 3 },
+      ],
+    });
+    expect(codes(pyramid.reasons)).toEqual([
+      "volume_grade",
+      "format",
+      "deload",
+      "rest",
+    ]);
+    expect(pyramid.reasons.at(-2)?.text).toContain(
+      "does not count toward progression",
+    );
+
+    const atSixteenConfig = {
+      ...ENGINE_CONFIG,
+      climb: {
+        ...ENGINE_CONFIG.climb,
+        problems: {
+          ...ENGINE_CONFIG.climb.problems,
+          volume: { ...ENGINE_CONFIG.climb.problems.volume, min: 16 },
+        },
+      },
+    };
+    const pyramidAtSixteen = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      {
+        ...ctx,
+        date: "2024-01-15",
+        weekType: "deload",
+        config: atSixteenConfig,
+      },
+    );
+    expect(pyramidAtSixteen.problems).toEqual({ min: 11, max: 11 });
+
+    const fourByFour = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      { ...ctx, date: "2024-01-08", weekType: "deload" },
+    );
+    expect(fourByFour).toMatchObject({
+      format: "4x4",
+      problems: { min: 4, max: 4 },
+      rounds: 3,
+      layout: [
+        { grade: "V2", problems: 3 },
+        { grade: "V3", problems: 1 },
+      ],
+    });
+  });
+
+  it("clamps a deload layout to limit−2 and merges grade buckets", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "boulder",
+          limitGrade: "V4",
+          volumeGrade: "V4",
+        },
+      },
+      "2023-12-18",
+    );
+    const volume = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      { ...ctx, date: "2024-01-01", weekType: "deload" },
+    );
+    expect(volume).toMatchObject({
+      grades: { min: "V2", max: "V2" },
+      layout: [{ grade: "V2", problems: 8 }],
+    });
+  });
+
+  it("applies deload volume rules to the yellow-readiness swap", () => {
+    const state = climbEngine.initState(volumeOnboarding, "2023-12-18");
+    const swapped = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      {
+        ...ctx,
+        date: "2024-01-08",
+        weekType: "taper",
+        readiness: "yellow",
+      },
+    );
+    expect(swapped).toMatchObject({
+      workoutType: "volume",
+      format: "4x4",
+      problems: { min: 4, max: 4 },
+      rounds: 3,
+    });
+    expect(codes(swapped.reasons)).toContain("readiness_swap");
+    expect(codes(swapped.reasons)).toContain("deload");
+    expect(codes(swapped.reasons)).not.toContain("emphasis_balanced");
+  });
+
+  it("explains the volume emphasis without changing the volume prescription", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "boulder",
+          limitGrade: "V6",
+          volumeGrade: "V3",
+        },
+      },
+      "2023-12-18",
+    );
+    const volume = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      { ...ctx, date: "2024-01-01" },
+    );
+    expect(volume).toMatchObject({
+      problems: { min: 12, max: 12 },
+      layout: [
+        { grade: "V1", problems: 8 },
+        { grade: "V2", problems: 4 },
+      ],
+    });
+    expect(codes(volume.reasons)).toContain("emphasis_volume");
+    expect(
+      volume.reasons.find((reason) => reason.code === "emphasis_volume")?.text,
+    ).toContain("limit session is trimmed");
+  });
+
+  it("explains a limit tilt in the volume session", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "boulder",
+          limitGrade: "V6",
+          volumeGrade: "V5",
+        },
+      },
+      "2023-12-18",
+    );
+    const volume = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      { ...ctx, date: "2024-01-01" },
+    );
+    expect(volume.problems).toEqual({ min: 12, max: 12 });
+    expect(codes(volume.reasons)).toContain("emphasis_limit");
+    expect(
+      volume.reasons.find((reason) => reason.code === "emphasis_limit")?.text,
+    ).toContain("limit session gets the full 5 problems");
   });
 
   it("brackets the setup grades", () => {
@@ -174,22 +437,27 @@ describe("climb engine", () => {
         problems: { min: 6, max: 8 },
       },
       grades: { min: "5.10d", max: "5.11b" },
-      problems: { min: 3, max: 5 },
+      problems: { min: 3, max: 3 },
       restSec: { min: 180, max: 300 },
       format: null,
       layout: null,
       rounds: null,
-      maxHardAttempts: 12,
+      backoff: {
+        grades: { min: "5.8", max: "5.9" },
+        problems: { min: 4, max: 4 },
+      },
+      maxHardAttempts: 10,
     });
     expect(codes(limit.reasons)).toEqual([
       "limit_grade",
       "warmup",
       "grade_band",
+      "emphasis_volume",
       "rest",
       "attempt_cap",
     ]);
     expect(limit.reasons.at(-1)?.text).toBe(
-      "Stop at 12 hard attempts, or from 10 once quality drops.",
+      "Stop at 10 hard attempts, or from 10 once quality drops.",
     );
   });
 

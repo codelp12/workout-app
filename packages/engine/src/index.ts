@@ -2,6 +2,7 @@ export * from "./config.js";
 export * from "./grades.js";
 export * from "./climb/state.js";
 export * from "./climb/engine.js";
+export * from "./climb/emphasis.js";
 export * from "./climb/limit.js";
 export * from "./climb/volume.js";
 export * from "./lift/state.js";
