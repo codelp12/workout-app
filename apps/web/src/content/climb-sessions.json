@@ -4,10 +4,10 @@
     {
       "id": "pyramid",
       "title": "Pyramid",
-      "summary": "Build from easier problems toward the top of your plan, keeping your movement clean.",
+      "summary": "Climb a set of problems at two grades, easier grade first, keeping your movement clean.",
       "steps": [
-        "Start at the easiest grade in your plan and climb bottom-up.",
-        "Do more problems at the bottom grade, fewer at each grade up, and one or two near the top.",
+        "Start with the problems at the easier grade in your plan.",
+        "Then climb the problems one grade up. As you progress, more of them move to the harder grade.",
         "Take the short rests shown in your plan. Add sends before you move the plan up."
       ],
       "cues": [
@@ -16,7 +16,7 @@
       ],
       "diagram": {
         "src": "/content/climb/pyramid.svg",
-        "alt": "A pyramid of problems, with more at V−2, fewer at V−1, and one at V."
+        "alt": "Two stacked bars: more problems at the easier grade, fewer one grade up."
       }
     },
     {
@@ -41,11 +41,11 @@
     {
       "id": "project-attempts",
       "title": "Project attempts",
-      "summary": "Warm up with the easy pyramid, then give hard attempts full rests and stop while your movement is still sharp.",
+      "summary": "Warm up, then give hard attempts full rests and stop while your movement is still sharp.",
       "steps": [
-        "Warm up with the easy pyramid at the start of your plan.",
+        "Warm up from easy to harder. Follow the warm-up in your plan when it shows one.",
         "Work on the problems in your plan, usually from one grade below your limit to one grade above it.",
-        "Rest fully for 3–5 minutes between hard attempts. Count them toward the cap shown in the player.",
+        "Rest fully for 3–5 minutes between hard attempts. If the player shows a hard-attempt cap, count them toward it.",
         "Stop when quality drops. Rehearse individual moves or sections, and note useful beta."
       ],
       "cues": [

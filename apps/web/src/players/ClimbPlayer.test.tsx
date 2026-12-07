@@ -169,7 +169,7 @@ describe("ClimbPlayer", () => {
     });
     expect(
       within(howTo).getByText(
-        "Warm up with the easy pyramid at the start of your plan.",
+        "Warm up from easy to harder. Follow the warm-up in your plan when it shows one.",
       ),
     ).toBeTruthy();
   });
