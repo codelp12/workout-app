@@ -159,9 +159,12 @@ function RunForm({ view, unit }: { view: SessionView; unit: DistanceUnit }) {
   const distanceValue = parseNumber(distance);
   const durationSec = durationOf(minutes, seconds);
   const hr = parseNumber(avgHr);
+  // Cross-training is logged by time; its distance is optional.
+  const distanceOk =
+    (workoutType === "cross_train" && distance.trim() === "") ||
+    (distanceValue !== null && distanceValue > 0);
   const ready =
-    distanceValue !== null &&
-    distanceValue > 0 &&
+    distanceOk &&
     durationSec !== null &&
     rpe !== null &&
     (avgHr.trim() === "" || (hr !== null && hr > 0)) &&

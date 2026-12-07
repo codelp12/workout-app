@@ -173,4 +173,18 @@ describe("RunPlayer", () => {
     await user.clear(within(form).getByLabelText("Distance (mi)"));
     expect((save as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it("logs cross-training by time, without a distance", async () => {
+    const user = userEvent.setup();
+    renderPlayer();
+    const form = await screen.findByRole("form", { name: "Log run" });
+    const save = within(form).getByRole("button", { name: "Save run" });
+    await user.click(
+      within(form).getByRole("radio", { name: "Cross-training" }),
+    );
+    await user.clear(within(form).getByLabelText("Distance (mi)"));
+    await user.type(within(form).getByLabelText("Minutes"), "30");
+    await user.click(within(form).getByRole("radio", { name: "4" }));
+    expect((save as HTMLButtonElement).disabled).toBe(false);
+  });
 });
