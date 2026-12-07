@@ -96,16 +96,11 @@ describe("climb engine", () => {
         climbEngine.update(current, {
           session: { localDate: date as string, rpe: rpe as number },
           workoutType: "volume",
-          ascents: [
-            { grade: "V4", style: "send", attempts: 1 },
-            { grade: "V4", style: "send", attempts: 1 },
-            { grade: "V4", style: "send", attempts: 1 },
-            ...Array.from({ length: (count as number) - 3 }, () => ({
-              grade: "V2",
-              style: "send" as const,
-              attempts: 1,
-            })),
-          ],
+          ascents: Array.from({ length: count as number }, () => ({
+            grade: "V4",
+            style: "send" as const,
+            attempts: 1,
+          })),
         }),
       climbEngine.initState(volumeOnboarding, "2023-12-18"),
     );

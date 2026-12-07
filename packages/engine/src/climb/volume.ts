@@ -5,12 +5,32 @@ import {
   type ClimbDiscipline,
 } from "@workout-app/shared";
 import type { EngineConfig } from "../config.js";
-import { gradeAt } from "../grades.js";
+import { gradeAt, gradeIndex } from "../grades.js";
 import { volumeGradeAt, type ClimbEngineState } from "./state.js";
 
 type ClimbConfig = EngineConfig["climb"];
 
 export type VolumeFormat = "pyramid" | "4x4";
+
+function meetsLayout(
+  sends: number[],
+  layout: { grade: string; problems: number }[],
+  discipline: ClimbDiscipline,
+  rounds: number,
+): boolean {
+  const requirements = layout.map(({ grade, problems }) => ({
+    index: gradeIndex(discipline, grade)!,
+    problems: problems * rounds,
+  }));
+  return requirements.every(({ index }) => {
+    const required = requirements.reduce(
+      (total, requirement) =>
+        requirement.index >= index ? total + requirement.problems : total,
+      0,
+    );
+    return sends.filter((send) => send >= index).length >= required;
+  });
+}
 
 export type VolumeStep = {
   volume: number;
@@ -57,15 +77,20 @@ export function volumeStep(
       anchor = before.index;
     }
 
-    const sends = entry.sends.filter(
-      (index) => index >= before.index - 2,
-    ).length;
     const format = volumeFormat(entry.date);
-    const target =
-      format === "pyramid"
-        ? problems
-        : config.volume.fourByFour.problems * config.volume.fourByFour.rounds;
-    const full = sends >= target;
+    const fourByFour = format === "4x4";
+    const layout = volumeLayout(
+      before.index,
+      shifts,
+      fourByFour ? config.volume.fourByFour.problems : problems,
+      discipline,
+    );
+    const full = meetsLayout(
+      entry.sends,
+      layout,
+      discipline,
+      fourByFour ? config.volume.fourByFour.rounds : 1,
+    );
 
     if (format === "pyramid" && problems < config.problems.volume.max) {
       if (full) {
