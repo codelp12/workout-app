@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import { localDateAt } from "@workout-app/shared";
+import { useCallback, useEffect, type ReactNode } from "react";
 import {
   Navigate,
   NavLink,
@@ -17,9 +18,13 @@ import { Settings } from "./screens/Settings";
 import { TemplateEditor } from "./screens/TemplateEditor";
 import { Today } from "./screens/Today";
 import { Week } from "./screens/Week";
+import { openWorkout } from "./players/lift-log";
 import { rememberScreen } from "./settings/problem-report";
+import { readSettings } from "./settings/settings";
+import { localDb } from "./sync";
 import { useTabBarPlacement } from "./tab-bar-placement";
 import { useAppUpdate } from "./update/update-context";
+import { useLiveQuery } from "./use-live-query";
 
 type Tab = { path: string; label: string; icon: ReactNode; screen: ReactNode };
 
@@ -84,6 +89,19 @@ const tabs: Tab[] = [
 function TabBar() {
   const updateAvailable = useAppUpdate().status === "available";
   const { hidden, offset } = useTabBarPlacement();
+  const { pathname } = useLocation();
+  const settings = useLiveQuery(readSettings, null);
+  // Rerun on every navigation: the active-workout pointer is in localStorage,
+  // which a live query can't watch.
+  const todayQuery = useCallback(async () => {
+    if (!settings) return "/";
+    const id = await openWorkout(
+      localDb,
+      localDateAt(settings.timezone, Date.now()),
+    );
+    return id && pathname !== `/session/${id}` ? `/session/${id}` : "/";
+  }, [settings, pathname]);
+  const todayPath = useLiveQuery(todayQuery, "/");
   return (
     <nav
       aria-label="Tabs"
@@ -97,14 +115,15 @@ function TabBar() {
         {tabs.map((tab) => (
           <li key={tab.path}>
             <NavLink
-              to={tab.path}
+              to={tab.path === "/" ? todayPath : tab.path}
               // Log, Library and Settings stay highlighted on their detail pages.
               end={tab.path === "/"}
-              className={({ isActive }) =>
-                `flex min-h-tab-bar flex-col items-center justify-center gap-1 pt-2 text-sm font-medium ${
-                  isActive ? "text-accent" : "text-fg-muted"
-                }`
-              }
+              className={({ isActive }) => {
+                const active = tab.path === "/" ? pathname === "/" : isActive;
+                return `flex min-h-tab-bar flex-col items-center justify-center gap-1 pt-2 text-sm font-medium ${
+                  active ? "text-accent" : "text-fg-muted"
+                }`;
+              }}
             >
               <span className="relative">
                 <svg

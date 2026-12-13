@@ -78,11 +78,12 @@ test("a set logs in two taps and the player resumes after a kill", async ({
   const rest = player.getByRole("region", { name: "Rest timer" });
   await expect(rest.getByRole("timer")).toHaveText(/^\d:\d\d$/);
   await first.getByRole("button", { name: "Add set" }).click();
-  const newSet = first.getByRole("region", { name: "Set 2" });
+  const newSet = first.getByRole("region", { name: "Set 3" });
   await expect(newSet).toBeFocused();
   await expect(newSet.getByRole("heading")).toBeInViewport();
-  await first.getByRole("button", { name: "Decrease Reps" }).click();
+  await newSet.getByRole("button", { name: "Decrease Reps" }).click();
   const reps = await first
+    .getByRole("region", { name: "Set 3" })
     .getByRole("spinbutton", { name: "Reps" })
     .getAttribute("aria-valuenow");
   await page.screenshot({
@@ -105,7 +106,9 @@ test("a set logs in two taps and the player resumes after a kill", async ({
     resumed.getByRole("list", { name: "Sets" }).getByRole("listitem"),
   ).toHaveCount(1);
   await expect(
-    resumed.getByRole("spinbutton", { name: "Reps" }),
+    resumed
+      .getByRole("region", { name: "Set 3" })
+      .getByRole("spinbutton", { name: "Reps" }),
   ).toHaveAttribute("aria-valuenow", reps!);
 });
 
