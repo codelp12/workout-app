@@ -77,9 +77,12 @@ export async function combineLifts(
 
       const id = combineOverrideId(primaryId);
       const previous = await overrides.get(id);
-      const parsedPrevious = previous
-        ? combineOverrideDataSchema.safeParse(previous.data)
-        : null;
+      const parsedPrevious =
+        previous &&
+        previous.deletedAt === null &&
+        previous.supersededAt === null
+          ? combineOverrideDataSchema.safeParse(previous.data)
+          : null;
       const previousOthers = parsedPrevious?.success
         ? combineOverrideOtherSessionIds(parsedPrevious.data)
         : [];
