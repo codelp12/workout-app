@@ -138,7 +138,7 @@ export const DEFAULT_BARBELL_RANGE = { min: 20, max: 1200, step: 2.5 };
 
 export const equipmentSchema = z.object({
   dumbbells: rackSchema.nullable(),
-  /** Fixed barbells; legacy lists are normalized to the default range. */
+  /** Barbell loads as a range; legacy fixed-weight lists become the default range. */
   barbells: z.preprocess(
     (value) =>
       Array.isArray(value)
