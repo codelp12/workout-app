@@ -105,4 +105,31 @@ describe("combineLifts", () => {
       ),
     ).toEqual(new Map([[a.id, [b.id, c.id]]]));
   });
+
+  it("drops a partner another combination has claimed since", async () => {
+    const a = primary!;
+    const b = absorbed!;
+    const c = added!;
+    const d = plan();
+    await db.rows("planned_session").put(d);
+
+    expect(await combineLifts(db, a.id, [b.id], 100)).toBe(true);
+    await db.rows("plan_override").put({
+      id: combineOverrideId(d.id),
+      ...sync,
+      createdAt: 200,
+      updatedAt: 200,
+      kind: "combine",
+      plannedSessionId: d.id,
+      weekId: null,
+      data: { otherSessionIds: [b.id] },
+      opId: newId(),
+      supersededAt: null,
+    });
+
+    expect(await combineLifts(db, a.id, [c.id], 300)).toBe(true);
+    expect(
+      (await db.rows("plan_override").get(combineOverrideId(a.id)))?.data,
+    ).toEqual({ otherSessionIds: [c.id] });
+  });
 });

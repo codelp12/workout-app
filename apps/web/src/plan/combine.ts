@@ -83,8 +83,13 @@ export async function combineLifts(
         previous.supersededAt === null
           ? combineOverrideDataSchema.safeParse(previous.data)
           : null;
+      // Keep members paused by a separate log, but not ones another
+      // combination has claimed since.
+      const members = new Set(combinations.get(primaryId));
       const previousOthers = parsedPrevious?.success
-        ? combineOverrideOtherSessionIds(parsedPrevious.data)
+        ? combineOverrideOtherSessionIds(parsedPrevious.data).filter(
+            (other) => members.has(other) || !paired.has(other),
+          )
         : [];
       const others = [...new Set([...previousOthers, ...otherIds])];
       const opId = newId();
