@@ -1605,12 +1605,61 @@ describe("block calendar", () => {
     expect(loads(after(6))).toEqual([50, 50]);
     expect(loads(after(7))).toEqual([45, 50]);
     expect(loads(after(13))).toEqual([45, 50]);
-    expect(loads(after(14))).toEqual([40, 40]);
-    expect(loads(after(20))).toEqual([40, 40]);
-    expect(item(after(20), "legs_b").reasons).toContain(
-      "First week back since 2026-11-02: 17.5% lighter.",
+    expect(loads(after(14))).toEqual([45, 50]);
+    expect(loads(after(20))).toEqual([45, 50]);
+    expect(item(after(20), "push_a").reasons).toContain(
+      "20 days since your last lift: 10% lighter for your first session back.",
     );
   });
+
+  it.each([10, 20])(
+    "holds accessory progression and explains a %s-day layoff",
+    (gap) => {
+      const date = addDays(MONDAY, -gap);
+      const mainLog = lifted(date, "push_a", 10);
+      const accessoryId = slotId("push_a", 1);
+      const accessorySets = Array.from({ length: 3 }, (_, index) => ({
+        exerciseId: accessoryId,
+        index,
+        loadValue: 50,
+        loadUnit: "lb" as const,
+        band: null,
+        reps: 12,
+        rir: 2,
+        isWarmup: false,
+      }));
+      const log: LiftSessionLog = {
+        ...mainLog,
+        sets: [...mainLog.sets, ...accessorySets],
+        targets: {
+          ...mainLog.targets,
+          [accessoryId]: {
+            load: { value: 50, unit: "lb" },
+            band: null,
+            sets: 3,
+            repMin: 8,
+            repMax: 12,
+            targetRir: 2,
+            rampSets: 0,
+          },
+        },
+      };
+      const plan = planWeek(input({ logs: logs(log) }));
+      const main = item(plan, "push_a");
+      const accessory = item(plan, "push_a", 1);
+
+      expect(main.targets.load).toEqual({ value: 45, unit: "lb" });
+      expect(accessory.targets.load).toEqual({ value: 50, unit: "lb" });
+      expect(accessory.reasons).toContain(
+        `${gap} days since your last lift: accessories keep their weight.`,
+      );
+      expect(
+        plan.decisions.find(
+          (decision) => decision.plannedItemId === accessory.id,
+        )?.rules,
+      ).toContain("layoff_accessory_hold");
+    },
+  );
 });
 
 describe("race mode (SPEC §5.2)", () => {

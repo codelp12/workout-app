@@ -195,6 +195,25 @@ function SettingsForm({ settings }: { settings: SettingsData }) {
   return (
     <>
       <Units settings={settings} />
+      <Section title="Training">
+        <ChipGroup
+          type="single"
+          label="Diet phase"
+          options={[
+            { value: "cut", label: "Cut" },
+            { value: "maintain", label: "Maintain" },
+            { value: "bulk", label: "Bulk" },
+          ]}
+          value={settings.dietPhase}
+          onValueChange={(dietPhase) =>
+            void updateSettings(() => ({ dietPhase }))
+          }
+        />
+        <p className="text-sm text-fg-muted">
+          On a cut, a second missed session holds the weight instead of cutting
+          it.
+        </p>
+      </Section>
       <Section title="Equipment">
         <EquipmentEditor settings={settings} />
       </Section>

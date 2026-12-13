@@ -188,6 +188,7 @@ describe("limit band", () => {
       date: "2026-10-19",
       weekType: "loading",
       readiness: "green",
+      dietPhase: "maintain",
       weightUnit: "lb",
       distanceUnit: "mi",
       equipment: DEFAULT_EQUIPMENT,

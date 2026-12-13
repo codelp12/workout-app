@@ -225,6 +225,7 @@ export function progressExercise(
   slot: SlotScheme,
   ctx: EngineContext,
   candidates: readonly ProgressionExercise[] = [],
+  layoffHold = false,
 ): ExercisePrescription {
   const config = ctx.config.lift;
   const rules = config.progression;
@@ -295,7 +296,15 @@ export function progressExercise(
       ctx,
     );
   } else {
-    item = doubleProgression(state, exercise, base, slot, loading, ctx);
+    item = doubleProgression(
+      state,
+      exercise,
+      base,
+      slot,
+      loading,
+      ctx,
+      layoffHold,
+    );
   }
 
   if (state?.blockStall?.status === "counted") {
@@ -377,12 +386,21 @@ function e1rmPrescription(
   });
   if (state.lastOutcome === "stalled" && target?.load) {
     const held = toWeightUnit(target.load, ctx.weightUnit);
-    if (value > held + EPSILON) value = held;
-    item.load = { value, unit: ctx.weightUnit };
-    reasons.push({
-      code: "stall",
-      text: `Second miss in a row: the weight comes from your lowered e1RM, no heavier than last time.`,
-    });
+    if (ctx.dietPhase === "cut") {
+      value = held;
+      item.load = { value, unit: ctx.weightUnit };
+      reasons.push({
+        code: "hold_on_cut",
+        text: "Second miss in a row: same weight as last time while you're on a cut.",
+      });
+    } else {
+      if (value > held + EPSILON) value = held;
+      item.load = { value, unit: ctx.weightUnit };
+      reasons.push({
+        code: "stall",
+        text: `Second miss in a row: the weight comes from your lowered e1RM, no heavier than last time.`,
+      });
+    }
   }
   if (overMax) {
     const max = ctx.config.lift.maxRepsPlusRir - rir;
@@ -407,6 +425,7 @@ function doubleProgression(
   slot: SlotScheme,
   loading: Loading,
   ctx: EngineContext,
+  layoffHold: boolean,
 ): ExercisePrescription {
   const rules = ctx.config.lift.progression;
   const { reasons } = base;
@@ -445,11 +464,21 @@ function doubleProgression(
     state.blockStall?.status === "counted"
       ? state.blockStall.progressionOutcome
       : state.lastOutcome;
+  if (layoffHold) return { ...held, sets: base.sets, repMax: base.repMax };
   if (lastOutcome === "stalled") {
-    reasons.push({
-      code: "cut_after_stall",
-      text: `Second miss in a row: lighter for a fresh run at ${base.repMin}–${base.repMax} reps.`,
-    });
+    const onCut = ctx.dietPhase === "cut";
+    reasons.push(
+      onCut
+        ? {
+            code: "hold_on_cut",
+            text: "Second miss in a row: same weight while you're on a cut.",
+          }
+        : {
+            code: "cut_after_stall",
+            text: `Second miss in a row: lighter for a fresh run at ${base.repMin}–${base.repMax} reps.`,
+          },
+    );
+    if (onCut) return { ...held, sets: base.sets, repMax: base.repMax };
     return {
       ...held,
       ...{ sets: base.sets, repMax: base.repMax },

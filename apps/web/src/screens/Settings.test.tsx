@@ -11,6 +11,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import {
   addDays,
+  defaultSettings,
   localDateAt,
   newId,
   SETTINGS_ID,
@@ -84,6 +85,9 @@ describe("Settings", () => {
     expect(chip("Distance unit", "Miles").getAttribute("aria-checked")).toBe(
       "true",
     );
+    expect(chip("Diet phase", "Maintain").getAttribute("aria-checked")).toBe(
+      "true",
+    );
     expect(
       await screen.findByText("20–1200 lb in 2.5 lb steps (473 weights)"),
     ).toBeTruthy();
@@ -106,10 +110,29 @@ describe("Settings", () => {
     expect(await localDb.outbox.count()).toBe(0);
   });
 
+  it("defaults the diet phase for an older saved settings row", async () => {
+    const settings = {
+      ...defaultSettings("UTC", 0),
+      userId: 1,
+      serverSeq: 1,
+    };
+    Reflect.deleteProperty(settings, "dietPhase");
+    await localDb.rows("settings").put(settings);
+
+    renderSettings();
+
+    await screen.findByRole("radio", { name: "Maintain" });
+    expect(chip("Diet phase", "Maintain").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+  });
+
   it("saves each change to the settings row and the outbox", async () => {
     const user = userEvent.setup();
     renderSettings();
 
+    await screen.findByRole("radio", { name: "Maintain" });
+    await user.click(chip("Diet phase", "Cut"));
     await user.click(await screen.findByRole("radio", { name: "kg" }));
     await waitFor(async () => expect((await saved())?.weightUnit).toBe("kg"));
 
@@ -132,9 +155,10 @@ describe("Settings", () => {
       expect(row?.liftFreeDay).toBe(3);
       expect(row?.longRunDay).toBe(6);
       expect(row?.weightUnit).toBe("kg");
+      expect(row?.dietPhase).toBe("cut");
     });
     const ops = await localDb.outbox.toArray();
-    expect(ops).toHaveLength(5);
+    expect(ops).toHaveLength(6);
     expect(
       ops.every((op) => op.entity === "settings" && op.rowId === SETTINGS_ID),
     ).toBe(true);

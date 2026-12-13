@@ -47,7 +47,11 @@ export function planProvisionalWeek(
       const saved = await db.rows("settings").get(SETTINGS_ID);
       const settings =
         saved && saved.deletedAt === null
-          ? { ...saved, equipment: normalizeEquipment(saved.equipment) }
+          ? {
+              ...saved,
+              equipment: normalizeEquipment(saved.equipment),
+              dietPhase: saved.dietPhase ?? "maintain",
+            }
           : defaultSettings(deviceTimezone(), now);
       const weekStart = weekStartOf(localDateAt(settings.timezone, now));
       if (await db.rows("week").get(weekId(weekStart))) return false;

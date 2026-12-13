@@ -98,7 +98,11 @@ export function ownerSettings(tx: Tx, now: number) {
     .where(eq(settings.id, SETTINGS_ID))
     .get();
   return saved && saved.deletedAt === null
-    ? { ...saved, equipment: normalizeEquipment(saved.equipment) }
+    ? {
+        ...saved,
+        equipment: normalizeEquipment(saved.equipment),
+        dietPhase: saved.dietPhase ?? "maintain",
+      }
     : defaultSettings(serverTimezone(), now);
 }
 

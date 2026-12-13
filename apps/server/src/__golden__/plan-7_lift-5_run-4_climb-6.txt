@@ -409,8 +409,8 @@
 ## 2026-03-09 pm lift push_a support
 - Dumbbell Bench Press: 30lb - 3×6–10 @2 [from_e1rm, stall, block_rir, layoff_short]
 - Standing Dumbbell Press: 30lb - 2×8–12 @2 [from_e1rm, stall, block_rir, layoff_short]
-- Side Lateral Raise: 80lb - 2×12–15 @2 [increase, layoff_short]
-- Standing Dumbbell Triceps Extension: 80lb - 2×10–15 @2 [increase, layoff_short]
+- Side Lateral Raise: 80lb - 2×12–15 @2 [layoff_accessory_hold]
+- Standing Dumbbell Triceps Extension: 80lb - 2×10–15 @2 [layoff_accessory_hold]
 ## 2026-03-10 am lift pull_a support
 - Dumbbell Incline Row: 35lb - 2×10–12 @2 [from_e1rm, stall, block_rir]
 - Reverse Flyes: 85lb - 2×12–15 @2 [increase]

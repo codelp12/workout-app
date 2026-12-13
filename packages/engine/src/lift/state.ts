@@ -19,7 +19,7 @@ import type {
 import { toWeightUnit } from "../units.js";
 
 /** Stored with every `fitness_state` row the lift engine writes. */
-export const LIFT_ENGINE_VERSION = "lift-4";
+export const LIFT_ENGINE_VERSION = "lift-5";
 
 /** One exercise's engine state (SPEC §5.1). */
 export type ExerciseState = {

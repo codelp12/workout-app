@@ -78,7 +78,7 @@ export type EngineConfig = {
       longDays: number;
       /** Load cut for the first session back after a short layoff. */
       shortCut: number;
-      /** Load cut for every session in the first `longCutDays` back after a long one. */
+      /** Load cut on every session in the first `longCutDays` days back after a long one. */
       longCut: number;
       longCutDays: number;
     };
@@ -278,9 +278,9 @@ export const ENGINE_CONFIG: EngineConfig = {
     layoff: {
       shortDays: 7,
       longDays: 14,
-      shortCut: 0.075,
-      longCut: 0.175,
-      longCutDays: 7,
+      shortCut: 0.05,
+      longCut: 0.1,
+      longCutDays: 1,
     },
   },
   run: {
