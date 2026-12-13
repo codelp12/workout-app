@@ -2,6 +2,10 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## Combining any number of planned lifts (#225)
+
+- **An unstarted lift can combine with any number of unstarted lifts in the same date and slot.** One synced `combine` override on the primary records all other plan ids; adding another lift updates that override with the union. New writes use `otherSessionIds`, while clients continue to read the legacy `otherSessionId` shape. (§3.1, §5.4 exception approved by the owner)
+
 ## 2026-11-19: Warm-up checklists (#121)
 
 - **Warm-up lists are a new synced `checklist` entity,** one row per kind (`warmup`, later `stretch` for #122) and session type (`run`, `push`, `pull`, `climb`, `legs`), with ordered items of id, name and detail. The server seeds the defaults from the owner's training program on startup, like the default templates, with fixed ids, and never touches a list that was edited or deleted, so they can be made editable in the app later. The owner chose this over a fixed file in the code. (§4)

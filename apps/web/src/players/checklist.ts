@@ -70,28 +70,33 @@ export async function toggleStretchChecked(
 }
 
 /**
- * The absorbed lift's own unfinished log when it holds ticks, which happens
+ * The absorbed lifts' own unfinished logs when they hold ticks, which happens
  * when a device ticked warm-ups there before it saw the combination (#166).
  */
 export async function absorbedTicks(
   db: LocalDb,
   view: Pick<SessionView, "combinedWith">,
-): Promise<SessionLog | null> {
-  if (!view.combinedWith) return null;
-  const log = await db.rows("session_log").get(sessionLogId(view.combinedWith));
-  return log &&
-    log.deletedAt === null &&
-    log.endedAt === null &&
-    log.checked.length > 0
-    ? log
-    : null;
+): Promise<SessionLog[]> {
+  if (!view.combinedWith?.length) return [];
+  const logs = await db
+    .rows("session_log")
+    .bulkGet(view.combinedWith.map(sessionLogId));
+  return logs.filter(
+    (log): log is SessionLog =>
+      log != null &&
+      log.deletedAt === null &&
+      log.endedAt === null &&
+      log.checked.length > 0,
+  );
 }
 
-/** Both logs' ticks, in order, without repeats. */
+/** Own and absorbed logs' ticks, in order, without repeats. */
 export const mergeChecked = (
   own: readonly string[],
-  absorbed: SessionLog | null,
-): string[] => [...new Set([...own, ...(absorbed?.checked ?? [])])];
+  absorbed: readonly SessionLog[],
+): string[] => [
+  ...new Set([...own, ...absorbed.flatMap((log) => log.checked)]),
+];
 
 async function applyToggle(
   db: LocalDb,
@@ -127,18 +132,21 @@ async function applyToggle(
     },
     now,
   );
-  // Only an untick touches the absorbed log, so its other ticks survive a split.
-  if (unticked && absorbed?.checked.includes(itemId)) {
-    await saveRow(
-      db,
-      "session_log",
-      {
-        ...absorbed,
-        checked: absorbed.checked.filter((id) => id !== itemId),
-        updatedAt: now,
-      },
-      now,
-    );
+  // Only an untick touches absorbed logs, so their other ticks survive a split.
+  if (unticked) {
+    for (const log of absorbed) {
+      if (!log.checked.includes(itemId)) continue;
+      await saveRow(
+        db,
+        "session_log",
+        {
+          ...log,
+          checked: log.checked.filter((id) => id !== itemId),
+          updatedAt: now,
+        },
+        now,
+      );
+    }
   }
 }
 

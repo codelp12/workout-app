@@ -48,6 +48,7 @@ const viewOf = (session: PlannedSession): SessionView => ({
   title: "Push A",
   items: [],
   exerciseNames: new Map(),
+  combineCandidates: [],
 });
 
 describe("checklistSessionType", () => {
@@ -232,29 +233,53 @@ describe("combined workout ticks (#166)", () => {
   const db = openLocalDb("checklist-combined-test");
   const primary = plannedSession();
   const absorbed = plannedSession({ workoutType: "pull_a" });
-  const view: SessionView = { ...viewOf(primary), combinedWith: absorbed.id };
+  const absorbedAlso = plannedSession({ workoutType: "legs_a" });
+  const view: SessionView = {
+    ...viewOf(primary),
+    combinedWith: [absorbed.id, absorbedAlso.id],
+  };
   const absorbedLogId = sessionLogId(absorbed.id);
+  const absorbedAlsoLogId = sessionLogId(absorbedAlso.id);
 
   // A device that hadn't seen the combination ticked a warm-up on the absorbed lift.
   beforeEach(async () => {
     await Promise.all(db.tables.map((t) => t.clear()));
-    await db.rows("session_log").put({
-      id: absorbedLogId,
-      userId: 1,
-      createdAt: 500,
-      updatedAt: 500,
-      deletedAt: null,
-      serverSeq: 3,
-      plannedSessionId: absorbed.id,
-      modality: "lift",
-      startedAt: 500,
-      endedAt: null,
-      localDate: "2026-11-17",
-      timezone: "UTC",
-      rpe: null,
-      notes: null,
-      checked: ["band-pull-aparts"],
-    });
+    await db.rows("session_log").bulkPut([
+      {
+        id: absorbedLogId,
+        userId: 1,
+        createdAt: 500,
+        updatedAt: 500,
+        deletedAt: null,
+        serverSeq: 3,
+        plannedSessionId: absorbed.id,
+        modality: "lift",
+        startedAt: 500,
+        endedAt: null,
+        localDate: "2026-11-17",
+        timezone: "UTC",
+        rpe: null,
+        notes: null,
+        checked: ["band-pull-aparts"],
+      },
+      {
+        id: absorbedAlsoLogId,
+        userId: 1,
+        createdAt: 500,
+        updatedAt: 500,
+        deletedAt: null,
+        serverSeq: 3,
+        plannedSessionId: absorbedAlso.id,
+        modality: "lift",
+        startedAt: 500,
+        endedAt: null,
+        localDate: "2026-11-17",
+        timezone: "UTC",
+        rpe: null,
+        notes: null,
+        checked: ["band-pull-aparts", "neck-rolls"],
+      },
+    ]);
   });
 
   const checkedOf = async (id: string) =>
@@ -263,6 +288,7 @@ describe("combined workout ticks (#166)", () => {
   it("shows the absorbed lift's ticks in the combined workout", async () => {
     expect((await readLiftSession(db, view)).checked).toEqual([
       "band-pull-aparts",
+      "neck-rolls",
     ]);
     expect((await readLiftSession(db, viewOf(primary))).checked).toEqual([]);
   });
@@ -271,9 +297,14 @@ describe("combined workout ticks (#166)", () => {
     await toggleChecked(db, view, "arm-circles", "UTC", 1000);
     expect(await checkedOf(sessionLogId(primary.id))).toEqual(["arm-circles"]);
     expect(await checkedOf(absorbedLogId)).toEqual(["band-pull-aparts"]);
+    expect(await checkedOf(absorbedAlsoLogId)).toEqual([
+      "band-pull-aparts",
+      "neck-rolls",
+    ]);
     expect((await readLiftSession(db, view)).checked).toEqual([
       "arm-circles",
       "band-pull-aparts",
+      "neck-rolls",
     ]);
   });
 
@@ -281,6 +312,7 @@ describe("combined workout ticks (#166)", () => {
     await toggleChecked(db, view, "band-pull-aparts", "UTC", 1000);
     expect(await checkedOf(sessionLogId(primary.id))).toEqual([]);
     expect(await checkedOf(absorbedLogId)).toEqual([]);
+    expect(await checkedOf(absorbedAlsoLogId)).toEqual(["neck-rolls"]);
   });
 
   it("copies them onto the combined log when it is finished", async () => {
@@ -288,7 +320,12 @@ describe("combined workout ticks (#166)", () => {
     await finishSession(db, view, { rpe: 7, notes: null }, 2000);
     expect(await checkedOf(sessionLogId(primary.id))).toEqual([
       "band-pull-aparts",
+      "neck-rolls",
     ]);
     expect(await checkedOf(absorbedLogId)).toEqual(["band-pull-aparts"]);
+    expect(await checkedOf(absorbedAlsoLogId)).toEqual([
+      "band-pull-aparts",
+      "neck-rolls",
+    ]);
   });
 });

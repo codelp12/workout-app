@@ -83,11 +83,16 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
 
   await page.getByRole("button", { name: "Legs A, PM, can combine" }).click();
   await page.getByRole("button", { name: "Open session" }).click();
-  await page.getByRole("button", { name: "Combine with Legs B" }).click();
+  await page.getByRole("button", { name: "Combine workouts" }).click();
   const confirmation = page.getByRole("dialog", { name: "Combine workouts?" });
-  await expect(confirmation).toContainText("both planned lifts");
+  await expect(confirmation).toContainText(
+    "Finishing it will count toward every planned lift.",
+  );
+  await expect(
+    confirmation.getByRole("checkbox", { name: "Legs B" }),
+  ).toBeChecked();
   await confirmation
-    .getByRole("button", { name: "Combine workouts", exact: true })
+    .getByRole("button", { name: "Combine 2 workouts", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Legs A + Legs B", exact: true }),

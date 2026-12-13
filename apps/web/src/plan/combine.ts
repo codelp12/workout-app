@@ -8,11 +8,11 @@ import type { LocalDb } from "../sync/local-db";
 import { saveRow } from "../sync/writes";
 import { latestMoves, placeSession, samePlacement } from "./moves";
 
-/** Creates the shared plan only if both lifts are still eligible. */
+/** Adds the selected lifts to a shared plan if they are still eligible. */
 export async function combineLifts(
   db: LocalDb,
   primaryId: string,
-  otherId: string,
+  otherIds: string[],
   now = Date.now(),
 ): Promise<boolean> {
   const plans = db.rows("planned_session");
@@ -30,33 +30,49 @@ export async function combineLifts(
       const rows = await plans.toArray();
       const current = await logs.toArray();
       const changes = await overrides.toArray();
-      const pairs = liftCombinations(
+      const combinations = liftCombinations(
         changes,
         rows,
         current,
         await sets.toArray(),
       );
-      const paired = new Set([...pairs.keys(), ...pairs.values()]);
+      const absorbed = new Set([...combinations.values()].flat());
+      const paired = new Set([...combinations.keys(), ...absorbed]);
       const started = new Set(
         current.filter((l) => l.deletedAt === null).map((l) => l.id),
       );
+      const primary = rows.find(
+        (p) =>
+          p.id === primaryId &&
+          p.deletedAt === null &&
+          p.modality === "lift" &&
+          p.status === "planned" &&
+          !absorbed.has(p.id) &&
+          !started.has(sessionLogId(p.id)),
+      );
+      if (
+        !primary ||
+        otherIds.length === 0 ||
+        new Set(otherIds).size !== otherIds.length
+      )
+        return false;
       const available = rows.filter(
         (p) =>
           p.deletedAt === null &&
           p.modality === "lift" &&
           p.status === "planned" &&
+          p.id !== primaryId &&
           !paired.has(p.id) &&
           !started.has(sessionLogId(p.id)),
       );
-      const primary = available.find((p) => p.id === primaryId);
-      if (!primary || primaryId === otherId) return false;
       const moves = latestMoves(changes);
       const placement = placeSession(primary, moves);
-      const others = available.filter(
-        (p) =>
-          p !== primary && samePlacement(placement, placeSession(p, moves)),
+      const candidates = available.filter((p) =>
+        samePlacement(placement, placeSession(p, moves)),
       );
-      if (others.length !== 1 || others[0]?.id !== otherId) return false;
+      const candidateIds = new Set(candidates.map((p) => p.id));
+      if (otherIds.some((id) => !candidateIds.has(id))) return false;
+      const others = [...(combinations.get(primaryId) ?? []), ...otherIds];
 
       const id = combineOverrideId(primaryId);
       const previous = await overrides.get(id);
@@ -72,7 +88,7 @@ export async function combineLifts(
           kind: "combine",
           plannedSessionId: primaryId,
           weekId: primary.weekId,
-          data: { otherSessionId: otherId },
+          data: { otherSessionIds: others },
           opId,
           supersededAt: null,
         },

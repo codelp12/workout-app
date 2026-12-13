@@ -1,18 +1,19 @@
 import {
   combineOverrideDataSchema,
+  combineOverrideOtherSessionIds,
   type PlanOverride,
   type PlannedSession,
   type SessionLog,
   type SetLog,
 } from "./entities.js";
 
-/** Active pairs, keyed by the plan that owns the shared log. */
+/** Active combinations, keyed by the plan that owns the shared log. */
 export function liftCombinations(
   overrides: readonly PlanOverride[],
   plans: readonly PlannedSession[],
   logs: readonly SessionLog[],
   sets: readonly Pick<SetLog, "sessionLogId" | "deletedAt">[],
-): Map<string, string> {
+): Map<string, string[]> {
   const lifts = new Map(
     plans
       .filter(
@@ -36,7 +37,7 @@ export function liftCombinations(
     liveLogs.filter((l) => l.endedAt !== null).map((l) => l.plannedSessionId),
   );
   const used = new Set<string>();
-  const pairs = new Map<string, string>();
+  const combinations = new Map<string, string[]>();
   const merges = overrides
     .filter(
       (o) =>
@@ -46,18 +47,26 @@ export function liftCombinations(
   for (const { plannedSessionId: primary, data } of merges) {
     const parsed = combineOverrideDataSchema.safeParse(data);
     if (!parsed.success || primary === null || !lifts.has(primary)) continue;
-    const other = parsed.data.otherSessionId;
-    if (
-      other === primary ||
-      lifts.get(other)?.status !== "planned" ||
-      (logged.has(other) && !finished.has(primary)) ||
-      used.has(primary) ||
-      used.has(other)
-    )
-      continue;
-    pairs.set(primary, other);
+    if (used.has(primary)) continue;
+    const included = new Set<string>();
+    const others = combineOverrideOtherSessionIds(parsed.data).filter(
+      (other) => {
+        if (
+          other === primary ||
+          lifts.get(other)?.status !== "planned" ||
+          (logged.has(other) && !finished.has(primary)) ||
+          used.has(other) ||
+          included.has(other)
+        )
+          return false;
+        included.add(other);
+        return true;
+      },
+    );
+    if (others.length === 0) continue;
+    combinations.set(primary, others);
     used.add(primary);
-    used.add(other);
+    for (const other of others) used.add(other);
   }
-  return pairs;
+  return combinations;
 }

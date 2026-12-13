@@ -154,31 +154,93 @@ const slot = async (name: string) =>
   within(await screen.findByRole("region", { name }));
 
 describe("Today", () => {
-  it("confirms a same-slot lift combination and credits both plans through one log", async () => {
+  it("shows the singular combine hint for one same-slot candidate", async () => {
+    await localDb
+      .rows("planned_session")
+      .put(session({ workoutType: "pull_a" }));
+    renderAt("/");
+    expect(await screen.findByText("Can combine with Pull A")).toBeTruthy();
+  });
+
+  it("combines same-slot lifts, adds another before starting, and credits all plans", async () => {
     const pull = session({ workoutType: "pull_a", slot: "pm" });
+    const legs = session({ workoutType: "legs_a", slot: "pm" });
+    const fourth = session({ workoutType: "pull_b", slot: "pm" });
     const row = (await localDb.rows("planned_item").toArray()).find(
       (i) => i.plannedSessionId === push.id,
     )!;
-    await localDb.rows("planned_session").put(pull);
-    await localDb
-      .rows("planned_item")
-      .put({ ...row, id: newId(), plannedSessionId: pull.id });
-    expect(await combineLifts(localDb, push.id, pull.id)).toBe(false);
+    await localDb.rows("planned_session").bulkPut([pull, legs, fourth]);
+    await localDb.rows("planned_item").bulkPut([
+      { ...row, id: newId(), plannedSessionId: pull.id },
+      { ...row, id: newId(), plannedSessionId: legs.id },
+      { ...row, id: newId(), plannedSessionId: fourth.id },
+    ]);
+    expect(
+      await combineLifts(localDb, push.id, [pull.id, legs.id, fourth.id]),
+    ).toBe(false);
     await moveSession(localDb, pull, pull, push);
+    await moveSession(localDb, legs, legs, push);
+    await moveSession(localDb, fourth, fourth, push);
+    expect(await combineLifts(localDb, push.id, [pull.id, newId()])).toBe(
+      false,
+    );
     const staleView = (await readSession(pull.id))!;
+    const candidateViews = (await readSession(push.id))!.combineCandidates;
+    const candidateIds = candidateViews.map((candidate) => candidate.id);
+    const candidateTitles = candidateViews.map((candidate) => candidate.title);
+    const candidateList = `${candidateTitles.slice(0, -1).join(", ")} and ${candidateTitles[candidateTitles.length - 1]}`;
+    const selectedIds = candidateIds.filter(
+      (id) => id === pull.id || id === legs.id,
+    );
+    const initialTitle = [
+      "Push A",
+      ...selectedIds.map(
+        (id) => candidateViews.find((candidate) => candidate.id === id)!.title,
+      ),
+    ].join(" + ");
     const user = userEvent.setup();
     renderAt("/");
+    expect(
+      await screen.findByText(`Can combine with ${candidateList}`),
+    ).toBeTruthy();
     await user.click(
       await screen.findByRole("button", { name: "Preview Push A" }),
     );
     const offer = await screen.findByRole("button", {
-      name: "Combine with Pull A",
+      name: "Combine workouts",
     });
     await user.click(offer);
     const confirmation = await screen.findByRole("dialog", {
       name: "Combine workouts?",
     });
-    expect(confirmation.textContent).toContain("both planned lifts");
+    expect(confirmation.textContent).toContain(
+      "Finishing it will count toward every planned lift.",
+    );
+    const pullCheckbox = within(confirmation).getByRole("checkbox", {
+      name: "Pull A",
+    });
+    const legsCheckbox = within(confirmation).getByRole("checkbox", {
+      name: "Legs A",
+    });
+    const fourthCheckbox = within(confirmation).getByRole("checkbox", {
+      name: "Pull B",
+    });
+    expect((pullCheckbox as HTMLInputElement).checked).toBe(true);
+    expect((legsCheckbox as HTMLInputElement).checked).toBe(true);
+    expect((fourthCheckbox as HTMLInputElement).checked).toBe(true);
+    await user.click(pullCheckbox);
+    await user.click(legsCheckbox);
+    await user.click(fourthCheckbox);
+    const confirm = within(confirmation).getByRole("button", {
+      name: "Combine 1 workouts",
+    });
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    await user.click(pullCheckbox);
+    await user.click(legsCheckbox);
+    const confirmThree = within(confirmation).getByRole("button", {
+      name: "Combine 3 workouts",
+    });
+    expect((confirmThree as HTMLButtonElement).disabled).toBe(false);
     expect(
       await localDb
         .rows("plan_override")
@@ -186,20 +248,42 @@ describe("Today", () => {
         .count(),
     ).toBe(0);
     await user.click(
-      within(confirmation).getByRole("button", { name: "Combine workouts" }),
+      within(confirmation).getByRole("button", {
+        name: "Combine 3 workouts",
+      }),
     );
-    await screen.findByRole("heading", { level: 1, name: "Push A + Pull A" });
+    await screen.findByRole("heading", { level: 1, name: initialTitle });
 
     const view = (await readSession(pull.id))!;
     expect(view.session.id).toBe(push.id);
+    expect(view.title).toBe(initialTitle);
+    expect(view.items.map((planned) => planned.plannedSessionId)).toEqual([
+      push.id,
+      ...selectedIds,
+    ]);
     const { cards } = await readLiftSession(localDb, view);
     expect(cards).toHaveLength(1);
-    expect(cards[0]?.targets.sets).toBe(6);
+    expect(cards[0]?.targets.sets).toBe(9);
+    expect((await readSession(push.id))?.combineCandidates).toEqual([
+      { id: fourth.id, title: "Pull B" },
+    ]);
+    expect(await combineLifts(localDb, push.id, [fourth.id])).toBe(true);
+    const extended = (await readSession(fourth.id))!;
+    const extendedTitle = `${initialTitle} + Pull B`;
+    expect(extended.title).toBe(extendedTitle);
+    expect(extended.items.map((planned) => planned.plannedSessionId)).toEqual([
+      push.id,
+      ...selectedIds,
+      fourth.id,
+    ]);
+    expect(
+      (await readLiftSession(localDb, extended)).cards[0]?.targets.sets,
+    ).toBe(12);
     const preview = within(
       screen.getByRole("region", { name: "Workout overview" }),
     );
     expect(await preview.findByText(bench.name)).toBeTruthy();
-    expect(preview.getByText(/^6 ×/)).toBeTruthy();
+    expect(await preview.findByText(/^12 ×/)).toBeTruthy();
     expect(await localDb.rows("session_log").count()).toBe(0);
     await user.click(preview.getByRole("button", { name: "Start workout" }));
     await screen.findByRole("region", { name: "Lift player" });
@@ -209,7 +293,9 @@ describe("Today", () => {
     expect((await readSession(pull.id))?.inProgress).toBe(true);
     await user.click(screen.getByRole("button", { name: "Back" }));
     await user.click(
-      await screen.findByRole("button", { name: "Resume Push A + Pull A" }),
+      await screen.findByRole("button", {
+        name: `Resume ${extendedTitle}`,
+      }),
     );
     const player = within(
       await screen.findByRole("region", { name: "Lift player" }),
@@ -219,14 +305,20 @@ describe("Today", () => {
     await player.findByRole("list", { name: "Sets" });
     await startLift(localDb, staleView, { timezone: "UTC" });
     expect((await readSession(pull.id))?.session.id).toBe(push.id);
-    expect((await readSession(push.id))?.combinedWith).toBe(pull.id);
-    await finishSession(localDb, view, { rpe: 8, notes: null });
+    expect((await readSession(push.id))?.combinedWith).toEqual([
+      ...selectedIds,
+      fourth.id,
+    ]);
+    await finishSession(localDb, extended, { rpe: 8, notes: null });
     expect((await weekPlan(weekStartOf(today))).tally.current.lift).toEqual({
-      planned: 2,
-      done: 2,
+      planned: 4,
+      done: 4,
     });
     expect(await readHistory(localDb)).toMatchObject([
-      { log: { plannedSessionId: push.id }, title: "Push A + Pull A" },
+      {
+        log: { plannedSessionId: push.id },
+        title: extendedTitle,
+      },
     ]);
     expect((await readSession(pull.id))?.session.status).toBe("done");
   });
@@ -235,7 +327,7 @@ describe("Today", () => {
     const pull = session({ workoutType: "pull_a" });
     await localDb.rows("planned_session").put(pull);
     const now = Date.now();
-    expect(await combineLifts(localDb, push.id, pull.id, now)).toBe(true);
+    expect(await combineLifts(localDb, push.id, [pull.id], now)).toBe(true);
     const finished = {
       ...sync,
       id: sessionLogId(push.id),
@@ -283,7 +375,7 @@ describe("Today", () => {
       curl.id,
     );
     await localDb.rows("planned_item").put(pullItem);
-    expect(await combineLifts(localDb, push.id, pull.id)).toBe(true);
+    expect(await combineLifts(localDb, push.id, [pull.id])).toBe(true);
 
     const user = userEvent.setup();
     renderAt(`/session/${push.id}`);
@@ -345,8 +437,13 @@ describe("Today", () => {
   it("rejects pairs on different dates or once either lift has started", async () => {
     const pull = session({ workoutType: "pull_a", date: addDays(today, 1) });
     await localDb.rows("planned_session").put(pull);
-    expect(await combineLifts(localDb, push.id, pull.id)).toBe(false);
+    expect(await combineLifts(localDb, push.id, [])).toBe(false);
+    expect(await combineLifts(localDb, push.id, [push.id])).toBe(false);
+    expect(await combineLifts(localDb, push.id, [pull.id])).toBe(false);
     await moveSession(localDb, pull, pull, push);
+    expect(await combineLifts(localDb, push.id, [pull.id, push.id])).toBe(
+      false,
+    );
     const view = (await readSession(push.id))!;
     const { cards } = await readLiftSession(localDb, view);
     await logSet(
@@ -360,8 +457,8 @@ describe("Today", () => {
         equipment: DEFAULT_EQUIPMENT,
       },
     );
-    expect(await combineLifts(localDb, push.id, pull.id)).toBe(false);
-    expect(await combineLifts(localDb, pull.id, push.id)).toBe(false);
+    expect(await combineLifts(localDb, push.id, [pull.id])).toBe(false);
+    expect(await combineLifts(localDb, pull.id, [push.id])).toBe(false);
   });
   it("lists today's sessions by slot with a coach note", async () => {
     renderAt("/");

@@ -77,7 +77,7 @@ function SessionButton({
     SLOT_LABELS[view.session.slot],
     status,
     isMoved(view) && "moved",
-    view.combineCandidate && "can combine",
+    view.combineCandidates.length > 0 && "can combine",
   ]
     .filter(Boolean)
     .join(", ");
@@ -99,7 +99,7 @@ function SessionButton({
       <span className="truncate text-xs text-fg-muted tabular-nums">
         {status ?? sessionSummary(view)}
       </span>
-      {view.combineCandidate && (
+      {view.combineCandidates.length > 0 && (
         <span className="truncate text-xs text-fg-muted">Can combine</span>
       )}
     </button>

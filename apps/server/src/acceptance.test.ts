@@ -88,10 +88,12 @@ const set = (sessionLogId: string, index: number, isWarmup = false) =>
     .run();
 
 describe("checkWeek", () => {
-  it("credits both planned lifts through one finished log", () => {
+  it("credits every absorbed lift through one finished log", () => {
     const date = "2026-11-09";
     const push = plan(date);
     const pull = plan(date, { workoutType: "pull_a" });
+    const legs = plan(date, { workoutType: "legs_a" });
+    const pullB = plan(date, { workoutType: "pull_b" });
     const id = sessionLogId(push.id);
     db.insert(planOverride)
       .values({
@@ -100,16 +102,23 @@ describe("checkWeek", () => {
         plannedSessionId: push.id,
         weekId: null,
         kind: "combine",
-        data: { otherSessionId: pull.id },
+        data: { otherSessionIds: [pull.id, legs.id, pullB.id] },
         opId: newId(),
         supersededAt: null,
       })
       .run();
     log(date, { id, plannedSessionId: push.id });
-    expect(checkWeek(db, date).sessions).toMatchObject([
-      { logId: id, title: "pull_a", status: "finished" },
-      { logId: id, title: "push_a", status: "finished" },
+    const sessions = checkWeek(db, date).sessions;
+    expect(sessions).toHaveLength(4);
+    expect(sessions.map((s) => s.title).sort()).toEqual([
+      "legs_a",
+      "pull_a",
+      "pull_b",
+      "push_a",
     ]);
+    expect(
+      sessions.every((s) => s.logId === id && s.status === "finished"),
+    ).toBe(true);
   });
   it("matches planned sessions to their logs and flags what's missing", () => {
     const push = plan("2026-11-09");

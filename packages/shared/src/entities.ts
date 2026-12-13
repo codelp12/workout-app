@@ -417,9 +417,19 @@ export const addOverrideDataSchema = z.object({
 });
 export type AddOverrideData = z.infer<typeof addOverrideDataSchema>;
 
-export const combineOverrideDataSchema = z.object({
-  otherSessionId: z.uuid(),
-});
+export const combineOverrideDataSchema = z.union([
+  z.object({ otherSessionIds: z.array(z.uuid()).min(1) }),
+  z.object({ otherSessionId: z.uuid() }),
+]);
+export type CombineOverrideData = z.infer<typeof combineOverrideDataSchema>;
+
+export function combineOverrideOtherSessionIds(
+  data: CombineOverrideData,
+): string[] {
+  return "otherSessionIds" in data
+    ? data.otherSessionIds
+    : [data.otherSessionId];
+}
 
 // --- Checklists --------------------------------------------------------------
 
