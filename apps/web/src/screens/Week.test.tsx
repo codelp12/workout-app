@@ -153,6 +153,23 @@ describe("Week", () => {
     expect(current?.getAttribute("aria-label")).toBe(formatLongDate(today));
   });
 
+  it("keeps the short combine hint when several lifts are available", async () => {
+    await localDb
+      .rows("planned_session")
+      .bulkPut([
+        session({ workoutType: "pull_a" }),
+        session({ workoutType: "legs_a" }),
+      ]);
+    renderAt("/week");
+    const button = await (
+      await day(0)
+    ).findByRole("button", {
+      name: "Push A, AM, can combine",
+    });
+    expect(within(button).getByText("Can combine")).toBeTruthy();
+    expect(button.textContent).not.toContain("Pull A");
+  });
+
   it("filters to one modality, in the URL", async () => {
     const user = userEvent.setup();
     renderAt("/week");

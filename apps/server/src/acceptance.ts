@@ -113,7 +113,7 @@ export function checkWeek(db: Db, weekStart: string): WeekCheck {
       .all()
       .map((l) => [l.id, l]),
   );
-  const pairs = liftCombinations(
+  const combinations = liftCombinations(
     db
       .select()
       .from(planOverride)
@@ -136,7 +136,9 @@ export function checkWeek(db: Db, weekStart: string): WeekCheck {
       .all(),
   );
   const absorbed = new Map(
-    [...pairs].map(([primary, other]) => [other, primary]),
+    [...combinations].flatMap(([primary, others]) =>
+      others.map((other) => [other, primary] as const),
+    ),
   );
   // Where each session ended up: the day it was logged, else where the owner
   // moved it, else where it was planned.

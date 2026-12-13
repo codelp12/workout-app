@@ -2,6 +2,10 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-13: Combining any number of planned lifts (#225)
+
+- **An unstarted lift can combine with any number of unstarted lifts in the same date and slot.** One synced `combine` override on the primary records all other plan ids; adding another lift updates that override with the union. New writes use `otherSessionIds`, while clients continue to read the legacy `otherSessionId` shape. The owner asked for this in report d907858a. (§3.1)
+
 ## 2026-11-19: Warm-up checklists (#121)
 
 - **Warm-up lists are a new synced `checklist` entity,** one row per kind (`warmup`, later `stretch` for #122) and session type (`run`, `push`, `pull`, `climb`, `legs`), with ordered items of id, name and detail. The server seeds the defaults from the owner's training program on startup, like the default templates, with fixed ids, and never touches a list that was edited or deleted, so they can be made editable in the app later. The owner chose this over a fixed file in the code. (§4)
@@ -488,7 +492,7 @@ Options considered:
 
 ## Combining two planned lifts (#157)
 
-- **Two unstarted lifts in the same date and AM/PM slot can be combined after confirmation.** Opening either lift lets the owner combine it with the other. A synced `combine` plan override records the pair; the selected lift owns the single log, and both original plans get completion credit. No database migration is needed. (§3.1, §5.4 exception approved by the owner)
+- **Two unstarted lifts in the same date and AM/PM slot can be combined after confirmation.** Opening either lift lets the owner combine it with the other. A synced `combine` plan override records the pair; the selected lift owns the single log, and both original plans get completion credit. No database migration is needed. The owner asked for this in report d907858a. (§3.1)
 - **The selected lift comes first.** When both include the same exercise, it appears once with the active set targets added together and the first active prescription's other targets. The selected lift supplies the session-level warm-up and stretch checklists.
 - **Ticks made on the absorbed lift's own log join the combined workout** (#166). A device that hadn't seen the combination can tick warm-ups on the absorbed lift without logging sets, which leaves the combination in place. The combined workout shows both logs' ticks. New ticks go on the selected lift's log, and finishing copies the absorbed ones onto it. The absorbed log only changes when one of its ticks is unticked, so a sync can't erase a tick and a split leaves each tick with its own lift.
 

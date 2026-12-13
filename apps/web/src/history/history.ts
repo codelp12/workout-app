@@ -146,8 +146,10 @@ async function historyContext(
   const planIds = new Set(
     logs.flatMap((l) => {
       if (!l.plannedSessionId) return [];
-      const other = combinations.get(l.plannedSessionId);
-      return other ? [l.plannedSessionId, other] : [l.plannedSessionId];
+      return [
+        l.plannedSessionId,
+        ...(combinations.get(l.plannedSessionId) ?? []),
+      ];
     }),
   );
   const sessions = new Map(
@@ -182,18 +184,31 @@ async function historyContext(
                   null,
               )
             : `${modalityStyles[log.modality].label} session`;
-      const otherId =
-        log.plannedSessionId && combinations.get(log.plannedSessionId);
-      const other = otherId && sessions.get(otherId);
+      const otherIds = log.plannedSessionId
+        ? (combinations.get(log.plannedSessionId) ?? [])
+        : [];
+      const others = otherIds.flatMap((id) => {
+        const other = sessions.get(id);
+        return other ? [other] : [];
+      });
       return [
         log.id,
-        other
-          ? `${title} + ${sessionTitle(other, (other.templateId && templateNames.get(other.templateId)) || null)}`
-          : title,
+        [
+          title,
+          ...others.map((other) =>
+            sessionTitle(
+              other,
+              (other.templateId && templateNames.get(other.templateId)) || null,
+            ),
+          ),
+        ].join(" + "),
       ];
     }),
   );
-  return { names, absorbed: new Set(combinations.values()) };
+  return {
+    names,
+    absorbed: new Set([...combinations.values()].flat()),
+  };
 }
 
 /** Every logged session, newest first, including ones not finished yet. */

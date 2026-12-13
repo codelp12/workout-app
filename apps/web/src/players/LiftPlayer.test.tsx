@@ -790,7 +790,7 @@ describe("swap, skip, add set and warm-ups", () => {
     };
     await localDb.rows("planned_item").bulkPut([first, second, skipped]);
     await localDb.rows("planned_session").put(pull);
-    expect(await combineLifts(localDb, legs.id, pull.id)).toBe(true);
+    expect(await combineLifts(localDb, legs.id, [pull.id])).toBe(true);
     await skipItem(localDb, skipped, pull, true);
 
     const view = (await readSession(legs.id))!;

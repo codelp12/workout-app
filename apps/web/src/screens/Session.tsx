@@ -182,9 +182,7 @@ export function Session() {
           {formatLongDate(session.date)}, {session.slot.toUpperCase()}
         </span>
       </p>
-      {view.combineCandidate && (
-        <CombineWorkouts view={view} other={view.combineCandidate} />
-      )}
+      {view.combineCandidates.length > 0 && <CombineWorkouts view={view} />}
       <Player key={session.id} view={view} />
     </Screen>
   );

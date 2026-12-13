@@ -208,7 +208,7 @@ describe("POST /api/sync/push", () => {
       kind: "combine",
       plannedSessionId: primaryId,
       weekId: null,
-      data: { otherSessionId: newId() },
+      data: { otherSessionIds: [newId()] },
       opId,
       supersededAt: null,
     } satisfies UpsertData<"plan_override">;

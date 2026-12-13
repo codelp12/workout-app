@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { newId, type Template } from "@workout-app/shared";
+import { combineOverrideId, newId, type Template } from "@workout-app/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { testExercise } from "../library/test-exercise";
 import { openLocalDb } from "../sync/local-db";
@@ -75,6 +75,33 @@ describe("readHistory", () => {
     await db.rows("run_log").put(rows.run(changed, { workoutType: "easy" }));
     const [entry] = await readHistory(db);
     expect(entry?.title).toBe("Easy run");
+  });
+
+  it("joins every planned lift in a combined history title", async () => {
+    const primary = rows.planned();
+    const pull = rows.planned({ workoutType: "pull_a" });
+    const legs = rows.planned({ workoutType: "legs_a" });
+    const log = rows.log({ plannedSessionId: primary.id });
+    await db.rows("planned_session").bulkPut([primary, pull, legs]);
+    await db.rows("session_log").put(log);
+    await db.rows("plan_override").put({
+      id: combineOverrideId(primary.id),
+      userId: 1,
+      createdAt: 0,
+      updatedAt: 1,
+      deletedAt: null,
+      serverSeq: 1,
+      kind: "combine",
+      plannedSessionId: primary.id,
+      weekId: null,
+      data: { otherSessionIds: [pull.id, legs.id] },
+      opId: newId(),
+      supersededAt: null,
+    });
+
+    expect((await readHistory(db)).map((entry) => entry.title)).toEqual([
+      "Push A + Pull A + Legs A",
+    ]);
   });
 
   it("keeps an unfinished session, without a duration", async () => {

@@ -89,7 +89,7 @@ export async function readLiftSession(
     ...overrides.added.filter(
       (i) =>
         i.plannedSessionId === view.session.id ||
-        i.plannedSessionId === view.combinedWith,
+        view.combinedWith?.includes(i.plannedSessionId),
     ),
   ];
   const exerciseOf = (item: AddedItem) =>
@@ -193,7 +193,7 @@ export async function readLiftSession(
   return {
     log: ownLog,
     checked: mergeChecked(ownLog?.checked ?? [], await absorbedTicks(db, view)),
-    cards: view.combinedWith ? mergeDuplicateCards(cards) : cards,
+    cards: view.combinedWith?.length ? mergeDuplicateCards(cards) : cards,
     library: exercises.sort((a, b) => a.name.localeCompare(b.name)),
   };
 }

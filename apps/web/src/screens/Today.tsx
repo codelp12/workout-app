@@ -30,6 +30,11 @@ import { Screen } from "./Screen";
 
 const SLOT_LABELS: Record<DaySlot, string> = { am: "AM", pm: "PM" };
 
+const listWithAnd = (names: string[]) =>
+  names.length < 2
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
 function SessionCard({ view }: { view: SessionView }) {
   const navigate = useNavigate();
   const { session, title } = view;
@@ -91,9 +96,12 @@ function SessionCard({ view }: { view: SessionView }) {
           <span className="text-fg-muted tabular-nums">{summary}</span>
         )}
         {view.inProgress && <span className="font-medium">In progress</span>}
-        {view.combineCandidate && (
+        {view.combineCandidates.length > 0 && (
           <span className="text-sm text-fg-muted">
-            Can combine with {view.combineCandidate.title}
+            Can combine with{" "}
+            {listWithAnd(
+              view.combineCandidates.map((candidate) => candidate.title),
+            )}
           </span>
         )}
       </div>

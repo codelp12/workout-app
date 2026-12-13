@@ -40,8 +40,8 @@ export type SessionView = {
   items: PlannedItem[];
   /** Names of the items' exercises, by id. */
   exerciseNames: Map<string, string>;
-  combinedWith?: string;
-  combineCandidate?: { id: string; title: string };
+  combinedWith?: string[];
+  combineCandidates: { id: string; title: string }[];
 };
 
 // Item targets are the engine's prescription minus its reasons (#47).
@@ -236,14 +236,16 @@ async function placedSessions(includeMoved = false): Promise<Placed[]> {
   const byLogId = new Map(
     logs.filter((l) => l.deletedAt === null).map((l) => [l.id, l]),
   );
-  const pairs = liftCombinations(
+  const combinations = liftCombinations(
     overrides,
     sessions,
     logs,
     await localDb.rows("set_log").toArray(),
   );
   const absorbed = new Map(
-    [...pairs].map(([primary, other]) => [other, primary]),
+    [...combinations].flatMap(([primary, others]) =>
+      others.map((other) => [other, primary] as const),
+    ),
   );
   return sessions.map((s) => {
     const combinedInto = absorbed.get(s.id);
@@ -259,7 +261,7 @@ async function placedSessions(includeMoved = false): Promise<Placed[]> {
         status: finished && s.status === "planned" ? "done" : s.status,
       },
       planned: { date: s.date, slot: s.slot },
-      combinedWith: pairs.get(s.id),
+      combinedWith: combinations.get(s.id),
       combinedInto,
       started: log != null,
       inProgress: s.status === "planned" && log?.endedAt === null,
@@ -329,13 +331,17 @@ async function views(placed: Placed[]): Promise<SessionView[]> {
     session.status === "planned" &&
     !started &&
     !combinedInto &&
-    !combinedWith;
+    !combinedWith?.length;
+  const canAddOthers = ({ session, combinedInto, started }: Placed) =>
+    session.modality === "lift" &&
+    session.status === "planned" &&
+    !started &&
+    !combinedInto;
   return placed
     .filter((p) => !p.combinedInto)
     .map((p) => {
       const { session, planned, combinedWith, inProgress } = p;
-      const other = combinedWith && sessions.find((s) => s.id === combinedWith);
-      const candidates = available(p)
+      const candidates = canAddOthers(p)
         ? placed.filter(
             (next) =>
               next !== p &&
@@ -343,24 +349,27 @@ async function views(placed: Placed[]): Promise<SessionView[]> {
               samePlacement(session, next.session),
           )
         : [];
-      const candidate =
-        candidates.length === 1 ? candidates[0]!.session : undefined;
+      const otherIds = combinedWith ?? [];
+      const titles = [
+        titleOf(session),
+        ...otherIds.map((id) => {
+          const other = sessions.find((s) => s.id === id);
+          return other ? titleOf(other) : null;
+        }),
+      ].filter((title): title is string => title !== null);
       return {
         session,
         planned,
         combinedWith,
         inProgress,
-        combineCandidate: candidate && {
+        combineCandidates: candidates.map(({ session: candidate }) => ({
           id: candidate.id,
           title: titleOf(candidate),
-        },
-        title: other
-          ? `${titleOf(session)} + ${titleOf(other)}`
-          : titleOf(session),
-        items: [
-          ...items.filter((i) => i.plannedSessionId === session.id),
-          ...items.filter((i) => i.plannedSessionId === combinedWith),
-        ],
+        })),
+        title: titles.join(" + "),
+        items: [session.id, ...otherIds].flatMap((id) =>
+          items.filter((item) => item.plannedSessionId === id),
+        ),
         exerciseNames,
       };
     });
@@ -439,10 +448,10 @@ export async function weekPlan(weekStart: string): Promise<WeekPlan> {
           (l.plannedSessionId !== null && absorbed.has(l.plannedSessionId))
         )
           return sum;
-        const combined = placed.some(
-          (p) => p.combinedWith && p.session.id === l.plannedSessionId,
-        );
-        return sum + (combined ? 2 : 1);
+        const others =
+          placed.find((p) => p.session.id === l.plannedSessionId)?.combinedWith
+            ?.length ?? 0;
+        return sum + 1 + others;
       }, 0),
     });
     return {

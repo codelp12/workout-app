@@ -60,6 +60,7 @@ const view = (s: PlannedSession, items: PlannedItem[]): SessionView => ({
   title: "",
   items,
   exerciseNames: new Map(),
+  combineCandidates: [],
 });
 
 const lift: LiftTargets = {
