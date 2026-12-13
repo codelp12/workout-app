@@ -11,6 +11,7 @@ import type {
   ChecklistSessionType,
   DayAvailability,
   DaySlot,
+  DietPhase,
   DistanceUnit,
   ElevationUnit,
   Equipment,
@@ -80,6 +81,10 @@ export const settings = sqliteTable(
     ...syncColumns(),
     weightUnit: text("weight_unit").$type<WeightUnit>().notNull(),
     distanceUnit: text("distance_unit").$type<DistanceUnit>().notNull(),
+    dietPhase: text("diet_phase")
+      .$type<DietPhase>()
+      .notNull()
+      .default("maintain"),
     timezone: text("timezone").notNull(),
     equipment: json<Equipment>("equipment").notNull(),
     availability: json<DayAvailability[]>("availability").notNull(),

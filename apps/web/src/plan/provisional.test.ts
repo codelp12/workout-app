@@ -52,6 +52,22 @@ describe("provisional week", () => {
     });
   });
 
+  it("defaults the diet phase for an older saved settings row", async () => {
+    const { db } = device(fakeServer());
+    const settings = {
+      ...defaultSettings("UTC", 0),
+      userId: 1,
+      serverSeq: 1,
+    };
+    Reflect.deleteProperty(settings, "dietPhase");
+    await db.rows("settings").put(settings);
+
+    expect(await planProvisionalWeek(db, NOW)).toBe(true);
+    expect(await db.rows("week").get(weekId(MONDAY))).toMatchObject({
+      type: "loading",
+    });
+  });
+
   it("is replaced by the server's week on pull", async () => {
     const server = fakeServer();
     const { db, engine } = device(server);

@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `diet_phase` text DEFAULT 'maintain' NOT NULL;

@@ -14,6 +14,7 @@ const ctx: EngineContext = {
   date: "2026-11-09",
   weekType: "loading",
   readiness: "green",
+  dietPhase: "maintain",
   weightUnit: "lb",
   distanceUnit: "mi",
   equipment: DEFAULT_EQUIPMENT,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_EQUIPMENT } from "./defaults.js";
-import { equipmentSchema } from "./entities.js";
+import { DEFAULT_EQUIPMENT, defaultSettings } from "./defaults.js";
+import { equipmentSchema, settingsSchema } from "./entities.js";
 
 describe("equipmentSchema barbells", () => {
   const parseBarbells = (barbells: unknown) =>
@@ -21,5 +21,18 @@ describe("equipmentSchema barbells", () => {
   it("round-trips the range shape", () => {
     const range = { min: 20, max: 1200, step: 2.5 };
     expect(parseBarbells(range)).toEqual(range);
+  });
+});
+
+describe("settings schema", () => {
+  it("defaults a missing diet phase to maintain", () => {
+    const settings = {
+      ...defaultSettings("UTC", 0),
+      userId: 1,
+      serverSeq: 1,
+    };
+    Reflect.deleteProperty(settings, "dietPhase");
+
+    expect(settingsSchema.parse(settings).dietPhase).toBe("maintain");
   });
 });

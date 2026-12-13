@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-13: Gentler progression after layoffs, and a diet phase (#229)
+
+- **Layoff re-entry is gentler and applies to main lifts only.** Seven to 13 days missed cuts main-lift load 5% for the first session back; 14 or more days cuts it 10% for that session. Accessories keep their progression load. The owner approved this design in report 67a6599e. (§5.1)
+- **Diet phase defaults to maintain.** On a cut, a second consecutive miss holds the load instead of cutting it and still counts as a stall; maintain and bulk keep the existing behavior. No sick button is needed: sets logged after a break already recalibrate e1RM. (§4, §5.1)
+- **Engine versions are `lift-5` and `plan-7`,** with regenerated golden plans.
+
 ## 2026-12-13: Barbell loads as a range (#230)
 
 - **Owner request b4cef21c replaces the fixed-weight list with a nullable `{ min, max, step }` range.** Nonempty legacy lists become the default range; empty lists become `null`.

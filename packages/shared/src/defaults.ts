@@ -49,6 +49,7 @@ export function defaultSettings(
     deletedAt: null,
     weightUnit: "lb",
     distanceUnit: "mi",
+    dietPhase: "maintain",
     timezone,
     equipment: {
       ...DEFAULT_EQUIPMENT,

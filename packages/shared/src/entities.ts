@@ -7,6 +7,7 @@ export const WEIGHT_UNITS = ["lb", "kg"] as const;
 export const DISTANCE_UNITS = ["mi", "km"] as const;
 export const ELEVATION_UNITS = ["ft", "m"] as const;
 export const MODALITIES = ["lift", "run", "climb", "mobility"] as const;
+export const DIET_PHASES = ["cut", "maintain", "bulk"] as const;
 /** Shared body-region list for exercise stress tags and pain flags (§4, §5.5). */
 export const STRESS_TAGS = [
   "neck",
@@ -75,6 +76,7 @@ export const CHECKLIST_SESSION_TYPES = [
 export type WeightUnit = (typeof WEIGHT_UNITS)[number];
 export type DistanceUnit = (typeof DISTANCE_UNITS)[number];
 export type ElevationUnit = (typeof ELEVATION_UNITS)[number];
+export type DietPhase = (typeof DIET_PHASES)[number];
 export type ProblemReportStatus = (typeof PROBLEM_REPORT_STATUSES)[number];
 export type Modality = (typeof MODALITIES)[number];
 
@@ -235,6 +237,7 @@ export const settingsSchema = z.object({
   ...syncFields,
   weightUnit: z.enum(WEIGHT_UNITS),
   distanceUnit: z.enum(DISTANCE_UNITS),
+  dietPhase: z.enum(DIET_PHASES).default("maintain"),
   /** IANA zone, e.g. `America/New_York`; drives local dates and weekly rollover. */
   timezone: z.string().min(1),
   equipment: equipmentSchema,

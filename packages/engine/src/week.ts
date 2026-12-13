@@ -84,7 +84,7 @@ import {
 } from "./types.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
-export const PLAN_VERSION = "plan-6";
+export const PLAN_VERSION = "plan-7";
 
 type SessionSpec = {
   /** Stable within a week; part of the session's id. */
@@ -404,7 +404,7 @@ export type WeekPlanInput = {
     Settings,
     "weightUnit" | "distanceUnit" | "equipment" | "availability" | "onboarding"
   > &
-    Partial<Pick<Settings, "goals">>;
+    Partial<Pick<Settings, "dietPhase" | "goals">>;
   templates: readonly Template[];
   exercises: readonly PlanExercise[];
   logs: PlanLogs;
@@ -981,6 +981,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     date,
     weekType: type,
     readiness: "green",
+    dietPhase: settings.dietPhase ?? "maintain",
     weightUnit: settings.weightUnit,
     distanceUnit: settings.distanceUnit,
     equipment: settings.equipment,
@@ -1105,9 +1106,18 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
               text: `${describeLoad(load)}, about ${Math.round(share * 100)}% of week 1's weight.`,
             });
           }
-          if (load && reentry) {
-            load = scaleLoad(load, 1 - reentry.cut, itemExercise, ctx);
-            extra.push(reentry.reason);
+          if (reentry) {
+            if (itemExercise?.progressionModel === "e1rm_rir") {
+              if (load) {
+                load = scaleLoad(load, 1 - reentry.cut, itemExercise, ctx);
+                extra.push(reentry.reason);
+              }
+            } else if (itemExercise) {
+              extra.push({
+                code: "layoff_accessory_hold",
+                text: `${reentry.gap} days since your last lift: accessories keep their weight.`,
+              });
+            }
           }
           const targetValues = {
             load,
@@ -1142,7 +1152,10 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
                 scheme,
                 exerciseId: exercise?.id ?? null,
                 state,
-                layoffCut: reentry?.cut ?? null,
+                layoffCut:
+                  itemExercise?.progressionModel === "e1rm_rir"
+                    ? (reentry?.cut ?? null)
+                    : null,
               },
               rules: reasons.map((reason) => reason.code),
               outputs: {

@@ -293,12 +293,12 @@ export function scaleLoad(
   return { value, unit: ctx.weightUnit };
 }
 
-export type Reentry = { cut: number; reason: Reason };
+export type Reentry = { cut: number; gap: number; reason: Reason };
 
 /**
  * Layoff re-entry for a lift session on `date` (§5.1 Rules), from the dates
  * of earlier lift sessions. 7–13 days since the last one cuts the first
- * session back; 14+ days cuts every session for a week from it.
+ * session back; 14+ days cuts sessions in the configured re-entry window.
  */
 export function layoffReentry(
   sessionDates: readonly string[],
@@ -310,18 +310,24 @@ export function layoffReentry(
   if (last === undefined) return null;
   const gap = daysBetween(last, date);
   const pct = (cut: number) => `${Math.round(cut * 1000) / 10}%`;
+  const backWindow =
+    config.longCutDays === 1
+      ? "first session back"
+      : `first ${config.longCutDays} days back`;
   if (gap >= config.longDays) {
     return {
       cut: config.longCut,
+      gap,
       reason: {
         code: "layoff_long",
-        text: `${gap} days since your last lift: ${pct(config.longCut)} lighter for your first week back.`,
+        text: `${gap} days since your last lift: ${pct(config.longCut)} lighter for your ${backWindow}.`,
       },
     };
   }
   if (gap >= config.shortDays) {
     return {
       cut: config.shortCut,
+      gap,
       reason: {
         code: "layoff_short",
         text: `${gap} days since your last lift: ${pct(config.shortCut)} lighter for this session.`,
@@ -337,9 +343,10 @@ export function layoffReentry(
   if (comeback !== null && daysBetween(comeback, date) < config.longCutDays) {
     return {
       cut: config.longCut,
+      gap,
       reason: {
         code: "layoff_long",
-        text: `First week back since ${comeback}: ${pct(config.longCut)} lighter.`,
+        text: `${backWindow[0]!.toUpperCase()}${backWindow.slice(1)} since ${comeback}: ${pct(config.longCut)} lighter.`,
       },
     };
   }

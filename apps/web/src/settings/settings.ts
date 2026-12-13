@@ -22,7 +22,11 @@ export async function readSettings(): Promise<SettingsData> {
     return defaultSettings(deviceTimezone(), Date.now());
   }
   // `save` sets `userId` and `serverSeq` itself, so the extra keys are harmless.
-  return { ...row, equipment: normalizeEquipment(row.equipment) };
+  return {
+    ...row,
+    equipment: normalizeEquipment(row.equipment),
+    dietPhase: row.dietPhase ?? "maintain",
+  };
 }
 
 let queue: Promise<void> = Promise.resolve();

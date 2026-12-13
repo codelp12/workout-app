@@ -1,5 +1,6 @@
 import type {
   DistanceUnit,
+  DietPhase,
   Equipment,
   Modality,
   Onboarding,
@@ -28,6 +29,7 @@ export type EngineContext = {
   weekType: WeekType;
   /** Green until the check-in ships in Phase 5 (SPEC §5.5). */
   readiness: Readiness;
+  dietPhase: DietPhase;
   weightUnit: WeightUnit;
   distanceUnit: DistanceUnit;
   equipment: Equipment;

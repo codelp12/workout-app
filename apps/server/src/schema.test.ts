@@ -73,6 +73,7 @@ const fixtures: { [E in EntityName]: EntityRow<E> } = {
     ...base(),
     weightUnit: "lb",
     distanceUnit: "mi",
+    dietPhase: "maintain",
     timezone: "America/New_York",
     equipment: {
       dumbbells: { min: 5, max: 120, step: 5 },

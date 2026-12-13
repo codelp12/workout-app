@@ -29,6 +29,7 @@ const ctx = (
   date,
   weekType: "loading",
   readiness: "green",
+  dietPhase: "maintain",
   weightUnit: "lb",
   distanceUnit: "mi",
   equipment,
@@ -279,6 +280,54 @@ describe("double_progression", () => {
     );
   });
 
+  it.each(["maintain", "bulk"] as const)(
+    "still cuts a stalled load in %s",
+    (dietPhase) => {
+      const state = history("curl", missed(25), missed(25));
+      const item = progressExercise(state, curl, accessory, {
+        ...ctx(),
+        dietPhase,
+      });
+
+      expect(item.load).toEqual({ value: 20, unit: "lb" });
+      expect(item.reasons.map((reason) => reason.code)).toContain(
+        "cut_after_stall",
+      );
+    },
+  );
+
+  it("holds the same weight after a second miss on a cut", () => {
+    const state = history("curl", missed(25), missed(25));
+    const item = progressExercise(state, curl, accessory, {
+      ...ctx(),
+      dietPhase: "cut",
+    });
+
+    expect(item).toMatchObject({
+      load: { value: 25, unit: "lb" },
+      sets: accessory.sets,
+      repMin: accessory.repMin,
+      repMax: accessory.repMax,
+    });
+    expect(item.reasons).toContainEqual({
+      code: "hold_on_cut",
+      text: "Second miss in a row: same weight while you're on a cut.",
+    });
+  });
+
+  it("still holds the first missed load on a cut", () => {
+    const state = history("curl", missed(25));
+    const item = progressExercise(state, curl, accessory, {
+      ...ctx(),
+      dietPhase: "cut",
+    });
+
+    expect(item.load).toEqual({ value: 25, unit: "lb" });
+    expect(item.reasons.map((reason) => reason.code)).toContain(
+      "hold_after_miss",
+    );
+  });
+
   it("takes a double increment when it stays within 5%", () => {
     const stack = { ...DEFAULT_EQUIPMENT, stackStep: 2.5 };
     const cable = { ...curl, equipment: ["cable"] };
@@ -510,13 +559,52 @@ describe("e1rm_rir", () => {
     expect(item.reasons[0]?.code).toBe("hold_after_miss");
   });
 
-  it("is no heavier than last time after a second miss", () => {
+  it.each(["maintain", "bulk"] as const)(
+    "is no heavier than last time after a second miss in %s",
+    (dietPhase) => {
+      const state = withE1rm(
+        history("bench", missed(60, main), missed(60, main)),
+        100,
+      );
+      const item = progressExercise(state, bench, main, {
+        ...ctx(),
+        dietPhase,
+      });
+
+      expect(item.load?.value).toBe(60);
+      expect(item.reasons.map((reason) => reason.code)).toContain("stall");
+    },
+  );
+
+  it("holds the target load after a second miss on a cut", () => {
     const state = withE1rm(
       history("bench", missed(60, main), missed(60, main)),
       100,
     );
-    expect(prescribe(state).load?.value).toBe(60);
-    expect(prescribe(state).reasons.map((r) => r.code)).toContain("stall");
+    const item = progressExercise(state, bench, main, {
+      ...ctx(),
+      dietPhase: "cut",
+    });
+
+    expect(item.load?.value).toBe(60);
+    expect(item.reasons).toContainEqual({
+      code: "hold_on_cut",
+      text: "Second miss in a row: same weight as last time while you're on a cut.",
+    });
+    expect(item.reasons.map((reason) => reason.code)).not.toContain("stall");
+  });
+
+  it("still holds the first missed load on a cut", () => {
+    const state = withE1rm(history("bench", missed(60, main)), 100);
+    const item = progressExercise(state, bench, main, {
+      ...ctx(),
+      dietPhase: "cut",
+    });
+
+    expect(item.load).toEqual({ value: 60, unit: "lb" });
+    expect(item.reasons.map((reason) => reason.code)).toContain(
+      "hold_after_miss",
+    );
   });
 
   it("progresses reps when the rack can't go heavier", () => {

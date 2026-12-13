@@ -10,6 +10,7 @@ describe("defaultSettings", () => {
       id: SETTINGS_ID,
       weightUnit: "lb",
       distanceUnit: "mi",
+      dietPhase: "maintain",
       timezone: "America/New_York",
       equipment: DEFAULT_EQUIPMENT,
       liftFreeDay: null,

@@ -27,6 +27,7 @@ const ctx: EngineContext = {
   date: START,
   weekType: "loading",
   readiness: "green",
+  dietPhase: "maintain",
   weightUnit: "lb",
   distanceUnit: "mi",
   equipment: DEFAULT_EQUIPMENT,
@@ -337,7 +338,7 @@ describe("deload loads", () => {
       unit: "lb",
     });
     expect(scaleLoad(base, 1 - config.layoff.longCut, db, ctx)).toEqual({
-      value: 45,
+      value: 50,
       unit: "lb",
     });
   });
@@ -352,22 +353,18 @@ describe("layoffReentry", () => {
     return layoffReentry([last], date, config.layoff);
   };
 
-  it("cuts by the length of the layoff", () => {
+  it("uses the gentler configured cuts at layoff boundaries", () => {
     expect(back(6)).toBeNull();
-    expect(back(7)).toMatchObject({
-      cut: 0.075,
-      reason: { code: "layoff_short" },
-    });
-    expect(back(13)).toMatchObject({
-      cut: 0.075,
-      reason: { code: "layoff_short" },
-    });
-    expect(back(14)).toMatchObject({
-      cut: 0.175,
-      reason: { code: "layoff_long" },
-    });
+    for (const [gap, cut, code] of [
+      [7, 0.05, "layoff_short"],
+      [13, 0.05, "layoff_short"],
+      [14, 0.1, "layoff_long"],
+      [20, 0.1, "layoff_long"],
+    ] as const) {
+      expect(back(gap)).toMatchObject({ gap, cut, reason: { code } });
+    }
     expect(back(20)?.reason.text).toBe(
-      "20 days since your last lift: 17.5% lighter for your first week back.",
+      "20 days since your last lift: 10% lighter for your first session back.",
     );
     expect(layoffReentry([], "2026-11-30", config.layoff)).toBeNull();
   });
@@ -377,11 +374,26 @@ describe("layoffReentry", () => {
     expect(layoffReentry(dates, "2026-11-10", config.layoff)).toBeNull();
   });
 
-  it("cuts a week after a long layoff", () => {
-    const dates = ["2026-11-01", "2026-11-15", "2026-11-17"];
-    expect(layoffReentry(dates, "2026-11-21", config.layoff)?.cut).toBe(0.175);
+  it("cuts only the comeback date after a long layoff", () => {
+    const dates = ["2026-11-01"];
+    expect(layoffReentry(dates, "2026-11-15", config.layoff)?.cut).toBe(0.1);
     expect(
-      layoffReentry([...dates, "2026-11-21"], "2026-11-22", config.layoff),
+      layoffReentry([...dates, "2026-11-15"], "2026-11-16", config.layoff),
     ).toBeNull();
+  });
+
+  it("keeps the long cut for a same-day second session", () => {
+    expect(
+      layoffReentry(["2026-11-01", "2026-11-15"], "2026-11-15", config.layoff),
+    ).toMatchObject({ cut: 0.1, gap: 14 });
+  });
+
+  it("uses the configured long-cut window in its reason", () => {
+    const extended = { ...config.layoff, longCutDays: 3 };
+    expect(
+      layoffReentry(["2026-11-01"], "2026-11-15", extended)?.reason.text,
+    ).toBe(
+      "14 days since your last lift: 10% lighter for your first 3 days back.",
+    );
   });
 });

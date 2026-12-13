@@ -166,6 +166,22 @@ describe("POST /api/sync/push", () => {
     );
   });
 
+  it("round-trips the diet phase through sync", async () => {
+    const first = new Client();
+    const second = new Client();
+    const row: UpsertData<"settings"> = {
+      ...defaultSettings("UTC", T0),
+      dietPhase: "cut",
+    };
+    first.queue(upsert("settings", row));
+
+    await first.push();
+    expect(db.select().from(settings).get()?.dietPhase).toBe("cut");
+    await second.pull();
+
+    expect(second.rows.get(row.id)).toMatchObject({ dietPhase: "cut" });
+  });
+
   it("preserves a finished lift when a stale device pushes a start before pulling", async () => {
     const plannedSessionId = newId();
     const stale = {
