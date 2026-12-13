@@ -10,7 +10,7 @@ import {
   type AscentStyle,
   type ClimbDiscipline,
 } from "@workout-app/shared";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChipGroup } from "../components/ChipGroup";
@@ -49,9 +49,9 @@ import {
 } from "./climb-log";
 import { DiscardSheet } from "./DiscardSheet";
 import { FinishSheet } from "./FinishSheet";
+import { SessionClock } from "./SessionClock";
 import { StretchChecklist } from "./StretchChecklist";
 import { WarmupChecklist } from "./WarmupChecklist";
-import { formatDuration } from "./run-log";
 
 const HOLD_MS = 500;
 
@@ -230,27 +230,6 @@ function HardAttemptCounter({
           <span className="block">Stop once quality drops.</span>
         )
       )}
-    </p>
-  );
-}
-
-/** Time since the session started, from its timestamp (§3.4). */
-function SessionClock({ startedAt }: { startedAt: number }) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const timer = setInterval(tick, 1000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
-  const sec = Math.max(0, Math.floor((now - startedAt) / 1000));
-  return (
-    <p className="text-2xl font-semibold tabular-nums">
-      <span className="sr-only">Session time </span>
-      <span role="timer">{formatDuration(sec)}</span>
     </p>
   );
 }

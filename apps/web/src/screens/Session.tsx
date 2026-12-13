@@ -13,6 +13,8 @@ import { ClimbPlayer } from "../players/ClimbPlayer";
 import { LiftPlayer } from "../players/LiftPlayer";
 import {
   isTimedHold,
+  implementOf,
+  loadBasis,
   markActive,
   readLiftSession,
   startLift,
@@ -87,7 +89,11 @@ function LiftOverview({ view }: { view: SessionView }) {
                     entries={[
                       {
                         exerciseName: exercise?.name ?? "Pick an exercise",
-                        target: liftDetail(targets, isTimedHold(exercise)),
+                        target: liftDetail(
+                          targets,
+                          isTimedHold(exercise),
+                          loadBasis(implementOf(exercise)),
+                        ),
                         reasons,
                       },
                     ]}
@@ -97,7 +103,11 @@ function LiftOverview({ view }: { view: SessionView }) {
               <span className="text-fg-muted tabular-nums">
                 {skipped
                   ? "Skipped"
-                  : liftDetail(targets, isTimedHold(exercise))}
+                  : liftDetail(
+                      targets,
+                      isTimedHold(exercise),
+                      loadBasis(implementOf(exercise)),
+                    )}
               </span>
             </li>
           ))}

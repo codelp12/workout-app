@@ -278,6 +278,12 @@ describe("formatting", () => {
     expect(formatRange({ min: 2, max: 2 })).toBe("2");
     expect(formatLongDate("2026-11-09")).toMatch(/Monday/);
     expect(liftDetail(lift)).toBe("3 × 6–10 · 60 lb · RIR 2 · rest 2:30");
+    expect(liftDetail(lift, false, "per dumbbell")).toBe(
+      "3 × 6–10 · 60 lb per dumbbell · RIR 2 · rest 2:30",
+    );
+    expect(liftDetail(lift, false, "total")).toBe(
+      "3 × 6–10 · 60 lb total · RIR 2 · rest 2:30",
+    );
     expect(
       liftDetail({
         ...lift,

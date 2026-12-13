@@ -2,6 +2,7 @@ import { isLoadable, type WeightImplement } from "@workout-app/engine";
 import {
   DEFAULT_EQUIPMENT,
   type Equipment,
+  type SetLog,
   type WeightUnit,
 } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
@@ -9,8 +10,10 @@ import { testExercise } from "../library/test-exercise";
 import type { LiftTargets } from "../plan/sessions";
 import {
   bandChoices,
+  cardDone,
   describeSet,
   isBodyweight,
+  loadBasis,
   loadChoices,
   openRows,
   prefill,
@@ -52,6 +55,52 @@ const settingsFor = (equipment: Equipment, weightUnit: WeightUnit = "lb") => ({
   equipment,
   weightUnit,
   timezone: "UTC",
+});
+
+describe("load basis", () => {
+  it("distinguishes per-dumbbell and total weights", () => {
+    expect(loadBasis("dumbbell")).toBe("per dumbbell");
+    expect(loadBasis("barbell")).toBe("total");
+    expect(loadBasis("bar")).toBe("total");
+    expect(loadBasis("stack")).toBeNull();
+    expect(loadBasis(null)).toBeNull();
+  });
+});
+
+describe("card completion", () => {
+  it("does not count an untouched extra as an open set", () => {
+    const settings = settingsFor(DEFAULT_EQUIPMENT);
+    const c = card(["dumbbell"]);
+    const set: SetLog = {
+      id: "set",
+      userId: 1,
+      createdAt: 0,
+      updatedAt: 0,
+      deletedAt: null,
+      serverSeq: 1,
+      sessionLogId: "log",
+      exerciseId: "exercise",
+      index: 0,
+      loadValue: 50,
+      loadUnit: "lb",
+      band: null,
+      reps: 8,
+      rir: 2,
+      isWarmup: false,
+      completedAt: 1,
+    };
+    const extra = {
+      ...prefill(c, settings),
+      id: "extra",
+      untouchedExtra: true as const,
+    };
+    expect(cardDone({ ...c, sets: [set] }, settings, [extra])).toBe(true);
+    expect(
+      cardDone({ ...c, sets: [set] }, settings, [
+        { ...extra, untouchedExtra: undefined },
+      ]),
+    ).toBe(false);
+  });
 });
 
 const inventories: Record<string, Equipment> = {

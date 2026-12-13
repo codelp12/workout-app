@@ -26,6 +26,7 @@ import { useLiveQuery } from "../use-live-query";
 import { DiscardSheet } from "./DiscardSheet";
 import { FinishSheet } from "./FinishSheet";
 import { HoldTimer } from "./HoldTimer";
+import { SessionClock } from "./SessionClock";
 import { StretchChecklist } from "./StretchChecklist";
 import { WarmupChecklist } from "./WarmupChecklist";
 import {
@@ -34,6 +35,7 @@ import {
   describeSet,
   discardLift,
   implementOf,
+  loadBasis,
   isBodyweight,
   isTimedHold,
   isWeighted,
@@ -328,7 +330,14 @@ function SetRow({
   const loads = weighted ? loadChoices(card, settings, values.load) : null;
   const bands = bandChoices(card, settings);
   const implement = implementOf(exercise);
+  const basis = loadBasis(implement);
   const unloadable = loads !== null && loads.length === 0;
+  const weightLabel =
+    basis === "per dumbbell"
+      ? "Weight per dumbbell"
+      : basis === "total"
+        ? "Total weight"
+        : "Weight";
   const label = `Set ${number}`;
   return (
     <section
@@ -353,7 +362,7 @@ function SetRow({
       </div>
       {loads && values.load !== null && loads.length > 0 && (
         <LoadPicker
-          label="Weight"
+          label={weightLabel}
           value={values.load}
           options={loads}
           unit={unit}
@@ -484,15 +493,17 @@ function ExerciseCard({
   const [saving, setSaving] = useState(false);
   const lastRow = useRef<HTMLElement>(null);
   const revealAddedRow = useRef(false);
+  const lastRowId = rows.at(-1)?.id;
   useEffect(() => {
     if (!revealAddedRow.current) return;
     revealAddedRow.current = false;
     lastRow.current?.focus({ preventScroll: true });
     lastRow.current?.scrollIntoView?.({ block: "nearest" });
-  }, [rows.length]);
+  }, [lastRowId, rows.length]);
   const { exercise, targets, sets, skipped } = card;
   const name = exercise?.name ?? "Pick an exercise";
-  const done = sets.length > 0 && rows.length === 0;
+  const done =
+    sets.length > 0 && rows.every((row) => row.untouchedExtra === true);
   const unit = unitOf(card, settings);
   const bodyweight = isBodyweight(exercise);
   const timed = isTimedHold(exercise);
@@ -501,10 +512,21 @@ function ExerciseCard({
     primeRestCue();
     setSaving(true);
     try {
-      await logSet(localDb, view, card, rows[index]!, settings);
+      const loggedValues = rows[index]!;
+      await logSet(localDb, view, card, loggedValues, settings);
       markActive(view.session.id);
       syncSoon();
-      onRows((r) => r.filter((_, i) => i !== index));
+      if (rows.length === 1) {
+        const next = {
+          ...loggedValues,
+          id: newId(),
+          untouchedExtra: true as const,
+        };
+        revealAddedRow.current = true;
+        onRows((r) => [...r.filter((_, i) => i !== index), next]);
+      } else {
+        onRows((r) => r.filter((_, i) => i !== index));
+      }
     } finally {
       setSaving(false);
     }
@@ -578,13 +600,19 @@ function ExerciseCard({
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 tabular-nums">
         <dt className="text-fg-muted">Target</dt>
         <dd className="flex flex-wrap items-center justify-between gap-2">
-          <span>{liftDetail(targets, timed)}</span>
+          <span>
+            {liftDetail(targets, timed, loadBasis(implementOf(exercise)))}
+          </span>
           <WhyThisSheet
             ariaLabel={`Why this target for ${name}`}
             entries={[
               {
                 exerciseName: name,
-                target: liftDetail(targets, timed),
+                target: liftDetail(
+                  targets,
+                  timed,
+                  loadBasis(implementOf(exercise)),
+                ),
                 reasons: card.reasons,
               },
             ]}
@@ -771,14 +799,12 @@ export function LiftPlayer({ view }: { view: SessionView }) {
   const go = (card: number) =>
     setPosition((p) => {
       const drafts = p.drafts[current.itemId];
+      const remaining = drafts?.filter((row) => !row.untouchedExtra);
       return {
         card,
         drafts:
-          card > index && drafts?.some((row) => row.untouchedExtra)
-            ? {
-                ...p.drafts,
-                [current.itemId]: drafts.filter((row) => !row.untouchedExtra),
-              }
+          card !== index && drafts?.some((row) => row.untouchedExtra)
+            ? { ...p.drafts, [current.itemId]: remaining ?? [] }
             : p.drafts,
       };
     });
@@ -812,6 +838,9 @@ export function LiftPlayer({ view }: { view: SessionView }) {
         else if (dx >= SWIPE && index > 0) go(index - 1);
       }}
     >
+      {data.log && data.log.endedAt == null && (
+        <SessionClock startedAt={data.log.startedAt} />
+      )}
       <WarmupChecklist
         view={view}
         checked={data.checked}

@@ -49,7 +49,10 @@ const sync = {
   serverSeq: 1,
 };
 
-const bench = testExercise({ name: "Dumbbell Bench Press" });
+const bench = testExercise({
+  name: "Dumbbell Bench Press",
+  equipment: ["dumbbell"],
+});
 const pushA: Template = {
   id: newId(),
   ...sync,
@@ -408,6 +411,7 @@ describe("Today", () => {
     );
     expect(why.textContent).toContain("The planner chose this target");
     expect(why.textContent).toContain("Dumbbell Curl");
+    expect(why.textContent).toContain("50 lb per dumbbell");
     expect(why.textContent).toContain("An accessory target reason.");
   });
 
@@ -466,8 +470,9 @@ describe("Today", () => {
     );
     expect(await preview.findByText("Dumbbell Bench Press")).toBeTruthy();
     expect(
-      preview.getByText("3 × 6–10 · 50 lb · RIR 2 · rest 3:00"),
+      preview.getByText("3 × 6–10 · 50 lb per dumbbell · RIR 2 · rest 3:00"),
     ).toBeTruthy();
+    expect(screen.queryByRole("timer")).toBeNull();
     await user.click(
       preview.getByRole("button", {
         name: "Why this target for Dumbbell Bench Press",
@@ -475,6 +480,7 @@ describe("Today", () => {
     );
     const why = await screen.findByRole("dialog", { name: "Why this?" });
     expect(why.textContent).toContain("The planner chose this target");
+    expect(why.textContent).toContain("50 lb per dumbbell");
     await user.click(within(why).getByRole("button", { name: "Close" }));
     expect(
       await localDb.rows("session_log").get(sessionLogId(push.id)),
@@ -483,8 +489,11 @@ describe("Today", () => {
     const lift = within(
       await screen.findByRole("region", { name: "Lift player" }),
     );
+    expect(lift.getByRole("timer")).toBeTruthy();
     expect(await lift.findByText("Dumbbell Bench Press")).toBeTruthy();
-    expect(lift.getByText("3 × 6–10 · 50 lb · RIR 2 · rest 3:00")).toBeTruthy();
+    expect(
+      lift.getByText("3 × 6–10 · 50 lb per dumbbell · RIR 2 · rest 3:00"),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     const resume = await screen.findByRole("button", { name: "Resume Push A" });

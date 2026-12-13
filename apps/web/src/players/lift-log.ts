@@ -270,6 +270,14 @@ export function implementOf(exercise: Exercise | null): WeightImplement | null {
   return null;
 }
 
+export function loadBasis(
+  implement: WeightImplement | null,
+): "per dumbbell" | "total" | null {
+  if (implement === "dumbbell") return "per dumbbell";
+  if (implement === "barbell" || implement === "bar") return "total";
+  return null;
+}
+
 /** Whether the exercise moves the body itself, so any weight logged is added to it. */
 export function isBodyweight(exercise: Exercise | null): boolean {
   return (
@@ -711,7 +719,9 @@ export const cardDone = (
   card: LiftCard,
   settings: PlayerSettings,
   drafts: SetDraft[] | undefined,
-) => card.sets.length > 0 && openRows(card, settings, drafts).length === 0;
+) =>
+  card.sets.length > 0 &&
+  openRows(card, settings, drafts).every((row) => row.untouchedExtra === true);
 
 // Device-local, like the onboarding flag: it only has to survive a kill.
 const positionKey = (sessionId: string) =>

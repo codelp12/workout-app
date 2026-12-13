@@ -15,7 +15,12 @@ import {
   type SessionView,
 } from "../plan/sessions";
 import { useLocalDate } from "../plan/use-local-date";
-import { isTimedHold, readLiftSession } from "../players/lift-log";
+import {
+  implementOf,
+  isTimedHold,
+  loadBasis,
+  readLiftSession,
+} from "../players/lift-log";
 import { Projects } from "../Projects";
 import { readSettings } from "../settings/settings";
 import { localDb } from "../sync";
@@ -56,7 +61,11 @@ function SessionCard({ view }: { view: SessionView }) {
         setWhyEntries(
           cards.map((card) => ({
             exerciseName: card.exercise?.name ?? "Pick an exercise",
-            target: liftDetail(card.targets, isTimedHold(card.exercise)),
+            target: liftDetail(
+              card.targets,
+              isTimedHold(card.exercise),
+              loadBasis(implementOf(card.exercise)),
+            ),
             reasons: card.reasons,
           })),
         );
