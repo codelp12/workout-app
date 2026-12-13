@@ -70,7 +70,7 @@ type Loading =
 
 function loadingOf(exercise: ProgressionExercise, ctx: EngineContext): Loading {
   const implement = implementOf(exercise);
-  if (implement === "barbell" && ctx.equipment.barbells.length === 0) {
+  if (implement === "barbell" && ctx.equipment.barbells === null) {
     if (ctx.equipment.bar !== null) return { kind: "weight", implement: "bar" };
   }
   if (implement !== null) return { kind: "weight", implement };

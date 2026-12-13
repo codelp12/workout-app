@@ -76,7 +76,7 @@ const fixtures: { [E in EntityName]: EntityRow<E> } = {
     timezone: "America/New_York",
     equipment: {
       dumbbells: { min: 5, max: 120, step: 5 },
-      barbells: [20, 30, 40],
+      barbells: { min: 20, max: 1200, step: 2.5 },
       bands: ["light", "medium", "heavy"],
       bar: null,
       plates: [],
@@ -309,6 +309,18 @@ describe("core schema", () => {
     for (const name of ENTITY_NAMES) {
       expect(() => entitySchemas[name].parse(fixtures[name])).not.toThrow();
     }
+  });
+
+  it("normalizes legacy barbell lists when validating settings", () => {
+    const legacy = {
+      ...fixtures.settings,
+      equipment: { ...fixtures.settings.equipment, barbells: [20, 30, 40] },
+    };
+    expect(entitySchemas.settings.parse(legacy).equipment.barbells).toEqual({
+      min: 20,
+      max: 1200,
+      step: 2.5,
+    });
   });
 
   it("round-trips every entity through SQLite", () => {

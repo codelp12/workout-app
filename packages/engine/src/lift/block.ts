@@ -279,7 +279,7 @@ export function scaleLoad(
   }
   const usable =
     implement === "barbell" &&
-    ctx.equipment.barbells.length === 0 &&
+    ctx.equipment.barbells === null &&
     ctx.equipment.bar !== null
       ? "bar"
       : implement;

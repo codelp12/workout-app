@@ -8,6 +8,7 @@ import {
 import {
   defaultSettings,
   localDateAt,
+  normalizeEquipment,
   SETTINGS_ID,
   weekId,
   weekStartOf,
@@ -97,7 +98,7 @@ export function ownerSettings(tx: Tx, now: number) {
     .where(eq(settings.id, SETTINGS_ID))
     .get();
   return saved && saved.deletedAt === null
-    ? saved
+    ? { ...saved, equipment: normalizeEquipment(saved.equipment) }
     : defaultSettings(serverTimezone(), now);
 }
 

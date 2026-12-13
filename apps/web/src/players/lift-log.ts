@@ -339,11 +339,13 @@ export function snapLoad(
   return nearest(barbellLoads(settings), load);
 }
 
+const BARBELL_WINDOW = 61;
+
 /**
- * Every weight the picker offers for the card, lightest first: the dumbbell
- * rack, fixed barbells plus anything the loadable bar makes, or stack steps.
- * Null when the card's implement isn't in the inventory model (the plain
- * stepper is used instead); empty when the inventory has none of it.
+ * Every weight the picker offers for the card: the dumbbell rack, a window
+ * around the barbell's current or target load, or stack steps. Null when the
+ * card's implement isn't in the inventory model (the plain stepper is used
+ * instead); empty when the inventory has none of it.
  */
 export function loadChoices(
   card: LiftCard,
@@ -356,7 +358,14 @@ export function loadChoices(
       return null;
     case "dumbbell":
       return availableLoads(equipment, "dumbbell");
-    case "barbell":
+    case "barbell": {
+      const loads = barbellLoads(settings);
+      const target =
+        card.targets.load === null
+          ? null
+          : toWeightUnit(card.targets.load, settings.weightUnit);
+      return windowLoads(loads, current ?? target ?? loads[0] ?? 0);
+    }
     case "bar":
       return barbellLoads(settings);
     case "stack": {
@@ -371,6 +380,21 @@ export function loadChoices(
       );
     }
   }
+}
+
+function windowLoads(loads: readonly number[], focus: number): number[] {
+  if (loads.length <= BARBELL_WINDOW) return [...loads];
+  let center = 0;
+  for (let i = 1; i < loads.length; i++) {
+    if (Math.abs(loads[i]! - focus) < Math.abs(loads[center]! - focus)) {
+      center = i;
+    }
+  }
+  const start = Math.max(
+    0,
+    Math.min(loads.length - BARBELL_WINDOW, center - 30),
+  );
+  return loads.slice(start, start + BARBELL_WINDOW);
 }
 
 /** The bands the picker offers, lightest first; null for non-band cards. */

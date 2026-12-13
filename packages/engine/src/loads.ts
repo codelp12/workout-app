@@ -114,18 +114,10 @@ export function roundBandLevel(
 
 function listMilli(equipment: Equipment, implement: ListedImplement): number[] {
   switch (implement) {
-    case "dumbbell": {
-      const rack = equipment.dumbbells;
-      if (rack === null) return [];
-      const min = toMilli(rack.min);
-      const max = toMilli(rack.max);
-      const step = Math.max(1, toMilli(rack.step));
-      const loads: number[] = [];
-      for (let weight = min; weight <= max; weight += step) loads.push(weight);
-      return loads;
-    }
+    case "dumbbell":
+      return rangeMilli(equipment.dumbbells);
     case "barbell":
-      return sortedUnique(equipment.barbells.map(toMilli));
+      return rangeMilli(equipment.barbells);
     case "bar": {
       if (equipment.bar === null) return [];
       const bar = toMilli(equipment.bar);
@@ -140,6 +132,18 @@ function listMilli(equipment: Equipment, implement: ListedImplement): number[] {
       return sortedUnique([...pairSums].map((sum) => bar + sum));
     }
   }
+}
+
+function rangeMilli(
+  range: { min: number; max: number; step: number } | null,
+): number[] {
+  if (range === null) return [];
+  const min = toMilli(range.min);
+  const max = toMilli(range.max);
+  const step = Math.max(1, toMilli(range.step));
+  const loads: number[] = [];
+  for (let weight = min; weight <= max; weight += step) loads.push(weight);
+  return loads;
 }
 
 function stackStepMilli(equipment: Equipment): number | null {

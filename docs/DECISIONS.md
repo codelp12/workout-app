@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-13: Barbell loads as a range (#230)
+
+- **Owner request b4cef21c replaces the fixed-weight list with a nullable `{ min, max, step }` range.** Nonempty legacy lists become the default range; empty lists become `null`.
+- **The default is 20–1200 lb in 2.5 lb steps.** The 20 lb lightest barbell is a guess for the owner to correct.
+- **The barbell picker shows a window of 30 steps below and above the current or target load**, clamped to the range.
+
 ## 2026-12-13: Combining any number of planned lifts (#225)
 
 - **An unstarted lift can combine with any number of unstarted lifts in the same date and slot.** One synced `combine` override on the primary records all other plan ids; adding another lift updates that override with the union. New writes use `otherSessionIds`, while clients continue to read the legacy `otherSessionId` shape. The owner asked for this in report d907858a. (§3.1)
@@ -106,7 +112,7 @@ Newest first. Each entry gives the decision, why it was made, and the spec secti
 ## 2026-11-10: Load picker (#52)
 
 - **The weight is a picker, not a typed number** (`LoadPicker` in `apps/web/src/components/`). − and + step to the next lighter or heavier load the equipment can make, and tapping the weight opens a sheet listing them all. There's no text field, so an unloadable weight can't be shown or logged. (§5.1, §6.3)
-- **What's offered** (`loadChoices()` in `apps/web/src/players/lift-log.ts`, built on the engine's `availableLoads`/`roundToLoadable`): the dumbbell rack; fixed barbells plus everything the optional bar and plates make; for cable or machine, stack steps (the first 50, or 10 past the current load if that's further, since a stack has no top). Band exercises get a chip row of the inventory's bands. Kettlebells and other implements the inventory doesn't model keep the plain stepper. (§2, §6.3)
+- **What's offered** (`loadChoices()` in `apps/web/src/players/lift-log.ts`, built on the engine's `availableLoads`/`roundToLoadable`): the dumbbell rack; a 61-load window around a barbell's current or target load; for cable or machine, stack steps (the first 50, or 10 past the current load if that's further, since a stack has no top). Band exercises get a chip row of the inventory's bands. Kettlebells and other implements the inventory doesn't model keep the plain stepper. (§2, §6.3)
 - **Prefills and saved drafts snap to the nearest load on offer** (the lighter on a tie, like the engine), so a target, the previous set or a resumed draft never shows a weight the equipment no longer makes after an equipment edit. A band that's gone falls back to the lightest, which is also the default for a band exercise with no history. (§5.0, §5.1)
 - **If the equipment has none of the implement** (e.g. dumbbells turned off), the card says so with a link to Settings and Log set stays disabled rather than logging a made-up weight. (§5.1)
 
@@ -171,13 +177,13 @@ Newest first. Each entry gives the decision, why it was made, and the spec secti
 - **Settings are one row with a fixed id** (`SETTINGS_ID` in `packages/shared`), so every device edits the same row and last-write-wins keeps a single copy. Until something is changed the screen shows `defaultSettings()` (SPEC §2: lb and miles, the default inventory, every day AM and PM with gym access, the planner choosing the lift-free and long-run days, this device's time zone) and saves nothing. (§3.2, §4)
 - **Every change saves at once** through the outbox, with no Save button, so settings work offline like any other write. Updates run one at a time against the latest saved row, so quick taps don't overwrite each other. A device that changes settings before its first sync overwrites the server's copy; with one owner that's acceptable. (§3.2)
 - **Switching the weight unit doesn't convert the equipment**; the screen says so. The inventory is entered in the owner's unit, and converting a 5 lb rack to kg would give weights no rack has. (§2, §4)
-- **The screen edits dumbbells (on/off, lightest, heaviest, step), fixed barbells, bands (lightest first, reorderable), weekly availability (AM, PM and gym per weekday), and the lift-free and long-run days.** The optional loadable bar, plates and machine stack stay in the data model with no editor yet; they come when a gym-day template needs them. Export, backup status and the engine config viewer are later epics. (§4, §6.10)
+- **The screen edits dumbbells and barbells (on/off, lightest, heaviest, step), bands (lightest first, reorderable), weekly availability (AM, PM and gym per weekday), and the lift-free and long-run days.** The optional loadable bar, plates and machine stack stay in the data model with no editor yet; they come when a gym-day template needs them. Export, backup status and the engine config viewer are later epics. (§4, §6.10)
 
 ## 2026-11-02: Loadable weights and the engine package (#41)
 
 - **`packages/engine` starts here**, pure TypeScript with no runtime dependencies beyond `@workout-app/shared` types. ESLint bans `Date`, `fetch`, timers, `Math.random`, `node:` and other I/O imports in its source, so "no I/O, no clock reads, no randomness" is checked on every lint, not just by review. fast-check (named in §5.6) is its dev dependency for property tests. (§2, §5.0, §5.6)
-- **`roundToLoadable(equipment, implement, target, rounding)`** rounds to a load the inventory can make on a dumbbell (per hand), fixed barbell, loadable bar (bar plus plate pairs) or stack; `availableLoads` lists them for the load picker and `isLoadable` checks one. `nearest` breaks ties toward the lighter load (slow to increase, §5.0); `down` and `up` never cross the target and return `null` when nothing is on that side, so the engine can tell "the next step doesn't exist" and progress reps instead (§5.1). Weights are compared in thousandths, so fractional plates and steps (2.5 lb, 1.25 kg) don't drift. Bands are levels, not weights: `roundBandLevel` rounds to a band index, lightest first. (§5.1)
-- **The default inventory is `DEFAULT_EQUIPMENT` in `packages/shared`**, so Settings (#42) and onboarding (#43) start from the same values the engine is tested against: dumbbells 5–120 lb in 5 lb steps, fixed barbells 20–110 lb in 10 lb steps, and four bands (Light, Medium, Heavy, Extra heavy). SPEC §2 gives the step but not the barbell range or band names, so those are guesses for the owner to correct in Settings. No loadable bar, plates or stack by default. (§2)
+- **`roundToLoadable(equipment, implement, target, rounding)`** rounds to a load the inventory can make on a dumbbell (per hand), a barbell range, loadable bar (bar plus plate pairs) or stack; `availableLoads` lists them for the load picker and `isLoadable` checks one. `nearest` breaks ties toward the lighter load (slow to increase, §5.0); `down` and `up` never cross the target and return `null` when nothing is on that side, so the engine can tell "the next step doesn't exist" and progress reps instead (§5.1). Weights are compared in thousandths, so fractional plates and steps (2.5 lb, 1.25 kg) don't drift. Bands are levels, not weights: `roundBandLevel` rounds to a band index, lightest first. (§5.1)
+- **The default inventory is `DEFAULT_EQUIPMENT` in `packages/shared`**, so Settings (#42) and onboarding (#43) start from the same values the engine is tested against: dumbbells 5–120 lb in 5 lb steps, barbells 20–1200 lb in 2.5 lb steps, and four bands (Light, Medium, Heavy, Extra heavy). The 20 lb barbell minimum is a guess for the owner to correct in Settings. No loadable bar, plates or stack by default. (§2)
 
 ## 2026-11-01: Library screen (#39)
 
@@ -388,7 +394,7 @@ Options considered:
 ## 2026-10-30: Spec review (Draft v1 → v2)
 
 - **Stack approved.** The stack in SPEC §2 is approved. Anything outside the spec still needs owner sign-off.
-- **Dumbbell-first equipment.** The owner mostly trains with dumbbells: 5–120 lb in 5 lb steps. Barbells come only in fixed 10 lb steps. Barbell, cable and machine movements default to dumbbell or band variants. Loads progress by reps, sets or tempo when the next dumbbell step is too large or doesn't exist. (§2, §5.1)
+- **Dumbbell-first equipment.** The owner mostly trains with dumbbells: 5–120 lb in 5 lb steps. The original fixed 10 lb barbell list was replaced by the barbell range on #230. Barbell, cable and machine movements default to dumbbell or band variants. Loads progress by reps, sets or tempo when the next dumbbell step is too large or doesn't exist. (§2, §5.1)
 - **One global block calendar.** It covers all modalities so the owner doesn't juggle separate rhythms. Early and reactive deloads move it for everything, and race mode owns it while active. Views can drill into one modality. (§2, §5.1, §5.4, §6)
 - **Weekly rollover is Sunday night, local time.** The server generates next week on the first sync after rollover. Until then, the phone runs a provisional plan. (§3.2)
 - **Running volume is tracked in miles.** The long-run cap stays a time limit. (§2, §5.2)
@@ -518,7 +524,7 @@ Options considered:
 
 - **`planWeek` uses the real lift progression engine** for prescriptions, plateau variations and back-off sets, while retaining deload and layoff adjustments. Back-off sets are stored in targets and surfaced as a reason until the player supports them.
 - **After a push with lift-planning inputs, the server replans only this week's unstarted lift sessions from owner-local today onward.** The week/block/type guard prevents moving the calendar mid-week. Existing `plan_override` rows stay on top of regenerated plan rows rather than being superseded (owner-approved exception to §4).
-- **`engine_decision` is server-only**, with one row per lift planned item; regeneration overwrites its inputs, rules and outputs. `PLAN_VERSION` is `plan-3`, and the 50 ms per-lift-session budget is checked in an engine test.
+- **`engine_decision` is server-only**, with one row per lift planned item; regeneration overwrites its inputs, rules and outputs. `PLAN_VERSION` is `plan-6`, and the 50 ms per-lift-session budget is checked in an engine test.
 
 ## "Why this?" sheet (#149)
 

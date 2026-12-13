@@ -298,6 +298,24 @@ describe("deload loads", () => {
     });
   });
 
+  it("uses the loadable bar when the fixed barbell range is disabled", () => {
+    const barbell = {
+      id: "barbell",
+      name: "Barbell bench press",
+      equipment: ["barbell"],
+      substitutionGroup: null,
+    };
+    const equipment = {
+      ...DEFAULT_EQUIPMENT,
+      barbells: null,
+      bar: 45,
+      plates: [2.5, 5],
+    };
+    expect(
+      scaleLoad({ value: 60, unit: "lb" }, 0.9, barbell, { ...ctx, equipment }),
+    ).toEqual({ value: 55, unit: "lb" });
+  });
+
   it("applies deload and layoff cuts to a rounded-down e1RM base", () => {
     const db = {
       id: "db",

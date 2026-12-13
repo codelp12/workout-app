@@ -1,5 +1,6 @@
 import {
   defaultSettings,
+  normalizeEquipment,
   SETTINGS_ID,
   type UpsertData,
 } from "@workout-app/shared";
@@ -21,7 +22,7 @@ export async function readSettings(): Promise<SettingsData> {
     return defaultSettings(deviceTimezone(), Date.now());
   }
   // `save` sets `userId` and `serverSeq` itself, so the extra keys are harmless.
-  return row;
+  return { ...row, equipment: normalizeEquipment(row.equipment) };
 }
 
 let queue: Promise<void> = Promise.resolve();
