@@ -1055,6 +1055,8 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
                   !resolvedIds.has(candidate.id),
               )
             : [];
+          const layoffHold =
+            reentry !== null && exercise?.progressionModel !== "e1rm_rir";
           let progression = exercise
             ? progressExercise(
                 state ?? undefined,
@@ -1062,6 +1064,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
                 scheme,
                 ctx,
                 candidates,
+                layoffHold,
               )
             : null;
           let itemExercise = exercise;
@@ -1074,6 +1077,8 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
                 swap,
                 scheme,
                 ctx,
+                [],
+                layoffHold,
               );
               progressionReasons = [
                 ...progression.reasons.filter(

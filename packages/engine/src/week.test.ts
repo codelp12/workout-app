@@ -1624,7 +1624,7 @@ describe("block calendar", () => {
         loadValue: 50,
         loadUnit: "lb" as const,
         band: null,
-        reps: 8,
+        reps: 12,
         rir: 2,
         isWarmup: false,
       }));

@@ -296,6 +296,47 @@ describe("double_progression", () => {
     },
   );
 
+  it("holds an accessory that would otherwise increase during a layoff", () => {
+    const item = progressExercise(
+      history("curl", met(25)),
+      curl,
+      accessory,
+      ctx(),
+      [],
+      true,
+    );
+
+    expect(item.load).toEqual({ value: 25, unit: "lb" });
+    expect(item.reasons.map((reason) => reason.code)).not.toContain("increase");
+  });
+
+  it("holds a stalled accessory instead of cutting it during a layoff", () => {
+    const item = progressExercise(
+      history("curl", missed(25), missed(25)),
+      curl,
+      accessory,
+      ctx(),
+      [],
+      true,
+    );
+
+    expect(item.load).toEqual({ value: 25, unit: "lb" });
+    expect(item.reasons.map((reason) => reason.code)).not.toContain(
+      "cut_after_stall",
+    );
+  });
+
+  it("holds the last band during a layoff", () => {
+    const state = history("pull-apart", {
+      target: target(null, { band: "Medium" }),
+      sets: sets(3, "Medium", 12),
+    });
+    const item = progressExercise(state, pullApart, accessory, ctx(), [], true);
+
+    expect(item.band).toBe("Medium");
+    expect(item.reasons.map((reason) => reason.code)).not.toContain("increase");
+  });
+
   it("holds the same weight after a second miss on a cut", () => {
     const state = history("curl", missed(25), missed(25));
     const item = progressExercise(state, curl, accessory, {

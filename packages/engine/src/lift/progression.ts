@@ -225,6 +225,7 @@ export function progressExercise(
   slot: SlotScheme,
   ctx: EngineContext,
   candidates: readonly ProgressionExercise[] = [],
+  layoffHold = false,
 ): ExercisePrescription {
   const config = ctx.config.lift;
   const rules = config.progression;
@@ -295,7 +296,15 @@ export function progressExercise(
       ctx,
     );
   } else {
-    item = doubleProgression(state, exercise, base, slot, loading, ctx);
+    item = doubleProgression(
+      state,
+      exercise,
+      base,
+      slot,
+      loading,
+      ctx,
+      layoffHold,
+    );
   }
 
   if (state?.blockStall?.status === "counted") {
@@ -416,6 +425,7 @@ function doubleProgression(
   slot: SlotScheme,
   loading: Loading,
   ctx: EngineContext,
+  layoffHold: boolean,
 ): ExercisePrescription {
   const rules = ctx.config.lift.progression;
   const { reasons } = base;
@@ -454,6 +464,7 @@ function doubleProgression(
     state.blockStall?.status === "counted"
       ? state.blockStall.progressionOutcome
       : state.lastOutcome;
+  if (layoffHold) return { ...held, sets: base.sets, repMax: base.repMax };
   if (lastOutcome === "stalled") {
     const onCut = ctx.dietPhase === "cut";
     reasons.push(
