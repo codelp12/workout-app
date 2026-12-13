@@ -72,64 +72,67 @@ function Dumbbells({ settings }: { settings: SettingsData }) {
 }
 
 function Barbells({ settings }: { settings: SettingsData }) {
-  const id = useId();
   const unit = settings.weightUnit;
-  const { barbells } = settings.equipment;
-  const [draft, setDraft] = useState("");
-
-  function onSubmit(event: FormEvent) {
-    event.preventDefault();
-    const weight = Number(draft.replace(",", "."));
-    if (!Number.isFinite(weight) || weight <= 0) return;
-    setDraft("");
+  const rack = settings.equipment.barbells;
+  const loads = availableLoads(settings.equipment, "barbell");
+  const setRack = (change: Partial<NonNullable<Equipment["barbells"]>>) =>
     void setEquipment((e) => ({
-      barbells: [...new Set([...e.barbells, weight])].sort((a, b) => a - b),
+      barbells: e.barbells && { ...e.barbells, ...change },
     }));
-  }
 
   return (
-    <Subsection title="Fixed barbells">
-      {barbells.length === 0 ? (
-        <p className="text-sm text-fg-muted">None.</p>
-      ) : (
-        <ul aria-label="Fixed barbells" className="flex flex-wrap gap-2">
-          {barbells.map((weight) => (
-            <li key={weight}>
-              <button
-                type="button"
-                className={`${button} min-h-tap tabular-nums`}
-                aria-label={`Remove ${weight} ${unit} barbell`}
-                onClick={() =>
-                  void setEquipment((e) => ({
-                    barbells: e.barbells.filter((w) => w !== weight),
-                  }))
-                }
-              >
-                {weight} {unit}{" "}
-                <span aria-hidden="true" className="ml-1">
-                  ×
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+    <Subsection title="Barbells">
+      <button
+        type="button"
+        className={`${toggle} self-start`}
+        aria-pressed={rack !== null}
+        onClick={() =>
+          void setEquipment((e) => ({
+            barbells: e.barbells
+              ? null
+              : DEFAULT_EQUIPMENT.barbells && {
+                  ...DEFAULT_EQUIPMENT.barbells,
+                },
+          }))
+        }
+      >
+        I have barbells
+      </button>
+      {rack && (
+        <>
+          <div className="grid grid-cols-1 gap-3">
+            <Stepper
+              label="Lightest barbell"
+              value={rack.min}
+              step={rack.step}
+              min={rack.step}
+              max={rack.max}
+              unit={unit}
+              onValueChange={(min) => setRack({ min })}
+            />
+            <Stepper
+              label="Heaviest barbell"
+              value={rack.max}
+              step={rack.step}
+              min={rack.min}
+              unit={unit}
+              onValueChange={(max) => setRack({ max })}
+            />
+            <Stepper
+              label="Barbell step"
+              value={rack.step}
+              step={0.5}
+              min={0.5}
+              unit={unit}
+              onValueChange={(step) => setRack({ step })}
+            />
+          </div>
+          <p className="text-sm text-fg-muted tabular-nums">
+            {rack.min}–{rack.max} {unit} in {rack.step} {unit} steps (
+            {loads.length} weights)
+          </p>
+        </>
       )}
-      <form onSubmit={onSubmit} className="flex gap-2">
-        <label htmlFor={id} className="sr-only">
-          Barbell weight ({unit})
-        </label>
-        <input
-          id={id}
-          className={`${input} min-h-tap`}
-          inputMode="decimal"
-          placeholder={`Weight (${unit})`}
-          value={draft}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-        />
-        <button type="submit" className={`${button} min-h-tap shrink-0`}>
-          Add barbell
-        </button>
-      </form>
     </Subsection>
   );
 }
@@ -223,7 +226,7 @@ function Bands({ settings }: { settings: SettingsData }) {
   );
 }
 
-/** Dumbbells, fixed barbells and bands; every edit saves at once. */
+/** Dumbbells, barbells and bands; every edit saves at once. */
 export function EquipmentEditor({ settings }: { settings: SettingsData }) {
   return (
     <>

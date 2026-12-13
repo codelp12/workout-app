@@ -49,7 +49,7 @@ This is the product spec and build plan for a private, single-user training app,
 - **Week and calendar:** weeks run Monday to Sunday and roll over Sunday night, local time. One shared block calendar (loading, deload, test and taper weeks) drives all three modalities.
 - **Running:** open-ended 4-week blocks with periodic time trials; optional race goal.
 - **Climbing:** indoor bouldering on the V-scale; route mode (YDS) optional.
-- **Equipment:** dumbbell-first. Dumbbells 5–120 lb in 5 lb steps, fixed barbells in 10 lb steps, resistance bands. Barbell, cable and machine movements default to their closest dumbbell or band variant. Editable in settings.
+- **Equipment:** dumbbell-first. Dumbbells 5–120 lb in 5 lb steps, barbells 20–1200 lb in 2.5 lb steps, resistance bands. Barbell, cable and machine movements default to their closest dumbbell or band variant. Editable in settings.
 - **Hosting:** Docker Compose (or systemd) on the home server, HTTPS via Tailscale Serve.
 
 ## 3. Architecture
@@ -91,7 +91,7 @@ This is the product spec and build plan for a private, single-user training app,
 
 All rows carry `id`, `user_id`, `created_at`, `updated_at`, `deleted_at` and `server_seq`. Store weights as the entered value plus unit, timestamps in UTC, and the local training date and timezone alongside.
 
-- `settings`: units, equipment inventory (dumbbell range and step, fixed barbell weights, bands; optional bar, plates and stack steps), weekly availability (per weekday: AM/PM slots, gym access), preferences (long-run day, lift-free day), goals, engine config overrides.
+- `settings`: units, equipment inventory (dumbbell and barbell ranges, bands; optional bar, plates and stack steps), weekly availability (per weekday: AM/PM slots, gym access), preferences (long-run day, lift-free day), goals, engine config overrides.
 - `exercise`: name, aliases, modality (lift, run, climb, mobility), movement pattern, primary and secondary muscles, equipment, compound or isolation, unilateral, default progression model, increment and rep range, `stress_tags` from the shared body-region list (neck, shoulder, elbow, wrist, fingers, upper back, low back, hip, knee, shin, ankle/foot), `substitution_group`, instructions, cues, common mistakes, media, source and license, plus the owner's personal notes.
 - `template`: reusable session definitions (for example Push A) with ordered slots: exercise or substitution group, sets, rep range, target RIR, rest, `ramp` flag. Each template also carries an intensity class (heavy, moderate or light) and an intent (key, support or recovery) for the scheduler.
 - `block` and `week`: the single global calendar shared by every modality (loading, deload, taper, test) and `engine_version`.
@@ -137,7 +137,7 @@ Each modality implements `ModalityEngine { initState, prescribe(state, intent, c
 - Reactive deload: pull the deload forward when at least two of these hold: e1RM falling on two or more main lifts, session RPE rising with flat performance, readiness yellow or red on 3+ of the last 7 days, persistent soreness. Never in the first two weeks of a block, and at most once per block. It moves the global deload for all modalities.
 - Layoff re-entry: 7–13 days missed means −5–10% for the first session back; 14+ days means −15–20% for a week, then ramp, with e1RM recalibrated.
 - Equipment-first selection: templates and substitutions prefer dumbbell, band and bodyweight variants. Barbell, cable and machine movements are swapped for the closest dumbbell or band variant in the same `substitution_group` unless the owner pins them.
-- Increments by equipment (defaults): dumbbells one 5 lb rack step, fixed barbells one 10 lb step, bands one band level, cable or machine one stack step if ever configured. Per-exercise overrides. Never prescribe a load the equipment can't make. When the next step is too big a jump (for example 5 lb on a 15 lb dumbbell) or doesn't exist (past 120 lb), progress reps, sets or tempo instead, or move to a harder variation such as unilateral.
+- Increments by equipment (defaults): dumbbells one 5 lb rack step, barbells one 2.5 lb step, bands one band level, cable or machine one stack step if ever configured. Per-exercise overrides. Never prescribe a load the equipment can't make. When the next step is too big a jump (for example 5 lb on a 15 lb dumbbell) or doesn't exist (past 120 lb), progress reps, sets or tempo instead, or move to a harder variation such as unilateral.
 - Warm-ups: ramp through roughly 40, 60 and 80% of the first working load, rounded to available weights; skip them for later exercises that share a movement pattern.
 - Pain flags follow the ladder in 5.5. At 1–3/10, freeze increases on exercises whose `stress_tags` include the flagged region. At 4+/10, swap in a same-group substitute without that tag, or drop the exercise.
 
@@ -243,7 +243,7 @@ Mobile-first (390×844 baseline), one-handed, dark by default (gym lighting), la
 
 1. Today: today’s sessions (AM/PM), readiness check-in, coach note, sync chip.
 2. Week: one combined 7-day grid for all modalities, color-coded, with filters to drill into lifting, running or climbing alone; drag to move with constraint warnings, last-week versus this-week strip, deload indicator.
-3. Lift player: swipeable exercise cards with photos, cue chips and a how-to sheet; target and “last time” lines; weight and rep steppers prefilled from the target; RIR picker (0–4); rest timer; load picker that only offers available weights (dumbbell rack, fixed barbells, bands); swap (same-group substitutes first, or any exercise from a search), skip, add set, add exercise; collapsed warm-ups; “Why this target?” sheet.
+3. Lift player: swipeable exercise cards with photos, cue chips and a how-to sheet; target and “last time” lines; weight and rep steppers prefilled from the target; RIR picker (0–4); rest timer; load picker that only offers available weights (dumbbell rack, barbell range, bands); swap (same-group substitutes first, or any exercise from a search), skip, add set, add exercise; collapsed warm-ups; “Why this target?” sheet.
 4. Run: structured workout bars (warm-up, reps with paces, cool-down), manual entry now and file import later, RPE.
 5. Climb: grade chips, project tracker, session timer, live pyramid.
 6. Progress: e1RM chart and PR list per lift; weekly hard sets per muscle group; running volume, pace and VDOT; climbing pyramid and hardest sends; consistency calendar.

@@ -58,9 +58,7 @@ describe("Onboarding", () => {
     renderAt("/onboarding");
 
     expect(await screen.findByText("Step 1 of 4: Equipment")).toBeTruthy();
-    await user.click(
-      screen.getByRole("button", { name: "Remove 110 lb barbell" }),
-    );
+    await user.click(screen.getByRole("button", { name: "I have barbells" }));
     await user.click(next());
 
     expect(screen.getByText("Step 2 of 4: Lifts")).toBeTruthy();
@@ -104,7 +102,7 @@ describe("Onboarding", () => {
       await screen.findByRole("heading", { level: 1, name: "Today" }),
     ).toBeTruthy();
     const row = await saved();
-    expect(row?.equipment.barbells).not.toContain(110);
+    expect(row?.equipment.barbells).toBeNull();
     const bench = MAIN_LIFTS.find((l) => l.sourceId === "Dumbbell_Bench_Press");
     expect(row?.onboarding).toMatchObject({
       // 62 lb isn't on the rack, so it rounds to the nearest dumbbell.

@@ -1,4 +1,6 @@
 import {
+  DEFAULT_BARBELL_RANGE,
+  DEFAULT_EQUIPMENT,
   SETTINGS_ID,
   defaultSettings,
   weekId,
@@ -9,7 +11,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { setPassword } from "./auth.js";
 import { openDb, runMigrations, type Db } from "./db.js";
-import { planCurrentWeek, replanUpcoming } from "./plan.js";
+import { ownerSettings, planCurrentWeek, replanUpcoming } from "./plan.js";
 import {
   block,
   engineDecision,
@@ -46,6 +48,24 @@ beforeEach(() => {
 });
 
 describe("planCurrentWeek", () => {
+  it("normalizes legacy equipment when reading owner settings", () => {
+    const defaults = defaultSettings("UTC", 0);
+    db.insert(settings)
+      .values({
+        ...defaults,
+        userId: OWNER_USER_ID,
+        serverSeq: 1,
+        equipment: {
+          ...DEFAULT_EQUIPMENT,
+          barbells: [20, 30, 40],
+        },
+      } as never)
+      .run();
+
+    const owner = db.transaction((tx) => ownerSettings(tx, 1));
+    expect(owner.equipment.barbells).toEqual(DEFAULT_BARBELL_RANGE);
+  });
+
   it("does not replan until the current week exists", () => {
     const now = Date.UTC(2026, 10, 4, 15);
     expect(db.transaction((tx) => replanUpcoming(tx, now))).toBe(0);

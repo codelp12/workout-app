@@ -6,6 +6,7 @@ import {
   SETTINGS_ID,
   defaultSettings,
   weekId,
+  type EntityRow,
   type EntityName,
 } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
@@ -31,6 +32,24 @@ describe("provisional week", () => {
     });
     expect(await db.rows("planned_session").count()).toBe(11);
     expect(await db.outbox.count()).toBe(0);
+  });
+
+  it("normalizes legacy equipment before planning a provisional week", async () => {
+    const { db } = device(fakeServer());
+    await db.rows("settings").put({
+      ...defaultSettings("America/New_York", 0),
+      userId: 1,
+      serverSeq: 1,
+      equipment: {
+        ...DEFAULT_EQUIPMENT,
+        barbells: [20, 30, 40],
+      },
+    } as unknown as EntityRow<"settings">);
+
+    expect(await planProvisionalWeek(db, NOW)).toBe(true);
+    expect(await db.rows("week").get(weekId(MONDAY))).toMatchObject({
+      type: "loading",
+    });
   });
 
   it("is replaced by the server's week on pull", async () => {

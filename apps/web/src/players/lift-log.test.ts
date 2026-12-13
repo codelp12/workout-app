@@ -108,7 +108,7 @@ const inventories: Record<string, Equipment> = {
   "kg rack with plates": {
     ...DEFAULT_EQUIPMENT,
     dumbbells: { min: 2, max: 32, step: 2 },
-    barbells: [15, 25],
+    barbells: { min: 15, max: 25, step: 10 },
     bar: 20,
     plates: [1.25, 2.5, 5, 10],
     stackStep: 2.5,
@@ -116,7 +116,7 @@ const inventories: Record<string, Equipment> = {
   "odd steps": {
     ...DEFAULT_EQUIPMENT,
     dumbbells: { min: 7.5, max: 52.5, step: 2.5 },
-    barbells: [33, 47],
+    barbells: { min: 33, max: 47, step: 14 },
     bar: 45,
     plates: [2.5, 2.5, 10, 25],
     stackStep: 7,
@@ -172,7 +172,7 @@ describe("load picker choices", () => {
     }
   }
 
-  it("lists the rack, fixed barbells plus the bar's loads, and stack steps", () => {
+  it("lists the rack, barbells plus the bar's loads, and stack steps", () => {
     const settings = settingsFor(inventories["kg rack with plates"]!, "kg");
     expect(loadChoices(card(["dumbbell"]), settings, 10)).toEqual([
       2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32,
@@ -184,6 +184,33 @@ describe("load picker choices", () => {
     expect(stack.slice(0, 3)).toEqual([2.5, 5, 7.5]);
     expect(stack).toHaveLength(50);
     expect(loadChoices(card(["cable"]), settings, 200)!.at(-1)).toBe(225);
+  });
+
+  it("windows barbell choices around the current or target load and clamps both ends", () => {
+    const settings = settingsFor(DEFAULT_EQUIPMENT);
+    const c = card(["barbell"], { load: { value: 200, unit: "lb" } });
+    const centered = loadChoices(c, settings, 200)!;
+    expect(centered).toHaveLength(61);
+    expect(centered[0]).toBe(125);
+    expect(centered[30]).toBe(200);
+    expect(centered.at(-1)).toBe(275);
+    expect(loadChoices(c, settings, null)).toEqual(centered);
+
+    const lower = loadChoices(
+      card(["barbell"], { load: { value: 20, unit: "lb" } }),
+      settings,
+      20,
+    )!;
+    expect(lower[0]).toBe(20);
+    expect(lower.at(-1)).toBe(170);
+
+    const upper = loadChoices(
+      card(["barbell"], { load: { value: 1200, unit: "lb" } }),
+      settings,
+      1200,
+    )!;
+    expect(upper[0]).toBe(1050);
+    expect(upper.at(-1)).toBe(1200);
   });
 
   it("snaps to the nearest load, the lighter on a tie", () => {
@@ -202,7 +229,7 @@ describe("load picker choices", () => {
     const settings = settingsFor({
       ...DEFAULT_EQUIPMENT,
       dumbbells: null,
-      barbells: [],
+      barbells: null,
     });
     for (const kind of ["dumbbell", "barbell", "cable"]) {
       const c = card([kind], { load: { value: 50, unit: "lb" } });

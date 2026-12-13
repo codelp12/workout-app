@@ -4,7 +4,7 @@ import {
   reviewLiftWeek,
   type LiftReview,
 } from "@workout-app/engine";
-import { addDays, SETTINGS_ID } from "@workout-app/shared";
+import { addDays, normalizeEquipment, SETTINGS_ID } from "@workout-app/shared";
 import { isTimedHold } from "../players/lift-log";
 import { localDb } from "../sync";
 
@@ -33,6 +33,13 @@ export async function readWeeklyLiftReview(
         localDb.rows("exercise").toArray(),
         localDb.rows("settings").get(SETTINGS_ID),
       ]);
+    const normalizedSettings =
+      settings && settings.deletedAt === null
+        ? {
+            ...settings,
+            equipment: normalizeEquipment(settings.equipment),
+          }
+        : settings;
     const liveSessions = plannedSessions.filter(
       (session) =>
         session.deletedAt === null &&
@@ -71,7 +78,10 @@ export async function readWeeklyLiftReview(
     });
     const review = reviewLiftWeek({
       weekStart,
-      onboarding: settings?.deletedAt === null ? settings.onboarding : null,
+      onboarding:
+        normalizedSettings?.deletedAt === null
+          ? normalizedSettings.onboarding
+          : null,
       logs: logs.lift,
       exercises: exercises.map(({ id, name, primaryMuscles }) => ({
         id,

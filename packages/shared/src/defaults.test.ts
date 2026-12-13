@@ -23,12 +23,13 @@ describe("defaultSettings", () => {
 
   it("returns copies, so edits never change the defaults", () => {
     const settings = defaultSettings("UTC", 0);
-    settings.equipment.barbells.push(500);
+    settings.equipment.barbells!.max = 1300;
     settings.equipment.dumbbells!.max = 200;
     settings.availability[0]!.am = false;
     const fresh = defaultSettings("UTC", 0);
     expect(fresh.equipment).toEqual(DEFAULT_EQUIPMENT);
     expect(fresh.equipment.dumbbells?.max).toBe(120);
+    expect(fresh.equipment.barbells?.max).toBe(1200);
     expect(fresh.availability[0]?.am).toBe(true);
   });
 });

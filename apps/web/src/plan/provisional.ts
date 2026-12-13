@@ -2,6 +2,7 @@ import { groupLogs, planWeek, type PlanExercise } from "@workout-app/engine";
 import {
   defaultSettings,
   localDateAt,
+  normalizeEquipment,
   SETTINGS_ID,
   weekId,
   weekStartOf,
@@ -46,7 +47,7 @@ export function planProvisionalWeek(
       const saved = await db.rows("settings").get(SETTINGS_ID);
       const settings =
         saved && saved.deletedAt === null
-          ? saved
+          ? { ...saved, equipment: normalizeEquipment(saved.equipment) }
           : defaultSettings(deviceTimezone(), now);
       const weekStart = weekStartOf(localDateAt(settings.timezone, now));
       if (await db.rows("week").get(weekId(weekStart))) return false;

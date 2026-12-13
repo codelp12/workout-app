@@ -1,4 +1,5 @@
 import {
+  DEFAULT_BARBELL_RANGE,
   combineOverrideId,
   defaultSettings,
   defaultTemplateId,
@@ -151,6 +152,20 @@ class Client {
 }
 
 describe("POST /api/sync/push", () => {
+  it("normalizes legacy barbell lists from old clients", async () => {
+    const defaults = defaultSettings("UTC", T0);
+    const legacy = {
+      ...defaults,
+      equipment: { ...defaults.equipment, barbells: [20, 30, 40] },
+    } as unknown as UpsertData<"settings">;
+    const op = upsert("settings", legacy);
+
+    expect((await push([op])).results[0]?.status).toBe("applied");
+    expect(db.select().from(settings).get()?.equipment.barbells).toEqual(
+      DEFAULT_BARBELL_RANGE,
+    );
+  });
+
   it("preserves a finished lift when a stale device pushes a start before pulling", async () => {
     const plannedSessionId = newId();
     const stale = {

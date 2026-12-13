@@ -84,8 +84,12 @@ describe("Settings", () => {
     expect(chip("Distance unit", "Miles").getAttribute("aria-checked")).toBe(
       "true",
     );
-    const barbells = screen.getByRole("list", { name: "Fixed barbells" });
-    expect(within(barbells).getAllByRole("button")).toHaveLength(10);
+    expect(
+      await screen.findByText("20–1200 lb in 2.5 lb steps (473 weights)"),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "I have barbells" }).ariaPressed,
+    ).toBe("true");
     const bands = screen.getByRole("list", { name: "Bands" });
     expect(
       within(bands)
@@ -136,35 +140,65 @@ describe("Settings", () => {
     ).toBe(true);
   });
 
-  it("edits fixed barbells and bands", async () => {
+  it("edits the barbell range and toggles it off and on", async () => {
     const user = userEvent.setup();
     renderSettings();
 
     await user.click(
-      await screen.findByRole("button", { name: "Remove 110 lb barbell" }),
+      await screen.findByRole("button", {
+        name: "Increase Heaviest barbell",
+      }),
     );
-    await user.type(screen.getByLabelText("Barbell weight (lb)"), "15");
-    await user.click(screen.getByRole("button", { name: "Add barbell" }));
+    await user.click(
+      screen.getByRole("button", { name: "Decrease Lightest barbell" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Increase Barbell step" }),
+    );
 
-    await user.click(screen.getByRole("button", { name: "Remove Light band" }));
+    await waitFor(async () => {
+      const row = await saved();
+      expect(row?.equipment.barbells).toEqual({
+        min: 17.5,
+        max: 1202.5,
+        step: 3,
+      });
+    });
+    expect(
+      await screen.findByText("17.5–1202.5 lb in 3 lb steps (396 weights)"),
+    ).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "I have barbells" }));
+    await waitFor(async () =>
+      expect((await saved())?.equipment.barbells).toBeNull(),
+    );
+    await user.click(screen.getByRole("button", { name: "I have barbells" }));
+    expect(
+      await screen.findByText("20–1200 lb in 2.5 lb steps (473 weights)"),
+    ).toBeTruthy();
+  });
+
+  it("edits bands", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Remove Light band" }),
+    );
     await user.type(screen.getByLabelText("Band name"), "Mini");
     await user.click(screen.getByRole("button", { name: "Add band" }));
     await user.click(
       await screen.findByRole("button", { name: "Move Mini lighter" }),
     );
 
-    await waitFor(async () => {
-      const row = await saved();
-      expect(row?.equipment.barbells).toEqual([
-        15, 20, 30, 40, 50, 60, 70, 80, 90, 100,
-      ]);
-      expect(row?.equipment.bands).toEqual([
+    await waitFor(async () =>
+      expect((await saved())?.equipment.bands).toEqual([
         "Medium",
         "Heavy",
         "Mini",
         "Extra heavy",
-      ]);
-    });
+      ]),
+    );
   });
 
   it("turns dumbbells off and back on", async () => {

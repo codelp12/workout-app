@@ -23,10 +23,12 @@ describe("default inventory", () => {
     expect(loads.every((w) => w % 5 === 0)).toBe(true);
   });
 
-  it("has fixed barbells 20–110 lb in 10 lb steps", () => {
-    expect(availableLoads(defaults, "barbell")).toEqual([
-      20, 30, 40, 50, 60, 70, 80, 90, 100, 110,
-    ]);
+  it("has barbells 20–1200 lb in 2.5 lb steps", () => {
+    const loads = availableLoads(defaults, "barbell");
+    expect(loads).toHaveLength(473);
+    expect(loads[0]).toBe(20);
+    expect(loads.at(-1)).toBe(1200);
+    expect(loads.every((weight) => (weight - 20) % 2.5 === 0)).toBe(true);
   });
 
   it("has no loadable bar or stack", () => {
@@ -50,14 +52,17 @@ describe("default inventory", () => {
     ["dumbbell", 130, "nearest", 120],
     ["dumbbell", 130, "down", 120],
     ["dumbbell", 130, "up", null],
-    ["barbell", 64, "nearest", 60],
-    ["barbell", 65, "nearest", 60],
-    ["barbell", 66, "nearest", 70],
-    ["barbell", 65, "up", 70],
+    ["barbell", 63.75, "nearest", 62.5],
+    ["barbell", 64, "nearest", 65],
+    ["barbell", 65, "nearest", 65],
+    ["barbell", 66, "nearest", 65],
+    ["barbell", 65, "up", 65],
     ["barbell", 15, "nearest", 20],
     ["barbell", 15, "down", null],
-    ["barbell", 135, "nearest", 110],
-    ["barbell", 135, "up", null],
+    ["barbell", 135, "nearest", 135],
+    ["barbell", 135, "up", 135],
+    ["barbell", 1201, "nearest", 1200],
+    ["barbell", 1201, "up", null],
   ])("rounds %s %d (%s) to %s", (implement, target, rounding, expected) => {
     expect(roundToLoadable(defaults, implement, target, rounding)).toBe(
       expected,
@@ -93,7 +98,7 @@ describe("default inventory", () => {
     expect(isLoadable(defaults, "dumbbell", 45)).toBe(true);
     expect(isLoadable(defaults, "dumbbell", 47.5)).toBe(false);
     expect(isLoadable(defaults, "dumbbell", 125)).toBe(false);
-    expect(isLoadable(defaults, "barbell", 45)).toBe(false);
+    expect(isLoadable(defaults, "barbell", 45)).toBe(true);
     expect(isLoadable(defaults, "barbell", Number.NaN)).toBe(false);
   });
 
@@ -108,7 +113,7 @@ describe("default inventory", () => {
 describe("other inventories", () => {
   const gym: Equipment = {
     dumbbells: { min: 2.5, max: 10, step: 2.5 },
-    barbells: [40, 20, 20],
+    barbells: { min: 20, max: 40, step: 20 },
     bands: [],
     bar: 45,
     plates: [45, 25, 10, 5, 2.5],
@@ -119,8 +124,12 @@ describe("other inventories", () => {
     expect(availableLoads(gym, "dumbbell")).toEqual([2.5, 5, 7.5, 10]);
   });
 
-  it("sorts and deduplicates fixed barbells", () => {
+  it("expands a barbell range", () => {
     expect(availableLoads(gym, "barbell")).toEqual([20, 40]);
+  });
+
+  it("has no fixed barbells when the range is disabled", () => {
+    expect(availableLoads({ ...gym, barbells: null }, "barbell")).toEqual([]);
   });
 
   it("loads the bar with plate pairs", () => {
@@ -159,7 +168,11 @@ const equipment: fc.Arbitrary<Equipment> = fc.record({
       .tuple(weight, step, fc.integer({ min: 0, max: 40 }))
       .map(([min, s, count]) => ({ min, max: min + s * count, step: s })),
   ),
-  barbells: fc.array(weight, { maxLength: 12 }),
+  barbells: fc.option(
+    fc
+      .tuple(weight, step, fc.integer({ min: 0, max: 40 }))
+      .map(([min, s, count]) => ({ min, max: min + s * count, step: s })),
+  ),
   bands: fc.array(fc.string({ minLength: 1 }), { maxLength: 6 }),
   bar: fc.option(weight),
   plates: fc.array(weight, { maxLength: 8 }),

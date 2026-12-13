@@ -338,6 +338,23 @@ describe("double_progression", () => {
     expect(item.load?.value).toBe(50);
   });
 
+  it("uses the loadable bar when the fixed barbell range is disabled", () => {
+    const barbell: ProgressionExercise = {
+      ...curl,
+      id: "barbell",
+      name: "Barbell curl",
+      equipment: ["barbell"],
+    };
+    const equipment = {
+      ...DEFAULT_EQUIPMENT,
+      barbells: null,
+      bar: 45,
+      plates: [2.5, 5],
+    };
+    const item = prescribe(history("barbell", met(55)), barbell, equipment);
+    expect(item.load).toEqual({ value: 60, unit: "lb" });
+  });
+
   it("steps bands one level, or two when beaten", () => {
     const band = (b: string, reps: number) =>
       history("pull-apart", {

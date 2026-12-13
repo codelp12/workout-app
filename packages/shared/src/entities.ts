@@ -128,16 +128,26 @@ const syncFields = {
 // --- Settings ---------------------------------------------------------------
 
 /** Weights are in the settings' `weightUnit`. */
+const rackSchema = z.object({
+  min: z.number().positive(),
+  max: z.number().positive(),
+  step: z.number().positive(),
+});
+
+export const DEFAULT_BARBELL_RANGE = { min: 20, max: 1200, step: 2.5 };
+
 export const equipmentSchema = z.object({
-  dumbbells: z
-    .object({
-      min: z.number().positive(),
-      max: z.number().positive(),
-      step: z.number().positive(),
-    })
-    .nullable(),
-  /** Fixed-weight barbells. */
-  barbells: z.array(z.number().positive()),
+  dumbbells: rackSchema.nullable(),
+  /** Barbell loads as a range; legacy fixed-weight lists become the default range. */
+  barbells: z.preprocess(
+    (value) =>
+      Array.isArray(value)
+        ? value.length === 0
+          ? null
+          : DEFAULT_BARBELL_RANGE
+        : value,
+    rackSchema.nullable(),
+  ),
   /** Band names, lightest first. */
   bands: z.array(z.string().min(1)),
   /** Optional loadable barbell: bar weight plus plates available per side. */
@@ -147,6 +157,10 @@ export const equipmentSchema = z.object({
   stackStep: z.number().positive().nullable(),
 });
 export type Equipment = z.infer<typeof equipmentSchema>;
+
+export function normalizeEquipment(equipment: unknown): Equipment {
+  return equipmentSchema.parse(equipment);
+}
 
 export const dayAvailabilitySchema = z.object({
   weekday,
