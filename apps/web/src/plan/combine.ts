@@ -1,5 +1,7 @@
 import {
+  combineOverrideDataSchema,
   combineOverrideId,
+  combineOverrideOtherSessionIds,
   liftCombinations,
   newId,
   sessionLogId,
@@ -72,10 +74,16 @@ export async function combineLifts(
       );
       const candidateIds = new Set(candidates.map((p) => p.id));
       if (otherIds.some((id) => !candidateIds.has(id))) return false;
-      const others = [...(combinations.get(primaryId) ?? []), ...otherIds];
 
       const id = combineOverrideId(primaryId);
       const previous = await overrides.get(id);
+      const parsedPrevious = previous
+        ? combineOverrideDataSchema.safeParse(previous.data)
+        : null;
+      const previousOthers = parsedPrevious?.success
+        ? combineOverrideOtherSessionIds(parsedPrevious.data)
+        : [];
+      const others = [...new Set([...previousOthers, ...otherIds])];
       const opId = newId();
       await saveRow(
         db,
