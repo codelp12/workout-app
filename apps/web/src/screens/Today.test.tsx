@@ -489,7 +489,7 @@ describe("Today", () => {
     const lift = within(
       await screen.findByRole("region", { name: "Lift player" }),
     );
-    expect(lift.getByRole("timer")).toBeTruthy();
+    expect(await lift.findByRole("timer")).toBeTruthy();
     expect(await lift.findByText("Dumbbell Bench Press")).toBeTruthy();
     expect(
       lift.getByText("3 × 6–10 · 50 lb per dumbbell · RIR 2 · rest 3:00"),
