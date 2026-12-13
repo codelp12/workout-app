@@ -91,18 +91,17 @@ function TabBar() {
   const { hidden, offset } = useTabBarPlacement();
   const { pathname } = useLocation();
   const settings = useLiveQuery(readSettings, null);
-  const workoutQuery = useCallback(
-    () =>
-      settings
-        ? openWorkout(localDb, localDateAt(settings.timezone, Date.now()))
-        : Promise.resolve(null),
-    [settings],
-  );
-  const openSessionId = useLiveQuery(workoutQuery, null);
-  const todayPath =
-    openSessionId && pathname !== `/session/${openSessionId}`
-      ? `/session/${openSessionId}`
-      : "/";
+  // Rerun on every navigation: the active-workout pointer is in localStorage,
+  // which a live query can't watch.
+  const todayQuery = useCallback(async () => {
+    if (!settings) return "/";
+    const id = await openWorkout(
+      localDb,
+      localDateAt(settings.timezone, Date.now()),
+    );
+    return id && pathname !== `/session/${id}` ? `/session/${id}` : "/";
+  }, [settings, pathname]);
+  const todayPath = useLiveQuery(todayQuery, "/");
   return (
     <nav
       aria-label="Tabs"

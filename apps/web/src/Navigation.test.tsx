@@ -133,6 +133,19 @@ describe("Navigation", () => {
     );
   });
 
+  it("finds a workout started after the tab bar rendered", async () => {
+    renderAt("/week");
+    const today = await screen.findByRole("link", { name: "Today" });
+    await waitFor(() => expect(today.getAttribute("href")).toBe("/"));
+    const id = await activeWorkout();
+    await userEvent.click(screen.getByRole("link", { name: "Log" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: "Today" }).getAttribute("href"),
+      ).toBe(`/session/${id}`),
+    );
+  });
+
   it.each([
     ["no open workout", null],
     [
