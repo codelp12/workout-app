@@ -148,6 +148,37 @@ describe("Projects screen", () => {
     ).toBeTruthy();
   });
 
+  it("lets an Other project change to a route grade", async () => {
+    const legacy = project("Legacy Grade", "5.10");
+    await localDb.rows("project").put(legacy);
+    const user = userEvent.setup();
+    renderProjects();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Legacy Grade" }),
+    );
+    const sheet = screen.getByRole("dialog", { name: "Legacy Grade" });
+    expect(
+      within(sheet)
+        .getByRole("radio", { name: "V-scale" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+    await user.click(within(sheet).getByRole("radio", { name: "YDS" }));
+    await user.click(within(sheet).getByRole("radio", { name: "5.10a" }));
+    await user.click(within(sheet).getByRole("button", { name: "Save" }));
+
+    const route = await screen.findByRole("radio", { name: "YDS" });
+    expect(route.getAttribute("aria-checked")).toBe("true");
+    const active = await screen.findByRole("region", { name: "Active" });
+    const updated = await within(active).findByRole("button", {
+      name: "Edit Legacy Grade",
+    });
+    expect(updated.textContent).toContain("5.10a");
+    expect(await localDb.rows("project").get(legacy.id)).toMatchObject({
+      grade: "5.10a",
+    });
+  });
+
   it("persists project edits and status changes", async () => {
     const roof = project("Roof", "V5");
     await localDb.rows("project").put(roof);

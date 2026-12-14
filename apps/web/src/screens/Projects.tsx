@@ -136,7 +136,9 @@ function EditProjectSheet({
   const [name, setName] = useState(project.name);
   const [grade, setGrade] = useState(project.grade);
   const [notes, setNotes] = useState(project.notes ?? "");
-  const gradeScale = scale === "route" ? "route" : "boulder";
+  const [otherScale, setOtherScale] = useState<"boulder" | "route">("boulder");
+  const gradeScale =
+    scale === "route" ? "route" : scale === "other" ? otherScale : "boulder";
   const gradeOptions = GRADE_SCALES[gradeScale].map((value) => ({
     value,
     label: value,
@@ -179,6 +181,21 @@ function EditProjectSheet({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
+        {scale === "other" && (
+          <ChipGroup
+            type="single"
+            label="Scale"
+            showLabel
+            options={SCALE_OPTIONS.filter((option) => option.value !== "other")}
+            value={otherScale}
+            onValueChange={(value) => {
+              if (value === "boulder" || value === "route") {
+                setOtherScale(value);
+              }
+            }}
+            modality="climb"
+          />
+        )}
         <ChipGroup
           type="single"
           label="Grade"
