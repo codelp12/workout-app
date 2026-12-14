@@ -30,6 +30,8 @@ export type EngineContext = {
   /** Green until the check-in ships in Phase 5 (SPEC §5.5). */
   readiness: Readiness;
   dietPhase: DietPhase;
+  /** Today's pain flags; none until the check-in ships (§5.5, #67). */
+  pain?: readonly PainFlag[];
   weightUnit: WeightUnit;
   distanceUnit: DistanceUnit;
   equipment: Equipment;

@@ -86,6 +86,7 @@ const climbTargets = (overrides: Partial<ClimbTargets> = {}): ClimbTargets => ({
   backoff: null,
   maxHardAttempts: 12,
   hardFrom: "V3",
+  pain: null,
   ...overrides,
 });
 

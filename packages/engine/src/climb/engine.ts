@@ -9,10 +9,12 @@ import {
   isDeloadWeek,
   type EngineContext,
   type ModalityEngine,
+  type PainFlag,
   type Reason,
 } from "../types.js";
 import { climbEmphasis, type ClimbEmphasis } from "./emphasis.js";
 import { limitBand } from "./limit.js";
+import { climbPain } from "./pain.js";
 import {
   volumeFormat,
   volumeLayout,
@@ -57,6 +59,8 @@ export type ClimbPrescription = {
   maxHardAttempts: number | null;
   /** Limit sessions only: the lowest grade counted toward the hard-attempt cap. */
   hardFrom: string | null;
+  /** The pain flag that shaped this session, or null when pain is absent. */
+  pain: PainFlag | null;
   reasons: Reason[];
 };
 
@@ -105,6 +109,49 @@ const belowLimitGrade = (
     ? gradeAt(discipline, Math.max(0, limit.index - belowLimit))
     : `limit−${belowLimit}`;
 
+const mostRestrictiveCap = (...caps: (number | null)[]) => {
+  const defined = caps.filter((cap): cap is number => cap !== null);
+  return defined.length > 0 ? Math.max(...defined) : null;
+};
+
+const painText = (pain: PainFlag) =>
+  `Pain ${pain.severity}/10 (${pain.region.replace("_", "/")})`;
+
+function painHoldReason(
+  pain: PainFlag,
+  discipline: ClimbDiscipline,
+  limit: GradeLevel | null,
+  belowLimit: number,
+  workoutType: "limit" | "volume",
+): Reason {
+  const ceiling = belowLimitGrade(discipline, limit, belowLimit);
+  return {
+    code: "pain_hold",
+    text:
+      workoutType === "limit"
+        ? `${painText(pain)}: no attempts above ${ceiling}, and this session doesn't move the band.`
+        : `${painText(pain)}: nothing above ${ceiling}, and this session doesn't count toward progression.`,
+  };
+}
+
+function painSwapReason(
+  pain: PainFlag,
+  discipline: ClimbDiscipline,
+  limit: GradeLevel | null,
+  easyBelowLimit: number,
+): Reason {
+  const ceiling = limit
+    ? `nothing above ${gradeAt(
+        discipline,
+        Math.max(0, limit.index - easyBelowLimit),
+      )}`
+    : "well below your limit";
+  return {
+    code: "pain_swap",
+    text: `${painText(pain)}: an easy volume session, ${ceiling}, or rest.`,
+  };
+}
+
 function clampLayout(
   layout: { grade: string; problems: number }[],
   discipline: ClimbDiscipline,
@@ -128,14 +175,21 @@ function clampLayout(
 function prescribeLimit(
   state: ClimbEngineState,
   ctx: EngineContext,
+  pain: PainFlag | null,
 ): ClimbPrescription {
   const climb = ctx.config.climb;
   const { warmupProblems, warmupBelowLimit, warmupSpan, restSec } = climb.limit;
   const deload = isDeloadWeek(ctx.weekType);
+  const painHold = pain !== null && pain.severity < climb.pain.swapFrom;
   const discipline = sessionScale(state, "limit");
   const level = climbLevel(state, discipline, ctx.date, climb);
   const limit = limitBand(state, discipline, ctx.date, climb);
-  const emphasis: ClimbEmphasis | null = deload
+  const gradeOffset = mostRestrictiveCap(
+    deload ? climb.deload.belowLimit : null,
+    painHold ? climb.pain.belowLimit : null,
+  );
+  const restricted = deload || painHold;
+  const emphasis: ClimbEmphasis | null = restricted
     ? null
     : climbEmphasis(level, climb.emphasis);
   const reasons: Reason[] = [];
@@ -160,18 +214,18 @@ function prescribeLimit(
         ? scaledRange(warmupProblems, climb.deload.problemShare)
         : warmupProblems,
     };
-    grades = deload
+    grades = restricted
       ? band(
           discipline,
-          Math.max(0, limit.limit - 3),
-          Math.max(0, limit.limit - 2),
+          Math.max(0, limit.limit - gradeOffset! - 1),
+          Math.max(0, limit.limit - gradeOffset!),
         )
       : band(discipline, limit.centre - 1, limit.centre + 1);
     reasons.push(gradeReason("limit", level.limit, climb.level), {
       code: "warmup",
       text: `Warm up with ${warmup.problems.min}–${warmup.problems.max} problems at ${warmup.grades.min}–${warmup.grades.max}, easy to harder.`,
     });
-    if (!deload) {
+    if (!restricted) {
       if (limit.centre > limit.limit) {
         reasons.push({
           code: "band_raised",
@@ -229,11 +283,7 @@ function prescribeLimit(
     text: `Rest ${restSec.min / 60}–${restSec.max / 60} minutes between attempts.`,
   });
   if (deload) {
-    const ceiling = belowLimitGrade(
-      discipline,
-      level.limit,
-      climb.deload.belowLimit,
-    );
+    const ceiling = belowLimitGrade(discipline, level.limit, gradeOffset!);
     reasons.push({
       code: "deload",
       text: `${weekName(ctx.weekType)}: no attempts above ${ceiling} and about a third fewer problems.`,
@@ -243,6 +293,17 @@ function prescribeLimit(
       code: "attempt_cap",
       text: `Stop at ${maxHardAttempts} hard attempts, or from ${climb.hardAttemptsFrom} once quality drops.`,
     });
+  }
+  if (painHold && pain !== null) {
+    reasons.push(
+      painHoldReason(
+        pain,
+        discipline,
+        level.limit,
+        gradeOffset ?? climb.pain.belowLimit,
+        "limit",
+      ),
+    );
   }
   return {
     workoutType: "limit",
@@ -262,6 +323,7 @@ function prescribeLimit(
           Math.max(0, hardLimit.index - climb.level.hardBelowLimit),
         )
       : null,
+    pain,
     reasons,
   };
 }
@@ -270,15 +332,23 @@ function prescribeLimit(
 function prescribeVolume(
   state: ClimbEngineState,
   ctx: EngineContext,
+  pain: PainFlag | null,
 ): ClimbPrescription {
   const climb = ctx.config.climb;
   const discipline = sessionScale(state, "volume");
   const level = climbLevel(state, discipline, ctx.date, climb);
   const { volume } = level;
   const deload = isDeloadWeek(ctx.weekType);
-  const emphasis: ClimbEmphasis | null = deload
-    ? null
-    : climbEmphasis(level, climb.emphasis);
+  const painHold = pain !== null && pain.severity < climb.pain.swapFrom;
+  const painSwap = pain !== null && !painHold;
+  const reduced = deload || painSwap;
+  const gradeOffset = mostRestrictiveCap(
+    deload ? climb.deload.belowLimit : null,
+    painHold ? climb.pain.belowLimit : null,
+    painSwap ? climb.pain.easyBelowLimit : null,
+  );
+  const emphasis: ClimbEmphasis | null =
+    pain !== null || deload ? null : climbEmphasis(level, climb.emphasis);
   const format = volumeFormat(ctx.date);
   const step = volumeStep(state, discipline, ctx.date, climb);
   const fourByFour = climb.volume.fourByFour;
@@ -293,14 +363,14 @@ function prescribeVolume(
   const restSec =
     format === "pyramid" ? climb.volume.restSec : fourByFour.restSec;
 
-  if (deload && format === "pyramid") {
+  if (reduced && format === "pyramid") {
     problems = step
       ? {
           min: Math.round(step.problems * climb.deload.problemShare),
           max: Math.round(step.problems * climb.deload.problemShare),
         }
       : scaledRange(climb.problems.volume, climb.deload.problemShare);
-  } else if (deload && format === "4x4") {
+  } else if (reduced && format === "4x4") {
     rounds = Math.round(fourByFour.rounds * climb.deload.problemShare);
   }
 
@@ -310,7 +380,7 @@ function prescribeVolume(
     const targetProblems =
       format === "pyramid" ? step.problems : fourByFour.problems;
     const layoutProblems =
-      deload && format === "pyramid"
+      reduced && format === "pyramid"
         ? Math.round(step.problems * climb.deload.problemShare)
         : targetProblems;
     const plannedLayout = volumeLayout(
@@ -320,11 +390,11 @@ function prescribeVolume(
       discipline,
     );
     layout =
-      deload && level.limit
+      gradeOffset !== null && level.limit
         ? clampLayout(
             plannedLayout,
             discipline,
-            Math.max(0, level.limit.index - climb.deload.belowLimit),
+            Math.max(0, level.limit.index - gradeOffset),
           )
         : plannedLayout;
     grades = {
@@ -346,11 +416,7 @@ function prescribeVolume(
   });
 
   if (deload) {
-    const ceiling = belowLimitGrade(
-      discipline,
-      level.limit,
-      climb.deload.belowLimit,
-    );
+    const ceiling = belowLimitGrade(discipline, level.limit, gradeOffset!);
     reasons.push({
       code: "deload",
       text: `${weekName(ctx.weekType)}: no attempts above ${ceiling}, about a third fewer problems, and this week does not count toward progression.`,
@@ -375,8 +441,20 @@ function prescribeVolume(
     }
   }
 
+  if (painHold && pain !== null) {
+    reasons.push(
+      painHoldReason(
+        pain,
+        discipline,
+        level.limit,
+        gradeOffset ?? climb.pain.belowLimit,
+        "volume",
+      ),
+    );
+  }
+
   if (step && volume) {
-    if (!deload && step.problems < climb.problems.volume.max) {
+    if (!deload && pain === null && step.problems < climb.problems.volume.max) {
       reasons.push({
         code: "add_sends",
         text: `Send all ${step.problems} problems in the pyramid to add ${climb.volume.addSends} to the next pyramid.`,
@@ -384,6 +462,7 @@ function prescribeVolume(
     }
     if (
       !deload &&
+      pain === null &&
       step.problems >= climb.problems.volume.max &&
       step.shifts < climb.volume.maxShifts &&
       step.streak > 0
@@ -426,6 +505,7 @@ function prescribeVolume(
     backoff: null,
     maxHardAttempts: null,
     hardFrom: null,
+    pain,
     reasons,
   };
 }
@@ -447,8 +527,30 @@ export const climbEngine: ModalityEngine<
   initState: initClimbState,
   update: updateClimbState,
   prescribe: (state, { workoutType }, ctx) => {
+    const pain = climbPain(ctx.pain ?? [], ctx.config.climb.pain);
+    if (pain && pain.severity >= ctx.config.climb.pain.swapFrom) {
+      const volume = prescribeVolume(state, ctx, pain);
+      const level = climbLevel(
+        state,
+        volume.discipline,
+        ctx.date,
+        ctx.config.climb,
+      );
+      return {
+        ...volume,
+        reasons: [
+          painSwapReason(
+            pain,
+            volume.discipline,
+            level.limit,
+            ctx.config.climb.pain.easyBelowLimit,
+          ),
+          ...volume.reasons,
+        ],
+      };
+    }
     if (workoutType === "limit" && ctx.readiness === "yellow") {
-      const volume = prescribeVolume(state, ctx);
+      const volume = prescribeVolume(state, ctx, pain);
       return {
         ...volume,
         reasons: [
@@ -461,8 +563,8 @@ export const climbEngine: ModalityEngine<
       };
     }
     return workoutType === "limit"
-      ? prescribeLimit(state, ctx)
-      : prescribeVolume(state, ctx);
+      ? prescribeLimit(state, ctx, pain)
+      : prescribeVolume(state, ctx, pain);
   },
   reviewWeek: (_state, logs) => ({
     reasons: [
