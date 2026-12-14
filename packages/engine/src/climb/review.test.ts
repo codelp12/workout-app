@@ -200,6 +200,19 @@ describe("reviewClimbWeek", () => {
     expect(up.volume).toEqual({
       before: "5.8",
       after: "5.9",
+      reason: "Up to 5.9: your limit grade rose, and volume can go up to it.",
+    });
+
+    const uncapped = review({
+      logs: [
+        session("2026-10-28", [send("5.9")]),
+        session("2026-10-28", [send("5.8"), send("5.8"), send("5.8")]),
+        session("2026-11-03", [send("5.9"), send("5.9"), send("5.9")]),
+      ],
+    }).scales[0]!;
+    expect(uncapped.volume).toEqual({
+      before: "5.8",
+      after: "5.9",
       reason:
         "Up to 5.9: 3+ sends at 5.9 or harder in one session in the last 3 weeks.",
     });
