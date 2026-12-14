@@ -13,6 +13,7 @@ import {
   type Reason,
 } from "../types.js";
 import { climbEmphasis, type ClimbEmphasis } from "./emphasis.js";
+import { gradeWindow } from "./grade-reason.js";
 import { limitBand } from "./limit.js";
 import { climbPain } from "./pain.js";
 import {
@@ -71,8 +72,8 @@ function gradeReason(
 ): Reason {
   const what =
     kind === "limit"
-      ? `hardest send in the last ${config.limitDays / 7} weeks`
-      : `highest grade with ${config.volumeSends}+ sends in one session in the last ${config.volumeDays / 7} weeks`;
+      ? `hardest send in ${gradeWindow(kind, config)}`
+      : `highest grade with ${config.volumeSends}+ sends in one session in ${gradeWindow(kind, config)}`;
   const text =
     level.source === "setup" && !level.held
       ? `Your ${kind} grade is ${level.grade}, from your setup answers.`
