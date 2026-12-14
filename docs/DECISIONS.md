@@ -4,7 +4,7 @@ Newest first. Each entry gives the decision, why it was made, and the spec secti
 
 ## 2026-12-14: Climbing pain flags (#210)
 
-- **Climbing pain applies to fingers, wrist, elbow and shoulder.** Severity 1–3 caps work at two grades below limit and holds progression; severity 4+ swaps either climb to easy volume, with rest as an option. The owner set `swapFrom: 4`, `belowLimit: 2`, `easyBelowLimit: 3`, and deload-style two-thirds problem/round reductions as defaults. The engine version is `climb-7`. (§5.3, §5.5)
+- **Climbing pain applies to fingers, wrist, elbow and shoulder.** Severity 1–3 caps work at two grades below limit and holds progression; severity 4+ swaps either climb to easy volume, with rest as an option. `swapFrom: 4` and `belowLimit: 2` follow the spec; `easyBelowLimit: 3` and the deload-style two-thirds problem/round cut for the swap are Devin's defaults, pending owner sign-off on #210's PR. The engine version is `climb-7`. (§5.3, §5.5)
 - **A climb planned with non-null pain is held when logged.** Held sessions don't move the limit band or volume progression, but their sends and project attempts still count as facts for the level model. (§5.3)
 
 ## 2026-12-13: Gentler progression after layoffs, and a diet phase (#229)
