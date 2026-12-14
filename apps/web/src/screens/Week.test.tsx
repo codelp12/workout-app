@@ -556,6 +556,11 @@ describe("Week", () => {
       modality: "climb",
       workoutType: "volume",
     });
+    const unfinishedClimb = session({
+      date: addDays(monday, -4),
+      modality: "climb",
+      workoutType: "volume",
+    });
     const earlier = log({
       id: newId(),
       plannedSessionId: null,
@@ -567,6 +572,12 @@ describe("Week", () => {
       plannedSessionId: doneClimb.id,
       modality: "climb",
       localDate: doneClimb.date,
+    });
+    const unfinishedLog = log({
+      id: newId(),
+      plannedSessionId: unfinishedClimb.id,
+      modality: "climb",
+      localDate: unfinishedClimb.date,
       endedAt: null,
     });
     const deletedLog = log({
@@ -604,8 +615,12 @@ describe("Week", () => {
       sentAt: null,
       notes: null,
     };
-    await localDb.rows("planned_session").bulkPut([doneClimb, undoneClimb]);
-    await localDb.rows("session_log").bulkPut([earlier, lastWeek, deletedLog]);
+    await localDb
+      .rows("planned_session")
+      .bulkPut([doneClimb, undoneClimb, unfinishedClimb]);
+    await localDb
+      .rows("session_log")
+      .bulkPut([earlier, lastWeek, unfinishedLog, deletedLog]);
     await localDb
       .rows("ascent")
       .bulkPut([
@@ -621,7 +636,7 @@ describe("Week", () => {
       .bulkPut([boulderProject, routeProject, deletedProject]);
 
     const localReview = await readWeeklyClimbReview(monday);
-    expect(localReview.sessions).toEqual({ done: 1, planned: 2 });
+    expect(localReview.sessions).toEqual({ done: 1, planned: 3 });
     expect(localReview.scales.map(({ discipline }) => discipline)).toEqual([
       "boulder",
       "route",
@@ -639,7 +654,7 @@ describe("Week", () => {
         screen.getByRole("region", { name: "Last week's climbing" }),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(await review.findByText("Sessions: 1 of 2 planned.")).toBeTruthy();
+    expect(await review.findByText("Sessions: 1 of 3 planned.")).toBeTruthy();
     expect(
       review.getByRole("heading", { name: "Bouldering (V-scale)" }),
     ).toBeTruthy();

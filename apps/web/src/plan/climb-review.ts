@@ -36,7 +36,9 @@ export async function readWeeklyClimbReview(
       sessions
         .filter(
           (session) =>
-            session.deletedAt === null && session.plannedSessionId !== null,
+            session.deletedAt === null &&
+            session.endedAt !== null &&
+            session.plannedSessionId !== null,
         )
         .map((session) => session.plannedSessionId),
     );
