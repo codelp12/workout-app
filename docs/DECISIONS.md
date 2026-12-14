@@ -2,6 +2,11 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-14: Climbing simulation and snapshot tests (#213)
+
+- **Climbing plans are simulated with synthetic performance, missed weeks, pain and race tapering.** Golden plans are versioned by `CLIMB_ENGINE_VERSION`; the tests check plausible trajectories, planning invariants and deterministic output. (§5.6)
+- **A limit drop when an old send expires is expected, not oscillation.** The simulation showed the limit (and so the band) can drop 2 grades for a session when a single lucky send leaves the 6-week window and nothing near it was sent since. That is the spec rule (hardest send in the last 6 weeks), and it self-corrects on the next send at the top of the lower band. The no-oscillation check therefore compares band offsets (centre − limit) only while the limit grade holds, and a separate check confirms every limit drop follows an expired send. (§5.3, §5.6)
+
 ## 2026-12-14: Weekly climbing review (#212)
 
 - **The read-only review compares last week's climbing with the week before as its baseline.** Sends, hardest sends, per-grade pyramids, limit and volume grades, hard attempts, and project progress stay separate for bouldering and routes; the session total compares done with planned. Held sessions count for sends and attempts. Projects come directly from live `project` rows. Prescriptions and the climb engine version are unchanged. (§5.3, §5.5)
