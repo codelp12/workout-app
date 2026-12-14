@@ -2,6 +2,10 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-14: Weekly climbing review (#212)
+
+- **The read-only review compares last week's climbing with the week before as its baseline.** Sends, hardest sends, per-grade pyramids, limit and volume grades, hard attempts, and project progress stay separate for bouldering and routes; the session total compares done with planned. Held sessions count for sends and attempts. Projects come directly from live `project` rows. Prescriptions and the climb engine version are unchanged. (§5.3, §5.5)
+
 ## 2026-12-14: Climbing project tracker (#211)
 
 - **Projects live at `/log/projects`; the Today placeholder is removed.** The screen groups projects by climbing scale and status, and the existing `dropped` status is labelled Archived. Projects are still created from a climb log. (§5.3, §6.7)

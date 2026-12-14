@@ -6,6 +6,7 @@ export * from "./climb/emphasis.js";
 export * from "./climb/limit.js";
 export * from "./climb/volume.js";
 export * from "./climb/pain.js";
+export * from "./climb/review.js";
 export * from "./lift/state.js";
 export * from "./loads.js";
 export * from "./stubs/lift.js";

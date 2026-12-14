@@ -11,8 +11,10 @@ import {
   SETTINGS_ID,
   sessionLogId,
   weekStartOf,
+  type Ascent,
   type PlannedSession,
   type PlanOverride,
+  type Project,
   type SetLog,
   type SessionLog,
   type Template,
@@ -21,6 +23,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Navigation } from "../Navigation";
 import { testExercise } from "../library/test-exercise";
+import { readWeeklyClimbReview } from "../plan/climb-review";
 import { readWeeklyLiftReview } from "../plan/lift-review";
 import { formatLongDate, formatShortDay } from "../plan/sessions";
 import { deviceTimezone } from "../settings/settings";
@@ -94,6 +97,23 @@ const log = (fields: Partial<SessionLog>): SessionLog => ({
   ...fields,
 });
 
+const climbAscent = (
+  id: string,
+  grade: string,
+  style: Ascent["style"],
+  attempts: number,
+  projectId: string | null,
+): Ascent => ({
+  id: newId(),
+  ...sync,
+  sessionLogId: id,
+  projectId,
+  grade,
+  style,
+  attempts,
+  tags: [],
+});
+
 beforeEach(async () => {
   await Promise.all(
     (
@@ -103,6 +123,8 @@ beforeEach(async () => {
         "plan_override",
         "session_log",
         "set_log",
+        "ascent",
+        "project",
         "exercise",
         "settings",
         "template",
@@ -188,6 +210,9 @@ describe("Week", () => {
     expect(
       screen.queryByRole("region", { name: "Last week's lifting" }),
     ).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Last week's climbing" }),
+    ).toBeNull();
 
     cleanup();
     renderAt("/week?show=climb");
@@ -198,12 +223,23 @@ describe("Week", () => {
     expect(
       screen.queryByRole("region", { name: "Last week's lifting" }),
     ).toBeNull();
+    expect(
+      await screen.findByRole("region", { name: "Last week's climbing" }),
+    ).toBeTruthy();
+    expect(
+      await within(
+        screen.getByRole("region", { name: "Last week's climbing" }),
+      ).findByText("No climbing logged last week."),
+    ).toBeTruthy();
 
     cleanup();
     renderAt("/week?show=lift");
     expect(
       await screen.findByRole("region", { name: "Last week's lifting" }),
     ).toBeTruthy();
+    expect(
+      screen.queryByRole("region", { name: "Last week's climbing" }),
+    ).toBeNull();
   });
 
   it("moves a session as a synced override and can put it back", async () => {
@@ -507,6 +543,126 @@ describe("Week", () => {
     expect(
       await review.findByText("No lifting logged last week."),
     ).toBeTruthy();
+  });
+
+  it("shows last week's climbing review with separate grades and projects", async () => {
+    const doneClimb = session({
+      date: addDays(monday, -7),
+      modality: "climb",
+      workoutType: "limit",
+    });
+    const undoneClimb = session({
+      date: addDays(monday, -5),
+      modality: "climb",
+      workoutType: "volume",
+    });
+    const earlier = log({
+      id: newId(),
+      plannedSessionId: null,
+      modality: "climb",
+      localDate: addDays(monday, -8),
+    });
+    const lastWeek = log({
+      id: sessionLogId(doneClimb.id),
+      plannedSessionId: doneClimb.id,
+      modality: "climb",
+      localDate: doneClimb.date,
+      endedAt: null,
+    });
+    const deletedLog = log({
+      id: newId(),
+      plannedSessionId: undoneClimb.id,
+      modality: "climb",
+      localDate: undoneClimb.date,
+      deletedAt: 1,
+    });
+    const boulderProject: Project = {
+      id: newId(),
+      ...sync,
+      name: "Moon Crack",
+      grade: "V4",
+      status: "active",
+      sentAt: null,
+      notes: null,
+    };
+    const routeProject: Project = {
+      id: newId(),
+      ...sync,
+      name: "Redpoint",
+      grade: "5.10b",
+      status: "sent",
+      sentAt: 1,
+      notes: null,
+    };
+    const deletedProject: Project = {
+      id: newId(),
+      ...sync,
+      deletedAt: 1,
+      name: "Discarded",
+      grade: "V4",
+      status: "dropped",
+      sentAt: null,
+      notes: null,
+    };
+    await localDb.rows("planned_session").bulkPut([doneClimb, undoneClimb]);
+    await localDb.rows("session_log").bulkPut([earlier, lastWeek, deletedLog]);
+    await localDb
+      .rows("ascent")
+      .bulkPut([
+        climbAscent(earlier.id, "V3", "send", 1, boulderProject.id),
+        climbAscent(earlier.id, "5.10a", "send", 1, routeProject.id),
+        climbAscent(lastWeek.id, "V4", "send", 2, boulderProject.id),
+        climbAscent(lastWeek.id, "V3", "attempt", 3, boulderProject.id),
+        climbAscent(lastWeek.id, "V2", "attempt", 1, deletedProject.id),
+        climbAscent(lastWeek.id, "5.10b", "send", 1, routeProject.id),
+      ]);
+    await localDb
+      .rows("project")
+      .bulkPut([boulderProject, routeProject, deletedProject]);
+
+    const localReview = await readWeeklyClimbReview(monday);
+    expect(localReview.sessions).toEqual({ done: 1, planned: 2 });
+    expect(localReview.scales.map(({ discipline }) => discipline)).toEqual([
+      "boulder",
+      "route",
+    ]);
+
+    renderAt("/week");
+    const review = within(
+      await screen.findByRole("region", { name: "Last week's climbing" }),
+    );
+    const liftReview = await screen.findByRole("region", {
+      name: "Last week's lifting",
+    });
+    expect(
+      liftReview.compareDocumentPosition(
+        screen.getByRole("region", { name: "Last week's climbing" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(await review.findByText("Sessions: 1 of 2 planned.")).toBeTruthy();
+    expect(
+      review.getByRole("heading", { name: "Bouldering (V-scale)" }),
+    ).toBeTruthy();
+    expect(review.getByRole("heading", { name: "Routes (YDS)" })).toBeTruthy();
+    expect(
+      within(
+        review.getByRole("table", {
+          name: "Bouldering (V-scale) send pyramid",
+        }),
+      ).getByRole("rowheader", { name: "V4" }),
+    ).toBeTruthy();
+    expect(
+      within(
+        review.getByRole("table", { name: "Routes (YDS) send pyramid" }),
+      ).getByRole("rowheader", { name: "5.10b" }),
+    ).toBeTruthy();
+    expect(
+      review.getByText("Moon Crack V4: 5 attempts over 1 session, sent"),
+    ).toBeTruthy();
+    expect(
+      review.getByText("Redpoint 5.10b: 1 attempt over 1 session, sent"),
+    ).toBeTruthy();
+    expect(review.queryByText(/Discarded/)).toBeNull();
   });
 });
 
