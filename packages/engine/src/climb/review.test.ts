@@ -1,10 +1,16 @@
-import type { ProjectStatus } from "@workout-app/shared";
+import type { Onboarding, ProjectStatus } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
 import { ENGINE_CONFIG, type ClimbWorkoutType } from "../config.js";
 import type { ClimbSessionLog } from "./state.js";
 import { reviewClimbWeek, type ClimbReviewInput } from "./review.js";
 
 const weekStart = "2026-11-09";
+const onboarding: Onboarding = {
+  completedAt: Date.parse("2026-11-01T12:00:00Z"),
+  lifts: [],
+  run: null,
+  climb: { discipline: "boulder", limitGrade: "V4", volumeGrade: "V2" },
+};
 
 const send = (
   grade: string,
@@ -56,6 +62,8 @@ const review = (
 ): ReturnType<typeof reviewClimbWeek> =>
   reviewClimbWeek({
     weekStart,
+    onboarding: null,
+    onboardingDate: null,
     logs: [],
     planned: [],
     projects: [],
@@ -64,6 +72,21 @@ const review = (
   });
 
 describe("reviewClimbWeek", () => {
+  it("includes setup grades when reviewing the first week", () => {
+    const scale = review({
+      onboarding,
+      onboardingDate: "2026-11-01",
+      logs: [session("2026-11-03", [attempt("V3", 2)])],
+    }).scales[0]!;
+
+    expect(scale.limit).toEqual({
+      before: "V4",
+      after: "V4",
+      reason: "Held at V4.",
+    });
+    expect(scale.hardAttempts).toEqual({ last: 2, before: 0 });
+  });
+
   it("keeps scales separate and summarizes sessions, pyramids and projects", () => {
     const result = review({
       logs: [

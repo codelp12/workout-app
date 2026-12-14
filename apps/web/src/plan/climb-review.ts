@@ -5,7 +5,12 @@ import {
   type ClimbReview,
   type ClimbWorkoutType,
 } from "@workout-app/engine";
-import { addDays } from "@workout-app/shared";
+import {
+  addDays,
+  localDateAt,
+  normalizeEquipment,
+  SETTINGS_ID,
+} from "@workout-app/shared";
 import { localDb } from "../sync";
 
 const isClimbWorkoutType = (type: string): type is ClimbWorkoutType =>
@@ -22,16 +27,26 @@ export async function readWeeklyClimbReview(
     localDb.rows("planned_item"),
     localDb.rows("planned_session"),
     localDb.rows("project"),
+    localDb.rows("settings"),
   ];
   return localDb.transaction("r", tables, async () => {
-    const [sessions, ascents, items, plannedSessions, projectRows] =
+    const [sessions, ascents, items, plannedSessions, projectRows, settings] =
       await Promise.all([
         localDb.rows("session_log").toArray(),
         localDb.rows("ascent").toArray(),
         localDb.rows("planned_item").toArray(),
         localDb.rows("planned_session").toArray(),
         localDb.rows("project").toArray(),
+        localDb.rows("settings").get(SETTINGS_ID),
       ]);
+    const normalizedSettings =
+      settings && settings.deletedAt === null
+        ? {
+            ...settings,
+            equipment: normalizeEquipment(settings.equipment),
+            dietPhase: settings.dietPhase ?? "maintain",
+          }
+        : null;
     const done = new Set(
       sessions
         .filter(
@@ -67,6 +82,13 @@ export async function readWeeklyClimbReview(
     }).climb;
     return reviewClimbWeek({
       weekStart,
+      onboarding: normalizedSettings?.onboarding ?? null,
+      onboardingDate: normalizedSettings?.onboarding
+        ? localDateAt(
+            normalizedSettings.timezone,
+            normalizedSettings.onboarding.completedAt,
+          )
+        : null,
       logs,
       planned,
       projects: projectRows

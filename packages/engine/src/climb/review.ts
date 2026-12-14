@@ -1,6 +1,7 @@
 import {
   addDays,
   type ClimbDiscipline,
+  type Onboarding,
   type ProjectStatus,
 } from "@workout-app/shared";
 import type { ClimbWorkoutType, EngineConfig } from "../config.js";
@@ -51,6 +52,8 @@ export type ClimbReview = {
 
 export type ClimbReviewInput = {
   weekStart: string;
+  onboarding: Onboarding | null;
+  onboardingDate: string | null;
   logs: readonly ClimbSessionLog[];
   planned: readonly {
     date: string;
@@ -326,7 +329,7 @@ export function reviewClimbWeek(input: ClimbReviewInput): ClimbReview {
     const date = log.session.localDate;
     return date >= lastWeekStart && date <= lastWeekEnd;
   });
-  let state = initClimbState(null);
+  let state = initClimbState(input.onboarding, input.onboardingDate);
   for (const log of logs) state = updateClimbState(state, log);
   const disciplines = (["boulder", "route"] as const).filter((discipline) =>
     [...weekBefore, ...lastWeek].some((log) =>

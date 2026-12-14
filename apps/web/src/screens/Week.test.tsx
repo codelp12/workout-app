@@ -605,6 +605,21 @@ describe("Week", () => {
       sentAt: 1,
       notes: null,
     };
+    const onboardingSettings = {
+      ...defaultSettings("UTC", 0),
+      ...sync,
+      id: SETTINGS_ID,
+      onboarding: {
+        completedAt: Date.parse(`${addDays(monday, -8)}T12:00:00Z`),
+        lifts: [],
+        run: null,
+        climb: {
+          discipline: "boulder" as const,
+          limitGrade: "V4",
+          volumeGrade: "V2",
+        },
+      },
+    };
     const deletedProject: Project = {
       id: newId(),
       ...sync,
@@ -634,9 +649,14 @@ describe("Week", () => {
     await localDb
       .rows("project")
       .bulkPut([boulderProject, routeProject, deletedProject]);
+    await localDb.rows("settings").put(onboardingSettings);
 
     const localReview = await readWeeklyClimbReview(monday);
     expect(localReview.sessions).toEqual({ done: 1, planned: 3 });
+    expect(localReview.scales[0]?.limit).toMatchObject({
+      before: "V4",
+      after: "V4",
+    });
     expect(localReview.scales.map(({ discipline }) => discipline)).toEqual([
       "boulder",
       "route",
