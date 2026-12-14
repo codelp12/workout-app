@@ -311,6 +311,7 @@ async function refreshProject(
   projectId: string | null,
   now: number,
   demoteWhenNoSends = false,
+  promote = false,
 ): Promise<void> {
   if (!projectId) return;
   const project = await db.rows("project").get(projectId);
@@ -323,11 +324,14 @@ async function refreshProject(
   const firstSendAt = sends.length
     ? Math.min(...sends.map((a) => a.createdAt))
     : null;
+  const latestSendAt = sends.length
+    ? Math.max(...sends.map((a) => a.createdAt))
+    : null;
   let status = project.status;
   let sentAt = project.sentAt;
-  if (project.status === "active" && firstSendAt !== null) {
+  if (project.status === "active" && promote && latestSendAt !== null) {
     status = "sent";
-    sentAt = firstSendAt;
+    sentAt = latestSendAt;
   } else if (project.status === "sent") {
     if (firstSendAt !== null) sentAt = firstSendAt;
     else if (demoteWhenNoSends) {
@@ -457,7 +461,7 @@ export async function logAscent(
     },
     now,
   );
-  await refreshProject(db, projectId, now);
+  await refreshProject(db, projectId, now, false, isSend(entry.style));
 }
 
 export async function editAscent(
@@ -485,9 +489,7 @@ export async function editAscent(
     now,
   );
   await refreshProject(db, ascent.projectId, now, isSend(ascent.style));
-  if (projectId !== ascent.projectId) {
-    await refreshProject(db, projectId, now);
-  }
+  await refreshProject(db, projectId, now, false, isSend(entry.style));
 }
 
 export async function removeAscent(

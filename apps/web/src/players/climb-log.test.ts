@@ -326,6 +326,45 @@ describe("climb logging", () => {
     });
   });
 
+  it("only re-sends an active project after a new send", async () => {
+    const view = { session: planned() } as SessionView;
+    await logAscent(
+      db,
+      view,
+      { ...send, style: "attempt", attempts: 2, newProject: "Roof" },
+      settings,
+      1000,
+    );
+    const data = await readClimbSession(db, view.session.id);
+    const projectId = data.projects[0]!.project.id;
+    await logAscent(db, view, { ...send, projectId }, settings, 2000);
+
+    const sentProject = (await db.rows("project").get(projectId))!;
+    await updateProject(db, sentProject, { status: "active" }, 3000);
+    await logAscent(
+      db,
+      view,
+      {
+        ...send,
+        style: "attempt",
+        attempts: 2,
+        projectId,
+      },
+      settings,
+      4000,
+    );
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "active",
+      sentAt: null,
+    });
+
+    await logAscent(db, view, { ...send, projectId }, settings, 5000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 5000,
+    });
+  });
+
   it("starts the session on the first climb and queues both rows", async () => {
     const view = { session: planned() } as SessionView;
     const now = Date.UTC(2026, 10, 10, 22);
