@@ -213,4 +213,67 @@ describe("limit band", () => {
       "1 of 2 qualifying limit sessions in a row: send V5, or V4 within 3 attempts, to move the band up.",
     );
   });
+
+  it("holds the band when a qualifying limit session has pain", () => {
+    const ctx: EngineContext = {
+      date: "2026-10-19",
+      weekType: "loading",
+      readiness: "green",
+      dietPhase: "maintain",
+      weightUnit: "lb",
+      distanceUnit: "mi",
+      equipment: DEFAULT_EQUIPMENT,
+      config: ENGINE_CONFIG,
+      pain: [{ region: "elbow", severity: 2 }],
+    };
+    const state = fold([
+      limit("2026-10-05", [send("V4", 2)]),
+      limit("2026-10-12", [send("V4", 3)]),
+    ]);
+    const normal = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      { ...ctx, pain: [] },
+    );
+    const held = climbEngine.prescribe(state, { workoutType: "limit" }, ctx);
+
+    expect(normal.reasons.some((reason) => reason.code === "band_raised")).toBe(
+      true,
+    );
+    expect(normal.problems).toEqual({ min: 3, max: 5 });
+    expect(normal.maxHardAttempts).toBe(ENGINE_CONFIG.climb.maxHardAttempts);
+    expect(held.grades).toEqual({ min: "V1", max: "V2" });
+    expect(held.problems).toEqual(normal.problems);
+    expect(held.maxHardAttempts).toBe(normal.maxHardAttempts);
+    expect(held.pain).toEqual({ region: "elbow", severity: 2 });
+    expect(held.backoff).toBeNull();
+    expect(
+      held.reasons.find((reason) => reason.code === "pain_hold")?.text,
+    ).toBe(
+      "Pain 2/10 (elbow): no attempts above V2, and this session doesn't move the band.",
+    );
+    expect(
+      held.reasons.some((reason) =>
+        ["band_raised", "band_streak"].includes(reason.code),
+      ),
+    ).toBe(false);
+    expect(held.reasons.some((reason) => reason.code === "grade_band")).toBe(
+      false,
+    );
+    expect(
+      held.reasons.some((reason) => reason.code.startsWith("emphasis_")),
+    ).toBe(false);
+  });
+
+  it("does not move the band after two qualifying sessions when one was held", () => {
+    const logs = [
+      limit("2026-10-05", [send("V4", 2)]),
+      { ...limit("2026-10-12", [send("V4", 3)]), held: true as const },
+    ];
+
+    expect(centre(logs, "2026-10-19")).toMatchObject({
+      centre: "V4",
+      streak: 1,
+    });
+  });
 });

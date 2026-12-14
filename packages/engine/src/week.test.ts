@@ -308,6 +308,61 @@ describe("planWeek", () => {
     expect(sore.sessions.filter((s) => s.modality === "lift")).toHaveLength(6);
   });
 
+  it("swaps both climbs for recovery volume only for configured pain", () => {
+    const sore = planWeek(
+      input({ pain: [{ region: "fingers", severity: 5 }] }),
+    );
+    const soreClimbs = sore.sessions.filter(
+      (session) => session.modality === "climb",
+    );
+
+    expect(soreClimbs).toHaveLength(2);
+    expect(
+      soreClimbs.map(({ workoutType, intent }) => [workoutType, intent]),
+    ).toEqual([
+      ["volume", "recovery"],
+      ["volume", "recovery"],
+    ]);
+
+    const knee = planWeek(input({ pain: [{ region: "knee", severity: 5 }] }));
+    expect(
+      knee.sessions.filter((session) => session.modality === "climb"),
+    ).toEqual(plan.sessions.filter((session) => session.modality === "climb"));
+    expect(knee.items.filter((item) => item.kind === "climb_block")).toEqual(
+      plan.items.filter((item) => item.kind === "climb_block"),
+    );
+
+    const onboarding: Onboarding = {
+      completedAt: 0,
+      lifts: [],
+      run: null,
+      climb: {
+        discipline: "boulder",
+        limitGrade: "V5",
+        volumeGrade: "V2",
+      },
+    };
+    const elbow = planWeek(
+      input({
+        settings: withSetup(onboarding),
+        pain: [{ region: "elbow", severity: 2 }],
+      }),
+    );
+    const limitSession = elbow.sessions.find(
+      (session) =>
+        session.modality === "climb" && session.workoutType === "limit",
+    )!;
+    const limitItem = elbow.items.find(
+      (item) => item.plannedSessionId === limitSession.id,
+    )!;
+
+    expect(limitItem.targets.grades).toEqual({ min: "V2", max: "V3" });
+    expect(limitItem.targets.pain).toEqual({
+      region: "elbow",
+      severity: 2,
+    });
+  });
+
   it("walks the block to a deload, then starts the next block", () => {
     const blocks = [{ ...plan.block!, userId: 1, serverSeq: 1 }];
     const weeks = [1, 2, 3, 4].map((n) =>
@@ -498,6 +553,7 @@ describe("planWeek", () => {
           targets: {
             workoutType: "volume",
             discipline: "boulder",
+            pain: { region: "fingers", severity: 2 },
             layout: [
               { grade: "V2", problems: 3 },
               { grade: "V3", problems: 1 },
@@ -537,8 +593,10 @@ describe("planWeek", () => {
       ],
       rounds: 4,
     });
+    expect(logs.climb[0]?.held).toBe(true);
     expect(logs.climb[1]?.planned).toBeUndefined();
     expect(logs.climb[1]?.workoutType).toBe("volume");
+    expect(logs.climb[1]?.held).toBeUndefined();
     expect(logs.climb[2]?.planned).toEqual({
       layout: [{ grade: "V2", problems: 3 }],
       rounds: null,

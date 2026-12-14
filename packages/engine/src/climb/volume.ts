@@ -61,7 +61,7 @@ export function volumeStep(
   for (const entry of state.entries[discipline]) {
     if (entry.date !== null && entry.date >= date) break;
     if (entry.workoutType !== "volume" || entry.date === null) continue;
-    if (entry.deload) continue;
+    if (entry.deload || entry.held) continue;
 
     const before = volumeGradeAt(
       state,

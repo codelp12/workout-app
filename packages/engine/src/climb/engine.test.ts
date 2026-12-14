@@ -689,4 +689,170 @@ describe("climb engine", () => {
       problems: ENGINE_CONFIG.climb.problems.volume,
     });
   });
+
+  it("holds a volume session below limit−2 without progression reasons", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "boulder",
+          limitGrade: "V4",
+          volumeGrade: "V8",
+        },
+      },
+      "2023-12-18",
+    );
+    const noPain = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      { ...ctx, date: "2024-01-01" },
+    );
+    const held = climbEngine.prescribe(
+      state,
+      { workoutType: "volume" },
+      {
+        ...ctx,
+        date: "2024-01-01",
+        pain: [{ region: "wrist", severity: 2 }],
+      },
+    );
+
+    expect(held.grades?.max).toBe("V2");
+    expect(held.problems).toEqual(noPain.problems);
+    expect(held.pain).toEqual({ region: "wrist", severity: 2 });
+    expect(codes(held.reasons)).toContain("pain_hold");
+    expect(
+      held.reasons.find((reason) => reason.code === "pain_hold")?.text,
+    ).toBe(
+      "Pain 2/10 (wrist): nothing above V2, and this session doesn't count toward progression.",
+    );
+    expect(
+      codes(held.reasons).some((code) => code.startsWith("emphasis_")),
+    ).toBe(false);
+    expect(codes(noPain.reasons)).toContain("add_sends");
+    expect(codes(held.reasons)).not.toContain("add_sends");
+    expect(codes(held.reasons)).not.toContain("shift_streak");
+  });
+
+  it.each([
+    {
+      workoutType: "limit" as const,
+      date: "2024-01-01",
+      format: "pyramid" as const,
+      problems: { min: 8, max: 8 },
+      rounds: null,
+    },
+    {
+      workoutType: "volume" as const,
+      date: "2024-01-08",
+      format: "4x4" as const,
+      problems: { min: 4, max: 4 },
+      rounds: 3,
+    },
+  ])(
+    "swaps $workoutType to easy volume at 4+/10 pain",
+    ({ workoutType, date, format, problems, rounds }) => {
+      const state = climbEngine.initState(
+        {
+          ...onboarding,
+          climb: {
+            discipline: "boulder",
+            limitGrade: "V5",
+            volumeGrade: "V8",
+          },
+        },
+        "2023-12-18",
+      );
+      const baseline = climbEngine.prescribe(
+        state,
+        { workoutType: "volume" },
+        { ...ctx, date },
+      );
+      expect(baseline.pain).toBeNull();
+
+      for (const severity of [4, 5]) {
+        const prescription = climbEngine.prescribe(
+          state,
+          { workoutType },
+          {
+            ...ctx,
+            date,
+            readiness: "yellow",
+            pain: [{ region: "fingers", severity }],
+          },
+        );
+        const reasonCodes = codes(prescription.reasons);
+
+        expect(prescription).toMatchObject({
+          workoutType: "volume",
+          format,
+          problems,
+          rounds,
+          maxHardAttempts: null,
+          pain: { region: "fingers", severity },
+        });
+        expect(prescription.grades?.max).toBe("V2");
+        expect(prescription.format).toBe(baseline.format);
+        expect(reasonCodes[0]).toBe("pain_swap");
+        expect(prescription.reasons[0]?.text).toBe(
+          `Pain ${severity}/10 (fingers): an easy volume session, nothing above V2, or rest.`,
+        );
+        expect(reasonCodes).toContain("format");
+        expect(reasonCodes).toContain("rest");
+        expect(reasonCodes).not.toContain("readiness_swap");
+        expect(reasonCodes).not.toContain("add_sends");
+        expect(reasonCodes).not.toContain("shift_streak");
+        expect(reasonCodes.some((code) => code.startsWith("emphasis_"))).toBe(
+          false,
+        );
+      }
+    },
+  );
+
+  it("applies both pain and deload caps, using the lower grade ceiling", () => {
+    const state = climbEngine.initState(
+      {
+        ...onboarding,
+        climb: {
+          discipline: "boulder",
+          limitGrade: "V5",
+          volumeGrade: "V8",
+        },
+      },
+      "2023-12-18",
+    );
+    const prescription = climbEngine.prescribe(
+      state,
+      { workoutType: "limit" },
+      {
+        ...ctx,
+        date: "2024-01-01",
+        weekType: "deload",
+        pain: [{ region: "fingers", severity: 5 }],
+      },
+    );
+
+    expect(prescription.grades?.max).toBe("V2");
+    expect(prescription.problems).toEqual({ min: 8, max: 8 });
+    expect(codes(prescription.reasons)).toContain("pain_swap");
+    expect(codes(prescription.reasons)).toContain("deload");
+    expect(
+      prescription.reasons.find((reason) => reason.code === "deload")?.text,
+    ).toContain("no attempts above V2");
+  });
+
+  it("describes the easy-volume swap without a known limit grade", () => {
+    const prescription = climbEngine.prescribe(
+      climbEngine.initState({ ...onboarding, climb: null }),
+      { workoutType: "limit" },
+      {
+        ...ctx,
+        pain: [{ region: "shoulder", severity: 4 }],
+      },
+    );
+
+    expect(prescription.reasons[0]?.text).toBe(
+      "Pain 4/10 (shoulder): an easy volume session, well below your limit, or rest.",
+    );
+  });
 });

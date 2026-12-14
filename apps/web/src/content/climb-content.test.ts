@@ -22,6 +22,7 @@ const baseTargets: ClimbTargets = {
   backoff: null,
   maxHardAttempts: null,
   hardFrom: null,
+  pain: null,
 };
 
 function expectDrillContent(value: unknown): asserts value is ClimbDrill[] {

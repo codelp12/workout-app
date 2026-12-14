@@ -149,6 +149,19 @@ describe("volume progression", () => {
     });
   });
 
+  it("does not add problems after a full held pyramid", () => {
+    const state = stateFor([
+      {
+        ...full("2024-01-01", 16),
+        held: true,
+      },
+    ]);
+
+    expect(volumeStep(state, "boulder", "2024-01-02", config)?.problems).toBe(
+      12,
+    );
+  });
+
   it("ignores a deload volume log without changing a streak", () => {
     const state = stateFor([
       full("2024-01-01", 12),
@@ -167,6 +180,25 @@ describe("volume progression", () => {
     });
   });
 
+  it("ignores a held volume log without changing a shift streak", () => {
+    const state = stateFor([
+      full("2024-01-01", 12),
+      full("2024-01-08", 16),
+      full("2024-01-15", 14),
+      full("2024-01-22", 16),
+      {
+        ...log("2024-01-29", ["V1"]),
+        held: true,
+      },
+    ]);
+
+    expect(volumeStep(state, "boulder", "2024-01-30", config)).toMatchObject({
+      problems: 16,
+      streak: 1,
+      shifts: 0,
+    });
+  });
+
   it("counts deload sends for grade and pyramid metrics", () => {
     const state = stateFor(
       [
@@ -178,6 +210,29 @@ describe("volume progression", () => {
       "V3",
       "V4",
     );
+    expect(limitGradeAt(state, "boulder", "2024-01-02", config)?.grade).toBe(
+      "V5",
+    );
+    expect(volumeGradeAt(state, "boulder", "2024-01-02", config)?.grade).toBe(
+      "V5",
+    );
+    expect(climbLevel(state, "boulder", "2024-01-02", config).pyramid).toEqual([
+      { grade: "V5", sends: 3 },
+    ]);
+  });
+
+  it("counts held sends for grade and pyramid metrics", () => {
+    const state = stateFor(
+      [
+        {
+          ...log("2024-01-01", ["V5", "V5", "V5"]),
+          held: true,
+        },
+      ],
+      "V3",
+      "V4",
+    );
+
     expect(limitGradeAt(state, "boulder", "2024-01-02", config)?.grade).toBe(
       "V5",
     );

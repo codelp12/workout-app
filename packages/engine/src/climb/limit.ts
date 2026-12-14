@@ -37,7 +37,7 @@ export function limitBand(
   for (const entry of state.entries[discipline]) {
     if (entry.workoutType !== "limit" || entry.date === null) continue;
     if (entry.date >= date) break;
-    if (entry.deload) continue;
+    if (entry.deload || entry.held) continue;
     const before = limitGradeAt(
       state,
       discipline,
