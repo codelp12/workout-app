@@ -134,6 +134,16 @@ export type EngineConfig = {
       /** Cap grades this many steps below the limit grade. */
       belowLimit: number;
     };
+    /** Pain flags (§5.3, §5.5): finger, wrist, elbow and shoulder pain. */
+    pain: {
+      regions: StressTag[];
+      /** At this severity, replace either climb with easy volume. */
+      swapFrom: number;
+      /** Below the swap threshold, cap work this many grades below limit. */
+      belowLimit: number;
+      /** Ceiling for the easy-volume swap, this many grades below limit. */
+      easyBelowLimit: number;
+    };
     /** The level model (§5.3 State). */
     level: {
       /** Limit grade: hardest send in this many days. */
@@ -380,6 +390,12 @@ export const ENGINE_CONFIG: EngineConfig = {
     },
     emphasis: { volumeGap: 2, limitGap: 1, backoffProblems: 4 },
     deload: { problemShare: 2 / 3, belowLimit: 2 },
+    pain: {
+      regions: ["fingers", "wrist", "elbow", "shoulder"],
+      swapFrom: 4,
+      belowLimit: 2,
+      easyBelowLimit: 3,
+    },
     level: {
       limitDays: 42,
       volumeDays: 21,

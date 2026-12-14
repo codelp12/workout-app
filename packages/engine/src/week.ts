@@ -249,6 +249,7 @@ export function groupLogs(rows: {
     targets.set(item.plannedSessionId, forSession);
   }
   const climbTypes = new Map<string, ClimbWorkoutType>();
+  const climbHeld = new Set<string>();
   const climbLayouts = new Map<
     string,
     NonNullable<ClimbSessionLog["planned"]>
@@ -261,6 +262,10 @@ export function groupLogs(rows: {
       (type === "limit" || type === "volume")
     ) {
       climbTypes.set(item.plannedSessionId, type);
+      const pain = item.targets.pain;
+      if (pain !== null && pain !== undefined) {
+        climbHeld.add(item.plannedSessionId);
+      }
       const layout =
         type === "volume" ? climbLayoutOf(item.targets.layout) : null;
       if (layout) {
@@ -327,6 +332,9 @@ export function groupLogs(rows: {
       logs.climb.push({
         session: { localDate: s.localDate, rpe: s.rpe },
         ...(workoutType ? { workoutType } : {}),
+        ...(s.plannedSessionId && climbHeld.has(s.plannedSessionId)
+          ? { held: true as const }
+          : {}),
         ...(planned ? { planned } : {}),
         ascents: ascents.get(s.id) ?? [],
       });
@@ -986,6 +994,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     distanceUnit: settings.distanceUnit,
     equipment: settings.equipment,
     config,
+    pain: input.pain ?? [],
   });
   const slots = planSlots(input, liftState, position, ctxFor, config);
   const byId = new Map(input.exercises.map((e) => [e.id, e]));
@@ -1195,14 +1204,16 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
         reasons,
       });
     } else {
-      workoutType = spec.workoutType;
-      intent = spec.intent;
       version = climbEngine.version;
       const { reasons, ...rest } = climbEngine.prescribe(
         climb,
         { workoutType: spec.workoutType },
         ctx,
       );
+      const painSwap =
+        rest.pain !== null && rest.pain.severity >= config.climb.pain.swapFrom;
+      workoutType = painSwap ? rest.workoutType : spec.workoutType;
+      intent = painSwap ? "recovery" : spec.intent;
       targets.push({
         kind: "climb_block",
         exerciseId: null,
