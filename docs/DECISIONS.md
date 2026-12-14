@@ -2,6 +2,11 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-14: Climbing simulation and snapshot tests (#213)
+
+- **Climbing plans are simulated with synthetic performance, missed weeks, pain and race tapering.** Golden plans are versioned by `CLIMB_ENGINE_VERSION`; the tests check plausible trajectories, planning invariants and deterministic output. (§5.6)
+- **The simulation showed the limit (and so the band) can drop 2 grades for a session when a single lucky send expires and nothing near it was sent since; this is spec behaviour (hardest send in the last 6 weeks) and self-corrects on the next send at the lower band's top.**
+
 ## 2026-12-14: Climbing project tracker (#211)
 
 - **Projects live at `/log/projects`; the Today placeholder is removed.** The screen groups projects by climbing scale and status, and the existing `dropped` status is labelled Archived. Projects are still created from a climb log. (§5.3, §6.7)
