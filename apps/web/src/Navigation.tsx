@@ -13,6 +13,7 @@ import { Library } from "./screens/Library";
 import { Log } from "./screens/Log";
 import { LoggedSession } from "./screens/LoggedSession";
 import { Onboarding } from "./screens/Onboarding";
+import { Projects } from "./screens/Projects";
 import { Session } from "./screens/Session";
 import { Settings } from "./screens/Settings";
 import { TemplateEditor } from "./screens/TemplateEditor";
@@ -186,6 +187,7 @@ export function Navigation({ header }: { header?: ReactNode }) {
           <Route key={tab.path} path={tab.path} element={tab.screen} />
         ))}
         <Route path="/library/:id" element={<ExerciseDetail />} />
+        <Route path="/log/projects" element={<Projects />} />
         <Route path="/log/:id" element={<LoggedSession />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/session/:id" element={<Session />} />

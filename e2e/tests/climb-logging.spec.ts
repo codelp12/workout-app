@@ -29,7 +29,8 @@ test("a climb session logs offline with a live pyramid and syncs", async ({
   page,
   context,
 }, testInfo) => {
-  const projectName = `Roof ${testInfo.project.name}`;
+  const projectName = `Roof ${testInfo.project.name} ${Date.now()}`;
+  const secondProjectName = `Pillar ${testInfo.project.name} ${Date.now()}`;
   await page.goto("/week?show=climb");
   await page.getByLabel("Password").fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -95,6 +96,52 @@ test("a climb session logs offline with a live pyramid and syncs", async ({
     fullPage: true,
   });
 
+  await grades.getByRole("button", { name: "V4", exact: true }).hover();
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const secondSheet = page.getByRole("dialog", { name: "Log a climb" });
+  await secondSheet.getByRole("radio", { name: "Attempt" }).click();
+  await secondSheet.getByRole("button", { name: "Increase Attempts" }).click();
+  await secondSheet.getByRole("radio", { name: "New project" }).click();
+  await secondSheet.getByLabel("Project name").fill(secondProjectName);
+  await secondSheet.getByRole("button", { name: "Log climb" }).click();
+  await expect(projects).toContainText(`${secondProjectName} · V4`);
+
+  await projects.getByRole("link", { name: "All projects" }).click();
+  await expect(page).toHaveURL(/\/log\/projects$/);
+  const activeProjects = page.getByRole("region", { name: "Active" });
+  const projectRow = activeProjects.getByRole("button", {
+    name: `Edit ${projectName}`,
+  });
+  await expect(projectRow).toContainText(`${projectName} · V5`);
+  await expect(projectRow).toContainText("3 attempts over 1 session");
+  await expect(
+    activeProjects.getByRole("button", { name: `Edit ${secondProjectName}` }),
+  ).toContainText("2 attempts over 1 session");
+  if (testInfo.project.name === "chromium") {
+    await page.screenshot({
+      path: testInfo.outputPath("projects-390x844.png"),
+    });
+  }
+
+  await projectRow.click();
+  const editSheet = page.getByRole("dialog", { name: projectName });
+  if (testInfo.project.name === "chromium") {
+    await page.screenshot({
+      path: testInfo.outputPath("project-edit-390x844.png"),
+    });
+  }
+  await editSheet.getByRole("button", { name: "Archive" }).click();
+  const archived = page.locator("details");
+  await archived.locator("summary").click();
+  await expect(
+    archived.getByRole("button", { name: `Edit ${projectName}` }),
+  ).toBeVisible();
+  await expect(activeProjects).not.toContainText(projectName);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/session\//);
+
   const finishes = testInfo.project.name === "chromium";
   if (finishes) {
     await player.getByRole("button", { name: "Finish session" }).click();
@@ -151,6 +198,7 @@ test("a climb session logs offline with a live pyramid and syncs", async ({
         "V2 send 1",
         "V3 send 1",
         "V3 send 1",
+        `V4 attempt 2 ${secondProjectName}`,
         `V5 attempt 3 ${projectName}`,
       ],
     });

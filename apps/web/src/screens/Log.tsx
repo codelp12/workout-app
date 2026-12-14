@@ -7,7 +7,7 @@ import { readHistory, type HistoryEntry } from "../history/history";
 import { modalityStyles } from "../modality";
 import { formatShortDay, formatWeekRange } from "../plan/sessions";
 import { localDb } from "../sync";
-import { card } from "../ui";
+import { button, card } from "../ui";
 import { useLiveQuery } from "../use-live-query";
 import { LogGrid } from "./LogGrid";
 import { Screen } from "./Screen";
@@ -115,6 +115,9 @@ export function Log() {
   };
   return (
     <Screen title="Log">
+      <Link to="/log/projects" className={`${button} min-h-tap self-start`}>
+        Climbing projects
+      </Link>
       <ChipGroup
         type="single"
         label="View"

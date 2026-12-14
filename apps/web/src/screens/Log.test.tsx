@@ -52,6 +52,15 @@ const renderAt = (path: string) =>
   );
 
 describe("Log", () => {
+  it("links to climbing projects", async () => {
+    renderAt("/log");
+    expect(
+      (
+        await screen.findByRole("link", { name: "Climbing projects" })
+      ).getAttribute("href"),
+    ).toBe("/log/projects");
+  });
+
   it("lists lift, run and climb sessions from the device, week by week", async () => {
     renderAt("/log");
     const thisWeek = await screen.findByRole("region", {

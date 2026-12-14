@@ -157,6 +157,14 @@ const slot = async (name: string) =>
   within(await screen.findByRole("region", { name }));
 
 describe("Today", () => {
+  it("does not include a project entry form", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: "Today" });
+    expect(screen.queryByRole("button", { name: "Add project" })).toBeNull();
+    expect(screen.queryByLabelText("Name")).toBeNull();
+    expect(screen.queryByLabelText("Grade")).toBeNull();
+  });
+
   it("shows the singular combine hint for one same-slot candidate", async () => {
     await localDb
       .rows("planned_session")

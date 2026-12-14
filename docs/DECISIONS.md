@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-14: Climbing project tracker (#211)
+
+- **Projects live at `/log/projects`; the Today placeholder is removed.** The screen groups projects by climbing scale and status, and the existing `dropped` status is labelled Archived. Projects are still created from a climb log. (§5.3, §6.7)
+- **Marking a project sent records its earliest live send, or the current time if it has none.** Later attempts do not undo a manually sent status; only editing or deleting its last live send reopens it. (§5.3)
+- **The offline-write E2E proof now saves personal notes on a Library exercise.** (§8)
+
 ## 2026-12-13: Gentler progression after layoffs, and a diet phase (#229)
 
 - **Layoff re-entry is gentler and applies to main lifts only.** Seven to 13 days missed cuts main-lift load 5% for the first session back; 14 or more days cuts it 10% for that session. Accessories keep their progression load. The owner approved this design in report 67a6599e. (§5.1)

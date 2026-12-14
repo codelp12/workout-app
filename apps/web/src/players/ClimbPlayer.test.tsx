@@ -506,6 +506,64 @@ describe("ClimbPlayer", () => {
     expect((await localDb.rows("project").get(projectId))!.status).toBe("sent");
   });
 
+  it("hides archived projects from the player list and log options", async () => {
+    const projectId = newId();
+    const logId = sessionLogId(limit.id);
+    await localDb.rows("project").put({
+      id: projectId,
+      ...sync,
+      name: "Archived Roof",
+      grade: "V5",
+      status: "dropped",
+      sentAt: null,
+      notes: null,
+    });
+    await localDb.rows("session_log").put({
+      id: logId,
+      ...sync,
+      plannedSessionId: limit.id,
+      modality: "climb",
+      startedAt: 1,
+      endedAt: null,
+      localDate: today,
+      timezone: "UTC",
+      rpe: null,
+      notes: null,
+      checked: [],
+    });
+    await localDb.rows("ascent").put({
+      id: newId(),
+      ...sync,
+      sessionLogId: logId,
+      projectId,
+      grade: "V5",
+      style: "attempt",
+      attempts: 2,
+      tags: [],
+    });
+
+    const user = userEvent.setup();
+    renderPlayer();
+    const projects = await screen.findByRole("region", { name: "Projects" });
+    expect(within(projects).queryByText("Archived Roof · V5")).toBeNull();
+    expect(
+      within(projects)
+        .getByRole("link", { name: "All projects" })
+        .getAttribute("href"),
+    ).toBe("/log/projects");
+
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    const sheet = await screen.findByRole("dialog", { name: "Log a climb" });
+    const projectOptions = within(sheet).getByRole("radiogroup", {
+      name: "Project",
+    });
+    expect(
+      within(projectOptions).queryByRole("radio", {
+        name: "Archived Roof (V5)",
+      }),
+    ).toBeNull();
+  });
+
   it("edits or deletes a logged climb", async () => {
     const user = userEvent.setup();
     renderPlayer();

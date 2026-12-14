@@ -21,7 +21,6 @@ import {
   loadBasis,
   readLiftSession,
 } from "../players/lift-log";
-import { Projects } from "../Projects";
 import { readSettings } from "../settings/settings";
 import { localDb } from "../sync";
 import { buttonBase, card } from "../ui";
@@ -226,7 +225,6 @@ export function Today() {
         </Loading>
       )}
       <CoachNote />
-      <Projects />
     </Screen>
   );
 }
