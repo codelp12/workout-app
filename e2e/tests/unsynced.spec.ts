@@ -42,7 +42,9 @@ async function syncLibrary(page: Page) {
 }
 
 async function openExercise(page: Page, name: string) {
-  await page.goto("/library");
+  if (new URL(page.url()).pathname !== "/library") {
+    await page.goto("/library");
+  }
   await page.getByLabel("Search exercises").fill(name);
   await page
     .getByRole("list", { name: "Exercises" })
