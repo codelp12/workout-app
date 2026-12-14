@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-14: Climbing project tracker (#211)
+
+- **Projects live at `/log/projects`; the Today placeholder is removed.** The screen groups projects by climbing scale and status, and the existing `dropped` status is labelled Archived. Projects are still created from a climb log. (§5.3, §6.7)
+- **Marking a project sent records its earliest live send, or the current time if it has none.** Later attempts do not undo a manually sent status; only editing or deleting its last live send reopens it. (§5.3)
+- **The offline-write E2E proof now saves personal notes on a Library exercise.** (§8)
+
 ## 2026-12-14: Climbing pain flags (#210)
 
 - **Climbing pain applies to fingers, wrist, elbow and shoulder.** Severity 1–3 caps work at two grades below limit and holds progression; severity 4+ swaps either climb to easy volume, with rest as an option. `swapFrom: 4` and `belowLimit: 2` follow the spec; `easyBelowLimit: 3` and the deload-style two-thirds problem/round cut for the swap are Devin's defaults, pending owner sign-off on #210's PR. The engine version is `climb-7`. (§5.3, §5.5)

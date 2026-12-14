@@ -87,6 +87,14 @@ describe("Navigation", () => {
     expect(screen.getByRole("main").textContent).toContain("Header");
   });
 
+  it("routes the Projects screen under the highlighted Log tab", () => {
+    renderAt("/log/projects");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Projects" }),
+    ).toBeTruthy();
+    expect(currentTab()).toBe("Log");
+  });
+
   it("switches screens when a tab is tapped", async () => {
     const user = userEvent.setup();
     renderAt("/");

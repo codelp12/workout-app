@@ -1,5 +1,11 @@
 import "fake-indexeddb/auto";
-import { newId, type PlannedSession } from "@workout-app/shared";
+import {
+  newId,
+  type Ascent,
+  type PlannedSession,
+  type Project,
+  type SessionLog,
+} from "@workout-app/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { SessionView } from "../plan/sessions";
 import { openLocalDb } from "../sync/local-db";
@@ -9,8 +15,10 @@ import {
   logAscent,
   pyramid,
   readClimbSession,
+  readProjects,
   removeAscent,
   startClimb,
+  updateProject,
 } from "./climb-log";
 
 describe("pyramid", () => {
@@ -89,9 +97,310 @@ describe("climb logging", () => {
     tags: [],
     projectId: null,
   };
+  const projectRow = (
+    name: string,
+    grade: string,
+    overrides: Partial<Project> = {},
+  ): Project => ({
+    id: newId(),
+    userId: 1,
+    createdAt: 1000,
+    updatedAt: 1000,
+    deletedAt: null,
+    serverSeq: 1,
+    name,
+    grade,
+    status: "active",
+    sentAt: null,
+    notes: null,
+    ...overrides,
+  });
+  const sessionRow = (localDate: string, createdAt: number): SessionLog => ({
+    id: newId(),
+    userId: 1,
+    createdAt,
+    updatedAt: createdAt,
+    deletedAt: null,
+    serverSeq: 1,
+    plannedSessionId: newId(),
+    modality: "climb",
+    startedAt: createdAt,
+    endedAt: null,
+    localDate,
+    timezone: settings.timezone,
+    rpe: null,
+    notes: null,
+    checked: [],
+  });
+  const ascentRow = (
+    projectId: string,
+    sessionLogId: string,
+    createdAt: number,
+    overrides: Partial<Ascent> = {},
+  ): Ascent => ({
+    id: newId(),
+    userId: 1,
+    createdAt,
+    updatedAt: createdAt,
+    deletedAt: null,
+    serverSeq: 1,
+    sessionLogId,
+    projectId,
+    grade: "V5",
+    style: "attempt",
+    attempts: 1,
+    tags: [],
+    ...overrides,
+  });
 
   beforeEach(async () => {
     await Promise.all(db.tables.map((t) => t.clear()));
+  });
+
+  it("groups live projects by scale with summed attempts, dates and status ordering", async () => {
+    const recent = projectRow("Recent Roof", "V5", { createdAt: 100 });
+    const recentTie = projectRow("Recent Arete", "V6", { createdAt: 200 });
+    const older = projectRow("Older Roof", "V7", { createdAt: 300 });
+    const quiet = projectRow("Quiet Wall", "V8", { createdAt: 400 });
+    const sentOld = projectRow("Route Send", "5.10a", {
+      status: "sent",
+      sentAt: 100,
+    });
+    const sentNew = projectRow("Boulder Send", "V4", {
+      status: "sent",
+      sentAt: 300,
+    });
+    const archivedOld = projectRow("Legacy Grade", "old grade", {
+      status: "dropped",
+      updatedAt: 400,
+    });
+    const archivedNew = projectRow("Old Roof", "V3", {
+      status: "dropped",
+      updatedAt: 600,
+    });
+    const deleted = projectRow("Deleted", "5.9", { deletedAt: 700 });
+    const first = sessionRow("2026-11-08", 1000);
+    const latest = sessionRow("2026-11-10", 2000);
+
+    await db
+      .rows("project")
+      .bulkPut([
+        recent,
+        recentTie,
+        older,
+        quiet,
+        sentOld,
+        sentNew,
+        archivedOld,
+        archivedNew,
+        deleted,
+      ]);
+    await db.rows("session_log").bulkPut([first, latest]);
+    await db
+      .rows("ascent")
+      .bulkPut([
+        ascentRow(recent.id, first.id, 1100, { attempts: 2 }),
+        ascentRow(recent.id, latest.id, 2100, { attempts: 3 }),
+        ascentRow(recentTie.id, latest.id, 2200),
+        ascentRow(older.id, first.id, 1200),
+        ascentRow(recent.id, latest.id, 2300, { deletedAt: 2300 }),
+      ]);
+
+    const groups = await readProjects(db);
+
+    expect(groups.map(({ scale }) => scale)).toEqual([
+      "boulder",
+      "route",
+      "other",
+    ]);
+    expect(groups[0]).toMatchObject({
+      active: [
+        {
+          project: { name: "Recent Arete" },
+          attempts: 1,
+          sessions: 1,
+          firstDate: "2026-11-10",
+          lastDate: "2026-11-10",
+        },
+        {
+          project: { name: "Recent Roof" },
+          attempts: 5,
+          sessions: 2,
+          firstDate: "2026-11-08",
+          lastDate: "2026-11-10",
+        },
+        {
+          project: { name: "Older Roof" },
+          firstDate: "2026-11-08",
+        },
+        {
+          project: { name: "Quiet Wall" },
+          attempts: 0,
+          sessions: 0,
+          firstDate: null,
+          lastDate: null,
+        },
+      ],
+      sent: [{ project: { name: "Boulder Send" } }],
+      archived: [{ project: { name: "Old Roof" } }],
+    });
+    expect(groups[1]?.sent.map(({ project }) => project.name)).toEqual([
+      "Route Send",
+    ]);
+    expect(groups[2]?.archived.map(({ project }) => project.name)).toEqual([
+      "Legacy Grade",
+    ]);
+  });
+
+  it("applies mark-sent, mark-active, archive and unarchive status rules", async () => {
+    const project = projectRow("Roof", "V5");
+    const noSend = projectRow("No send", "V3", {
+      status: "dropped",
+      sentAt: 500,
+    });
+    const session = sessionRow("2026-11-10", 1000);
+    await db.rows("project").bulkPut([project, noSend]);
+    await db.rows("session_log").put(session);
+    await db
+      .rows("ascent")
+      .put(ascentRow(project.id, session.id, 1200, { style: "send" }));
+
+    await updateProject(db, project, { status: "sent" }, 2000);
+    let current = (await db.rows("project").get(project.id))!;
+    expect(current).toMatchObject({ status: "sent", sentAt: 1200 });
+
+    await updateProject(db, current, { status: "dropped" }, 3000);
+    current = (await db.rows("project").get(project.id))!;
+    expect(current).toMatchObject({ status: "dropped", sentAt: 1200 });
+
+    await updateProject(db, current, { status: "active" }, 4000);
+    current = (await db.rows("project").get(project.id))!;
+    expect(current).toMatchObject({ status: "sent", sentAt: 1200 });
+
+    await updateProject(db, current, { status: "active" }, 5000);
+    current = (await db.rows("project").get(project.id))!;
+    expect(current).toMatchObject({ status: "active", sentAt: null });
+
+    await updateProject(db, current, { status: "sent" }, 6000);
+    current = (await db.rows("project").get(project.id))!;
+    expect(current).toMatchObject({ status: "sent", sentAt: 1200 });
+
+    await updateProject(db, noSend, { status: "active" }, 7000);
+    expect(await db.rows("project").get(noSend.id)).toMatchObject({
+      status: "active",
+      sentAt: null,
+    });
+    const manualSent = projectRow("Manual", "V2");
+    await db.rows("project").put(manualSent);
+    await updateProject(db, manualSent, { status: "sent" }, 8000);
+    expect(await db.rows("project").get(manualSent.id)).toMatchObject({
+      status: "sent",
+      sentAt: 8000,
+    });
+  });
+
+  it("keeps a manually sent project sent when a later attempt is logged", async () => {
+    const view = { session: planned() } as SessionView;
+    await logAscent(
+      db,
+      view,
+      { ...send, style: "attempt", attempts: 2, newProject: "Roof" },
+      settings,
+      1000,
+    );
+    const data = await readClimbSession(db, view.session.id);
+    const project = data.projects[0]!.project;
+    await updateProject(db, project, { status: "sent" }, 2000);
+
+    await logAscent(
+      db,
+      view,
+      { ...send, style: "attempt", attempts: 1, projectId: project.id },
+      settings,
+      3000,
+    );
+
+    expect(await db.rows("project").get(project.id)).toMatchObject({
+      status: "sent",
+      sentAt: 2000,
+    });
+  });
+
+  it("only re-sends an active project after a new send", async () => {
+    const view = { session: planned() } as SessionView;
+    await logAscent(
+      db,
+      view,
+      { ...send, style: "attempt", attempts: 2, newProject: "Roof" },
+      settings,
+      1000,
+    );
+    const data = await readClimbSession(db, view.session.id);
+    const projectId = data.projects[0]!.project.id;
+    await logAscent(db, view, { ...send, projectId }, settings, 2000);
+
+    const sentProject = (await db.rows("project").get(projectId))!;
+    await updateProject(db, sentProject, { status: "active" }, 3000);
+    await logAscent(
+      db,
+      view,
+      {
+        ...send,
+        style: "attempt",
+        attempts: 2,
+        projectId,
+      },
+      settings,
+      4000,
+    );
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "active",
+      sentAt: null,
+    });
+
+    await logAscent(db, view, { ...send, projectId }, settings, 5000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 5000,
+    });
+  });
+
+  it("keeps the re-send date when editing it and falls back after deleting it", async () => {
+    const view = { session: planned() } as SessionView;
+    await logAscent(
+      db,
+      view,
+      { ...send, style: "attempt", attempts: 2, newProject: "Roof" },
+      settings,
+      1000,
+    );
+    const data = await readClimbSession(db, view.session.id);
+    const projectId = data.projects[0]!.project.id;
+    await logAscent(db, view, { ...send, projectId }, settings, 2000);
+
+    const sentProject = (await db.rows("project").get(projectId))!;
+    await updateProject(db, sentProject, { status: "active" }, 3000);
+    await logAscent(db, view, { ...send, projectId }, settings, 4000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 4000,
+    });
+
+    const afterResend = await readClimbSession(db, view.session.id);
+    const resend = afterResend.ascents.find(
+      (ascent) => ascent.createdAt === 4000,
+    )!;
+    await editAscent(db, resend, { ...send, projectId, tags: ["crimp"] }, 5000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 4000,
+    });
+
+    await removeAscent(db, resend, 6000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 2000,
+    });
   });
 
   it("starts the session on the first climb and queues both rows", async () => {

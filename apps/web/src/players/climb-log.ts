@@ -86,6 +86,20 @@ export type ProjectView = {
   sessions: number;
 };
 
+export type ProjectListEntry = ProjectView & {
+  firstDate: string | null;
+  lastDate: string | null;
+};
+
+export type ProjectScale = ClimbDiscipline | "other";
+
+export type ProjectGroup = {
+  scale: ProjectScale;
+  active: ProjectListEntry[];
+  sent: ProjectListEntry[];
+  archived: ProjectListEntry[];
+};
+
 export type ClimbSession = {
   log: SessionLog | null;
   /** This session's ascents, oldest first. */
@@ -124,6 +138,98 @@ export async function readClimbSession(
       };
     });
   return { log, ascents, projects };
+}
+
+/** Live projects, grouped by scale and status for the Projects screen. */
+export async function readProjects(db: LocalDb): Promise<ProjectGroup[]> {
+  const [projects, ascents, logs] = await Promise.all([
+    db.rows("project").toArray(),
+    db.rows("ascent").toArray(),
+    db.rows("session_log").toArray(),
+  ]);
+  const liveAscents = ascents.filter((ascent) => ascent.deletedAt === null);
+  const sessionDates = new Map(
+    logs
+      .filter((log) => log.deletedAt === null)
+      .map((log) => [log.id, log.localDate]),
+  );
+  const totals = new Map<
+    string,
+    {
+      attempts: number;
+      sessions: Set<string>;
+      firstDate: string | null;
+      lastDate: string | null;
+    }
+  >();
+  for (const ascent of liveAscents) {
+    if (!ascent.projectId) continue;
+    const total = totals.get(ascent.projectId) ?? {
+      attempts: 0,
+      sessions: new Set<string>(),
+      firstDate: null,
+      lastDate: null,
+    };
+    total.attempts += ascent.attempts;
+    total.sessions.add(ascent.sessionLogId);
+    const date = sessionDates.get(ascent.sessionLogId);
+    if (date) {
+      if (total.firstDate === null || date < total.firstDate) {
+        total.firstDate = date;
+      }
+      if (total.lastDate === null || date > total.lastDate) {
+        total.lastDate = date;
+      }
+    }
+    totals.set(ascent.projectId, total);
+  }
+
+  const groups = new Map<ProjectScale, ProjectGroup>();
+  const groupFor = (scale: ProjectScale) => {
+    let group = groups.get(scale);
+    if (!group) {
+      group = { scale, active: [], sent: [], archived: [] };
+      groups.set(scale, group);
+    }
+    return group;
+  };
+  for (const project of projects) {
+    if (project.deletedAt !== null) continue;
+    const total = totals.get(project.id);
+    const entry: ProjectListEntry = {
+      project,
+      attempts: total?.attempts ?? 0,
+      sessions: total?.sessions.size ?? 0,
+      firstDate: total?.firstDate ?? null,
+      lastDate: total?.lastDate ?? null,
+    };
+    const group = groupFor(disciplineOf(project.grade) ?? "other");
+    if (project.status === "active") group.active.push(entry);
+    else if (project.status === "sent") group.sent.push(entry);
+    else group.archived.push(entry);
+  }
+
+  for (const group of groups.values()) {
+    group.active.sort(
+      (a, b) =>
+        (b.lastDate ?? "").localeCompare(a.lastDate ?? "") ||
+        b.project.createdAt - a.project.createdAt,
+    );
+    group.sent.sort(
+      (a, b) =>
+        (b.project.sentAt ?? 0) - (a.project.sentAt ?? 0) ||
+        b.project.createdAt - a.project.createdAt,
+    );
+    group.archived.sort(
+      (a, b) =>
+        b.project.updatedAt - a.project.updatedAt ||
+        b.project.createdAt - a.project.createdAt,
+    );
+  }
+
+  return (["boulder", "route", "other"] as const)
+    .map((scale) => groups.get(scale))
+    .filter((group): group is ProjectGroup => group !== undefined);
 }
 
 /** Sends per grade, hardest first, with empty grades in between (§6.5). */
@@ -204,6 +310,8 @@ async function refreshProject(
   db: LocalDb,
   projectId: string | null,
   now: number,
+  demoteWhenNoSends = false,
+  promote = false,
 ): Promise<void> {
   if (!projectId) return;
   const project = await db.rows("project").get(projectId);
@@ -213,10 +321,24 @@ async function refreshProject(
   const sends = (await db.rows("ascent").toArray()).filter(
     (a) => a.deletedAt === null && a.projectId === projectId && isSend(a.style),
   );
-  const sentAt = sends.length
-    ? Math.min(...sends.map((a) => a.createdAt))
+  const latestSendAt = sends.length
+    ? Math.max(...sends.map((a) => a.createdAt))
     : null;
-  const status = sentAt === null ? "active" : "sent";
+  let status = project.status;
+  let sentAt = project.sentAt;
+  if (project.status === "active" && promote && latestSendAt !== null) {
+    status = "sent";
+    sentAt = latestSendAt;
+  } else if (project.status === "sent") {
+    if (sends.some((ascent) => ascent.createdAt === project.sentAt)) {
+      sentAt = project.sentAt;
+    } else if (latestSendAt !== null) {
+      sentAt = latestSendAt;
+    } else if (demoteWhenNoSends) {
+      status = "active";
+      sentAt = null;
+    }
+  }
   if (status === project.status && sentAt === project.sentAt) return;
   await saveRow(
     db,
@@ -231,6 +353,50 @@ async function refreshProject(
       status,
       sentAt,
       notes: project.notes,
+    },
+    now,
+  );
+}
+
+/** Saves project edits and status changes through the sync outbox. */
+export async function updateProject(
+  db: LocalDb,
+  project: Project,
+  patch: Partial<Pick<Project, "name" | "grade" | "notes" | "status">>,
+  now = Date.now(),
+): Promise<void> {
+  const next = { ...project, ...patch };
+  if (patch.status === "active" && project.status === "dropped") {
+    const sends = (await db.rows("ascent").toArray()).filter(
+      (ascent) =>
+        ascent.deletedAt === null &&
+        ascent.projectId === project.id &&
+        isSend(ascent.style),
+    );
+    next.status = sends.length > 0 ? "sent" : "active";
+    next.sentAt = sends.length
+      ? Math.min(...sends.map((ascent) => ascent.createdAt))
+      : null;
+  } else if (patch.status === "sent") {
+    const sends = (await db.rows("ascent").toArray()).filter(
+      (ascent) =>
+        ascent.deletedAt === null &&
+        ascent.projectId === project.id &&
+        isSend(ascent.style),
+    );
+    next.sentAt = sends.length
+      ? Math.min(...sends.map((ascent) => ascent.createdAt))
+      : now;
+  } else if (patch.status === "active") {
+    next.sentAt = null;
+  }
+  await saveRow(
+    db,
+    "project",
+    {
+      ...next,
+      updatedAt: now,
+      deletedAt: null,
     },
     now,
   );
@@ -295,7 +461,7 @@ export async function logAscent(
     },
     now,
   );
-  await refreshProject(db, projectId, now);
+  await refreshProject(db, projectId, now, false, isSend(entry.style));
 }
 
 export async function editAscent(
@@ -322,10 +488,8 @@ export async function editAscent(
     },
     now,
   );
-  await refreshProject(db, ascent.projectId, now);
-  if (projectId !== ascent.projectId) {
-    await refreshProject(db, projectId, now);
-  }
+  await refreshProject(db, ascent.projectId, now, isSend(ascent.style));
+  await refreshProject(db, projectId, now, false, isSend(entry.style));
 }
 
 export async function removeAscent(
@@ -334,7 +498,7 @@ export async function removeAscent(
   now = Date.now(),
 ): Promise<void> {
   await deleteRow(db, "ascent", ascent.id, now);
-  await refreshProject(db, ascent.projectId, now);
+  await refreshProject(db, ascent.projectId, now, isSend(ascent.style));
 }
 
 /**

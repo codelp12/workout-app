@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("the app is dark with thumb-sized tap targets", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   const body = await page.evaluate(() => {
     const style = getComputedStyle(document.body);

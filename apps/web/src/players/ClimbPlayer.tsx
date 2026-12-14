@@ -313,9 +313,10 @@ function AscentSheet({
     ...projects
       .filter(
         (p) =>
-          p.project.id === initial.projectId ||
-          (p.project.status === "active" &&
-            disciplineOf(p.project.grade) === scale),
+          p.project.status !== "dropped" &&
+          (p.project.id === initial.projectId ||
+            (p.project.status === "active" &&
+              disciplineOf(p.project.grade) === scale)),
       )
       .map((p) => ({
         value: p.project.id,
@@ -512,16 +513,24 @@ function Pyramids({
 }
 
 function Projects({ projects }: { projects: readonly ProjectView[] }) {
+  const visible = projects.filter(
+    ({ project }) => project.status !== "dropped",
+  );
   return (
     <section aria-label="Projects" className={`${card} flex flex-col gap-2`}>
-      <h2 className="font-semibold">Projects</h2>
-      {projects.length === 0 ? (
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">Projects</h2>
+        <Link to="/log/projects" className={`${button} min-h-tap`}>
+          All projects
+        </Link>
+      </div>
+      {visible.length === 0 ? (
         <p className="text-fg-muted">
           No projects yet. Hold a grade to start one.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {projects.map(({ project, attempts, sessions }) => (
+          {visible.map(({ project, attempts, sessions }) => (
             <li key={project.id} className="flex flex-col">
               <span className="font-medium">
                 {project.name} · {project.grade}
