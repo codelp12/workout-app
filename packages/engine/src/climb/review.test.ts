@@ -252,6 +252,27 @@ describe("reviewClimbWeek", () => {
     });
   });
 
+  it("counts a project marked sent last week even without a send", () => {
+    const result = review({
+      logs: [session("2026-11-03", [attempt("V4", 2, "project")])],
+      projects: [
+        {
+          ...project("project", "Roof", "V4", "sent"),
+          sentAt: "2026-11-05",
+        },
+      ],
+    });
+
+    expect(result.scales[0]?.projects).toMatchObject([
+      {
+        id: "project",
+        attempts: 2,
+        sessions: 1,
+        sent: true,
+      },
+    ]);
+  });
+
   it("sums hard attempts separately for both comparison weeks", () => {
     const result = review({
       logs: [

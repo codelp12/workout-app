@@ -605,12 +605,21 @@ describe("Week", () => {
       sentAt: 1,
       notes: null,
     };
+    const manualProject: Project = {
+      id: newId(),
+      ...sync,
+      name: "Manual Redpoint",
+      grade: "5.9",
+      status: "sent",
+      sentAt: Date.parse(`${addDays(monday, -8)}T12:00:00Z`),
+      notes: null,
+    };
     const onboardingSettings = {
-      ...defaultSettings("UTC", 0),
+      ...defaultSettings("Pacific/Kiritimati", 0),
       ...sync,
       id: SETTINGS_ID,
       onboarding: {
-        completedAt: Date.parse(`${addDays(monday, -8)}T12:00:00Z`),
+        completedAt: Date.parse(`${addDays(monday, -9)}T12:00:00Z`),
         lifts: [],
         run: null,
         climb: {
@@ -645,10 +654,11 @@ describe("Week", () => {
         climbAscent(lastWeek.id, "V3", "attempt", 3, boulderProject.id),
         climbAscent(lastWeek.id, "V2", "attempt", 1, deletedProject.id),
         climbAscent(lastWeek.id, "5.10b", "send", 1, routeProject.id),
+        climbAscent(lastWeek.id, "5.9", "attempt", 2, manualProject.id),
       ]);
     await localDb
       .rows("project")
-      .bulkPut([boulderProject, routeProject, deletedProject]);
+      .bulkPut([boulderProject, routeProject, manualProject, deletedProject]);
     await localDb.rows("settings").put(onboardingSettings);
 
     const localReview = await readWeeklyClimbReview(monday);
@@ -696,6 +706,9 @@ describe("Week", () => {
     ).toBeTruthy();
     expect(
       review.getByText("Redpoint 5.10b: 1 attempt over 1 session, sent"),
+    ).toBeTruthy();
+    expect(
+      review.getByText("Manual Redpoint 5.9: 2 attempts over 1 session, sent"),
     ).toBeTruthy();
     expect(review.queryByText(/Discarded/)).toBeNull();
   });

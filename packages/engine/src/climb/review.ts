@@ -193,13 +193,18 @@ function projectsFor(
   logs: readonly ClimbSessionLog[],
   discipline: ClimbDiscipline,
   projects: ClimbReviewInput["projects"],
+  lastWeekStart: string,
+  lastWeekEnd: string,
 ): ClimbScaleReview["projects"] {
   return projects
     .flatMap((project) => {
       if (gradeIndex(discipline, project.grade) === null) return [];
       let attempts = 0;
       let sessions = 0;
-      let sent = false;
+      let sent =
+        project.sentAt !== null &&
+        project.sentAt >= lastWeekStart &&
+        project.sentAt <= lastWeekEnd;
       for (const log of logs) {
         const ascents = log.ascents.filter(
           (ascent) =>
@@ -247,6 +252,7 @@ function scaleReview(
   projects: ClimbReviewInput["projects"],
   state: ClimbEngineState,
   weekBeforeEnd: string,
+  lastWeekStart: string,
   lastWeekEnd: string,
   config: ClimbConfig,
 ): ClimbScaleReview {
@@ -303,7 +309,13 @@ function scaleReview(
       last: hardAttemptsFor(lastWeek, discipline, state, config),
       before: hardAttemptsFor(weekBefore, discipline, state, config),
     },
-    projects: projectsFor(lastWeek, discipline, projects),
+    projects: projectsFor(
+      lastWeek,
+      discipline,
+      projects,
+      lastWeekStart,
+      lastWeekEnd,
+    ),
   };
 }
 
@@ -355,6 +367,7 @@ export function reviewClimbWeek(input: ClimbReviewInput): ClimbReview {
         input.projects,
         state,
         weekBeforeEnd,
+        lastWeekStart,
         lastWeekEnd,
         input.config,
       ),

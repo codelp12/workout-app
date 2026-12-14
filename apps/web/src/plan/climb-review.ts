@@ -11,6 +11,7 @@ import {
   normalizeEquipment,
   SETTINGS_ID,
 } from "@workout-app/shared";
+import { deviceTimezone } from "../settings/settings";
 import { localDb } from "../sync";
 
 const isClimbWorkoutType = (type: string): type is ClimbWorkoutType =>
@@ -47,6 +48,7 @@ export async function readWeeklyClimbReview(
             dietPhase: settings.dietPhase ?? "maintain",
           }
         : null;
+    const timezone = normalizedSettings?.timezone ?? deviceTimezone();
     const done = new Set(
       sessions
         .filter(
@@ -101,7 +103,7 @@ export async function readWeeklyClimbReview(
           sentAt:
             project.sentAt === null
               ? null
-              : new Date(project.sentAt).toISOString(),
+              : localDateAt(timezone, project.sentAt),
         })),
       config: ENGINE_CONFIG.climb,
     });
