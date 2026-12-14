@@ -218,6 +218,27 @@ describe("reviewClimbWeek", () => {
     });
   });
 
+  it("explains when a rising limit uncaps the volume grade", () => {
+    const result = review({
+      config: {
+        ...ENGINE_CONFIG.climb,
+        level: { ...ENGINE_CONFIG.climb.level, limitDays: 7 },
+      },
+      logs: [
+        session("2026-10-20", [send("V4"), send("V4"), send("V4")]),
+        session("2026-10-30", [send("V3")]),
+        session("2026-11-03", [send("V4")]),
+      ],
+    }).scales[0]!;
+
+    expect(result.limit).toMatchObject({ before: "V3", after: "V4" });
+    expect(result.volume).toEqual({
+      before: "V3",
+      after: "V4",
+      reason: "Up to V4: your limit grade rose, and volume can go up to it.",
+    });
+  });
+
   it("counts held sends and project progress normally", () => {
     const result = review({
       logs: [

@@ -101,6 +101,8 @@ function gradeChangeReason(
   discipline: ClimbDiscipline,
   before: GradeLevel | null,
   after: GradeLevel | null,
+  limitBefore: GradeLevel | null,
+  limitAfter: GradeLevel | null,
   logs: readonly ClimbSessionLog[],
   through: string,
   config: ClimbConfig,
@@ -119,6 +121,15 @@ function gradeChangeReason(
         discipline,
       ).filter((send) => send.index === after.index).length;
       return `Up to ${after.grade}: ${count} ${count === 1 ? "send" : "sends"} at ${after.grade} in ${window}.`;
+    }
+    if (
+      before !== null &&
+      limitBefore !== null &&
+      limitAfter !== null &&
+      before.index === limitBefore.index &&
+      limitAfter.index > limitBefore.index
+    ) {
+      return `Up to ${after.grade}: your limit grade rose, and volume can go up to it.`;
     }
     return `Up to ${after.grade}: ${config.level.volumeSends}+ sends at ${after.grade} or harder in one session in ${window}.`;
   }
@@ -148,6 +159,14 @@ function gradeChange(
     kind === "limit"
       ? limitGradeAt(state, discipline, afterDate, config)
       : volumeGradeAt(state, discipline, afterDate, config);
+  const limitBefore =
+    kind === "volume"
+      ? limitGradeAt(state, discipline, beforeDate, config)
+      : null;
+  const limitAfter =
+    kind === "volume"
+      ? limitGradeAt(state, discipline, afterDate, config)
+      : null;
   return {
     before: before?.grade ?? null,
     after: after?.grade ?? null,
@@ -156,6 +175,8 @@ function gradeChange(
       discipline,
       before,
       after,
+      limitBefore,
+      limitAfter,
       logs,
       afterDate,
       config,
