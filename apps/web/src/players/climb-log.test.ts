@@ -365,6 +365,44 @@ describe("climb logging", () => {
     });
   });
 
+  it("keeps the re-send date when editing it and falls back after deleting it", async () => {
+    const view = { session: planned() } as SessionView;
+    await logAscent(
+      db,
+      view,
+      { ...send, style: "attempt", attempts: 2, newProject: "Roof" },
+      settings,
+      1000,
+    );
+    const data = await readClimbSession(db, view.session.id);
+    const projectId = data.projects[0]!.project.id;
+    await logAscent(db, view, { ...send, projectId }, settings, 2000);
+
+    const sentProject = (await db.rows("project").get(projectId))!;
+    await updateProject(db, sentProject, { status: "active" }, 3000);
+    await logAscent(db, view, { ...send, projectId }, settings, 4000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 4000,
+    });
+
+    const afterResend = await readClimbSession(db, view.session.id);
+    const resend = afterResend.ascents.find(
+      (ascent) => ascent.createdAt === 4000,
+    )!;
+    await editAscent(db, resend, { ...send, projectId, tags: ["crimp"] }, 5000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 4000,
+    });
+
+    await removeAscent(db, resend, 6000);
+    expect(await db.rows("project").get(projectId)).toMatchObject({
+      status: "sent",
+      sentAt: 2000,
+    });
+  });
+
   it("starts the session on the first climb and queues both rows", async () => {
     const view = { session: planned() } as SessionView;
     const now = Date.UTC(2026, 10, 10, 22);

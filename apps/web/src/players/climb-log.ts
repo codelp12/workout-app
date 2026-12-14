@@ -321,9 +321,6 @@ async function refreshProject(
   const sends = (await db.rows("ascent").toArray()).filter(
     (a) => a.deletedAt === null && a.projectId === projectId && isSend(a.style),
   );
-  const firstSendAt = sends.length
-    ? Math.min(...sends.map((a) => a.createdAt))
-    : null;
   const latestSendAt = sends.length
     ? Math.max(...sends.map((a) => a.createdAt))
     : null;
@@ -333,8 +330,11 @@ async function refreshProject(
     status = "sent";
     sentAt = latestSendAt;
   } else if (project.status === "sent") {
-    if (firstSendAt !== null) sentAt = firstSendAt;
-    else if (demoteWhenNoSends) {
+    if (sends.some((ascent) => ascent.createdAt === project.sentAt)) {
+      sentAt = project.sentAt;
+    } else if (latestSendAt !== null) {
+      sentAt = latestSendAt;
+    } else if (demoteWhenNoSends) {
       status = "active";
       sentAt = null;
     }
