@@ -2,6 +2,10 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-14: Climbing engine real-use trial (#214)
+
+- **The owner's verdict after more than two weeks of real limit and volume sessions: they felt sensible, with nothing to change.** This closes the Phase 4 real-use acceptance for climbing engine v1 (#66). The 2-grade limit drop when a lone send expires (#213) didn't come up as a problem. (§9)
+
 ## 2026-12-14: Climbing simulation and snapshot tests (#213)
 
 - **Climbing plans are simulated with synthetic performance, missed weeks, pain and race tapering.** Golden plans are versioned by `CLIMB_ENGINE_VERSION`; the tests check plausible trajectories, planning invariants and deterministic output. (§5.6)
