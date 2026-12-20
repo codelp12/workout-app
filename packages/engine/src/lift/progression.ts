@@ -263,19 +263,31 @@ export function progressExercise(
     state?.blockStall?.status === "counted"
       ? state.blockStall.progressionOutcome
       : (state?.lastOutcome ?? null);
+  const readinessCfg = ctx.config.readiness;
+  const readinessRir = (rir: number | null): number | null => {
+    if (isDeloadWeek(ctx.weekType) || rir === null) return rir;
+    if (ctx.readiness === "yellow") return rir + readinessCfg.yellowLiftRirAdd;
+    if (ctx.readiness === "red") {
+      return Math.max(
+        rir + readinessCfg.yellowLiftRirAdd,
+        ctx.config.lift.block.deloadMinRir,
+      );
+    }
+    return rir;
+  };
+  const readinessTargetRir = readinessRir(scheme.targetRir);
   const base: ExercisePrescription = {
     load: null,
     band: null,
     sets: scheme.sets,
     repMin: scheme.repMin,
     repMax: scheme.repMax,
-    targetRir: scheme.targetRir,
+    targetRir: readinessTargetRir,
     backOff: null,
     swapTo: null,
     reasons,
   };
 
-  const readinessCfg = ctx.config.readiness;
   const painFlags = ctx.pain ?? [];
   const pain = matchingLiftPain(exercise, painFlags);
   if (pain && pain.severity >= readinessCfg.severePainFrom) {
@@ -319,7 +331,7 @@ export function progressExercise(
       ...base,
       load: lastLoad && loadable(lastLoad, loading, ctx),
       band: target.band,
-      targetRir: target.targetRir,
+      targetRir: readinessRir(target.targetRir),
     };
   } else if (
     modelOf(exercise) === "e1rm_rir" &&
@@ -403,8 +415,8 @@ export function progressExercise(
         Math.round(origSets * (1 - readinessCfg.yellowLiftSetCut)),
       );
       item.sets = cutSets;
-      if (item.targetRir !== null) {
-        item.targetRir = item.targetRir + readinessCfg.yellowLiftRirAdd;
+      if (item.targetRir !== null && readinessTargetRir !== null) {
+        item.targetRir = Math.max(item.targetRir, readinessTargetRir);
       }
       item.reasons.push({
         code: "readiness_yellow",
@@ -414,11 +426,8 @@ export function progressExercise(
       const origSets = item.sets;
       const cutSets = Math.max(1, Math.ceil(origSets * 0.5));
       item.sets = cutSets;
-      if (item.targetRir !== null) {
-        item.targetRir = Math.max(
-          item.targetRir + readinessCfg.yellowLiftRirAdd,
-          ctx.config.lift.block.deloadMinRir,
-        );
+      if (item.targetRir !== null && readinessTargetRir !== null) {
+        item.targetRir = Math.max(item.targetRir, readinessTargetRir);
       }
       item.reasons.push({
         code: "readiness_red",

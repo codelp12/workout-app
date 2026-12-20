@@ -2,6 +2,7 @@ import {
   addDays,
   daysBetween,
   type Exercise,
+  type StressTag,
   type TemplateSlot,
   type Weight,
   type WeekType,
@@ -9,7 +10,12 @@ import {
 import type { EngineConfig } from "../config.js";
 import { roundToLoadable } from "../loads.js";
 import { implementOf, topSet, type LiftExercise } from "../stubs/lift.js";
-import { isDeloadWeek, type EngineContext, type Reason } from "../types.js";
+import {
+  isDeloadWeek,
+  type EngineContext,
+  type PainFlag,
+  type Reason,
+} from "../types.js";
 import { formatAmount, toWeightUnit } from "../units.js";
 import { modelOf, type SlotScheme } from "./progression.js";
 import {
@@ -65,6 +71,21 @@ export type WeekScheme = SlotScheme & {
 
 const MET = new Set(["top", "beat", "done"]);
 
+function matchingRampPain(
+  stressTags: readonly StressTag[] | undefined,
+  painFlags: readonly PainFlag[] | undefined,
+  minSeverity: number,
+): PainFlag | null {
+  if (!stressTags?.length || !painFlags?.length) return null;
+  const tags = new Set(stressTags);
+  let worst: PainFlag | null = null;
+  for (const flag of painFlags) {
+    if (flag.severity < minSeverity || !tags.has(flag.region)) continue;
+    if (!worst || flag.severity > worst.severity) worst = flag;
+  }
+  return worst;
+}
+
 /**
  * A slot's scheme for its week of the block (§5.1 Block structure). Deload
  * weeks halve the sets (rounded up) at 3+ RIR. Loading weeks step main lifts'
@@ -75,7 +96,11 @@ const MET = new Set(["top", "beat", "done"]);
  */
 export function weekScheme(
   slot: Pick<TemplateSlot, "sets" | "repMin" | "repMax" | "targetRir" | "ramp">,
-  exercise: Pick<Exercise, "progressionModel"> | null,
+  exercise:
+    | (Pick<Exercise, "progressionModel"> & {
+        stressTags?: readonly StressTag[];
+      })
+    | null,
   state: ExerciseState | undefined,
   position: BlockPosition,
   ctx: EngineContext,
@@ -166,12 +191,24 @@ export function weekScheme(
       earned < position.index &&
       last.sets.length >= last.target.sets &&
       MET.has(outcome ?? "");
+    const matchedPain = matchingRampPain(
+      exercise?.stressTags,
+      ctx.pain,
+      ctx.config.readiness.mildPainFrom,
+    );
     if (eligible && ctx.readiness === "red") {
       rampGained = false;
       rampSets = earned;
       reasons.push({
         code: "ramp_readiness_hold",
         text: "Red readiness: holding ramp sets this week.",
+      });
+    } else if (eligible && matchedPain) {
+      rampGained = false;
+      rampSets = earned;
+      reasons.push({
+        code: "ramp_pain_hold",
+        text: `Pain ${matchedPain.severity}/10 (${matchedPain.region.replaceAll("_", "/")}): holding ramp sets this week.`,
       });
     } else {
       rampGained = eligible;

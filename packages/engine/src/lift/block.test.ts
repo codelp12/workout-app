@@ -227,6 +227,26 @@ describe("weekScheme", () => {
       "ramp_readiness_hold",
     );
   });
+
+  it("holds ramp sets on matching 1–3/10 pain while allowing unrelated pain to ramp", () => {
+    const week1 = fold(log(START, 12));
+    const tagged = { ...accessory, stressTags: ["shoulder" as const] };
+    const sore = weekScheme(slot, tagged, week1.exercises.bench, at(1, 6), {
+      ...ctx,
+      pain: [{ region: "shoulder", severity: 2 }],
+    });
+    expect(sore).toMatchObject({ rampSets: 0, rampGained: false });
+    expect(sore.reasons.map((r) => r.code)).toContain("ramp_pain_hold");
+
+    const unrelated = weekScheme(
+      slot,
+      tagged,
+      week1.exercises.bench,
+      at(1, 6),
+      { ...ctx, pain: [{ region: "knee", severity: 2 }] },
+    );
+    expect(unrelated).toMatchObject({ rampSets: 1, rampGained: true });
+  });
 });
 
 describe("capRampSets", () => {
