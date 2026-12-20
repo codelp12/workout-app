@@ -265,7 +265,7 @@ export function groupLogs(rows: {
     ) {
       climbTypes.set(item.plannedSessionId, type);
       const pain = item.targets.pain;
-      if (pain !== null && pain !== undefined) {
+      if ((pain !== null && pain !== undefined) || item.targets.held === true) {
         climbHeld.add(item.plannedSessionId);
       }
       const layout =
@@ -1247,7 +1247,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       targets.push({
         kind: "climb_block",
         exerciseId: null,
-        targets: rest,
+        targets: ctx.readiness === "red" ? { ...rest, held: true } : rest,
         reasons,
       });
     }
