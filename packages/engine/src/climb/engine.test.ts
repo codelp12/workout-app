@@ -855,4 +855,14 @@ describe("climb engine", () => {
       "Pain 4/10 (shoulder): an easy volume session, well below your limit, or rest.",
     );
   });
+
+  it("swaps limit climbing to easy recovery volume on red readiness", () => {
+    const prescription = climbEngine.prescribe(
+      climbEngine.initState(onboarding),
+      { workoutType: "limit" },
+      { ...ctx, readiness: "red" },
+    );
+    expect(prescription.workoutType).toBe("volume");
+    expect(codes(prescription.reasons)).toContain("readiness_red");
+  });
 });

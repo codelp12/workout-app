@@ -4,6 +4,7 @@ import {
   addDays,
   defaultTemplateId,
   isoWeekday,
+  plannedSessionId,
   weekId,
   type Onboarding,
   type Template,
@@ -1906,6 +1907,63 @@ describe("race mode (SPEC §5.2)", () => {
     );
     expect(runItem(late, "easy").reasons.join(" ")).toContain(
       "Only 6 weeks to train",
+    );
+  });
+
+  it("scopes dailyReadiness adjustments to the flagged date across lift, run and climb", () => {
+    const tuesday = addDays(MONDAY, 1); // Pull A (lift) + Limit (climb)
+    const friday = addDays(MONDAY, 4); // Quality (run) + Push B (lift)
+    const baseline = planWeek(input());
+    const adjusted = planWeek(
+      input({
+        dailyReadiness: {
+          [tuesday]: { readiness: "yellow", pain: [] },
+          [friday]: { readiness: "yellow", pain: [] },
+        },
+      }),
+    );
+
+    const climbBefore = baseline.sessions.find(
+      (s) => s.date === tuesday && s.modality === "climb",
+    )!;
+    const climbAfter = adjusted.sessions.find(
+      (s) => s.date === tuesday && s.modality === "climb",
+    )!;
+    expect(climbBefore.workoutType).toBe("limit");
+    expect(climbAfter.workoutType).toBe("volume");
+
+    const qualityBefore = baseline.sessions.find(
+      (s) => s.date === friday && s.modality === "run",
+    )!;
+    const qualityAfter = adjusted.sessions.find(
+      (s) => s.date === friday && s.modality === "run",
+    )!;
+    expect(qualityBefore.workoutType).toBe("time_trial");
+    expect(qualityAfter.workoutType).toBe("easy");
+
+    // Monday's lift stays untouched (green).
+    const mondayLiftId = plannedSessionId(MONDAY, "push_a");
+    const mondaySetsBefore = baseline.items
+      .filter((i) => i.plannedSessionId === mondayLiftId)
+      .map((i) => i.targets.sets);
+    const mondaySetsAfter = adjusted.items
+      .filter((i) => i.plannedSessionId === mondayLiftId)
+      .map((i) => i.targets.sets);
+    expect(mondaySetsAfter).toEqual(mondaySetsBefore);
+
+    // Friday's lift gets yellow adjustments (+1 RIR, ~20% fewer sets).
+    const fridayLiftId = plannedSessionId(MONDAY, "push_b");
+    const fridayFirstBefore = baseline.items.find(
+      (i) => i.plannedSessionId === fridayLiftId && i.position === 0,
+    )!;
+    const fridayFirstAfter = adjusted.items.find(
+      (i) => i.plannedSessionId === fridayLiftId && i.position === 0,
+    )!;
+    expect(
+      fridayFirstAfter.reasons.some((r) => r.includes("Yellow readiness")),
+    ).toBe(true);
+    expect(fridayFirstAfter.targets.targetRir).toBe(
+      (fridayFirstBefore.targets.targetRir as number) + 1,
     );
   });
 });

@@ -2,6 +2,7 @@ import {
   addDays,
   type Exercise,
   type ProgressionModel,
+  type StressTag,
   type TemplateSlot,
   type Weight,
 } from "@workout-app/shared";
@@ -11,6 +12,7 @@ import {
   roundToLoadable,
   type WeightImplement,
 } from "../loads.js";
+import { formatStressTag } from "../readiness.js";
 import {
   equipmentRank,
   implementOf,
@@ -19,7 +21,12 @@ import {
   type LiftSet,
   type LiftTarget,
 } from "../stubs/lift.js";
-import type { EngineContext, Reason } from "../types.js";
+import {
+  isDeloadWeek,
+  type EngineContext,
+  type PainFlag,
+  type Reason,
+} from "../types.js";
 import { formatAmount, toWeightUnit } from "../units.js";
 import {
   isCalibrating,
@@ -36,7 +43,9 @@ export type ProgressionExercise = Pick<
   | "substitutionGroup"
   | "progressionModel"
   | "increment"
->;
+> & {
+  stressTags?: readonly StressTag[];
+};
 
 /** The slot's scheme for this week, after the block's RIR step and sets ({@link weekScheme}). */
 export type SlotScheme = Pick<
@@ -47,8 +56,10 @@ export type SlotScheme = Pick<
 export type ExercisePrescription = LiftTarget & {
   /** A plateau back-off set after the working sets, if any. */
   backOff: { load: Weight | null; band: string | null; reps: number } | null;
-  /** A same-group variation the plateau handler swaps in for a block. */
+  /** A same-group variation the plateau or pain handler swaps in. */
   swapTo: string | null;
+  /** True when 4+/10 pain matched and no safe substitute was available. */
+  dropped?: boolean;
   reasons: Reason[];
 };
 
@@ -264,6 +275,33 @@ export function progressExercise(
     reasons,
   };
 
+  const readinessCfg = ctx.config.readiness;
+  const painFlags = ctx.pain ?? [];
+  const pain = matchingLiftPain(exercise, painFlags);
+  if (pain && pain.severity >= readinessCfg.severePainFrom) {
+    const severeRegions = new Set(
+      painFlags
+        .filter((f) => f.severity >= readinessCfg.severePainFrom)
+        .map((f) => f.region),
+    );
+    const swap = painFreeSubstitute(exercise, candidates, severeRegions);
+    const regionLabel = formatStressTag(pain.region);
+    if (swap) {
+      reasons.push({
+        code: "pain_swap",
+        text: `Pain ${pain.severity}/10 (${regionLabel}): swapping ${exercise.name} for ${swap.name} to avoid loading ${regionLabel}.`,
+      });
+      return { ...base, swapTo: swap.id };
+    }
+    reasons.push({
+      code: "pain_drop",
+      text: `Pain ${pain.severity}/10 (${regionLabel}): dropping ${exercise.name} to avoid loading ${regionLabel}.`,
+    });
+    return { ...base, sets: 0, dropped: true };
+  }
+  const mildPain =
+    pain && pain.severity >= readinessCfg.mildPainFrom ? pain : null;
+
   let item: ExercisePrescription;
   if (!state || !last) {
     reasons.push({
@@ -290,10 +328,13 @@ export function progressExercise(
   ) {
     item = e1rmPrescription(
       { ...state, e1rm: state.e1rm },
+      exercise,
+      last,
       base,
       target,
       loading,
       ctx,
+      mildPain,
     );
   } else {
     item = doubleProgression(
@@ -304,6 +345,7 @@ export function progressExercise(
       loading,
       ctx,
       layoffHold,
+      mildPain,
     );
   }
 
@@ -352,15 +394,50 @@ export function progressExercise(
       text: `Plateau: one lighter back-off set of ${item.repMax} after the working sets for a block.`,
     });
   }
+
+  if (!isDeloadWeek(ctx.weekType) && !item.dropped && item.swapTo === null) {
+    if (ctx.readiness === "yellow") {
+      const origSets = item.sets;
+      const cutSets = Math.max(
+        1,
+        Math.round(origSets * (1 - readinessCfg.yellowLiftSetCut)),
+      );
+      item.sets = cutSets;
+      if (item.targetRir !== null) {
+        item.targetRir = item.targetRir + readinessCfg.yellowLiftRirAdd;
+      }
+      item.reasons.push({
+        code: "readiness_yellow",
+        text: `Yellow readiness: +${readinessCfg.yellowLiftRirAdd} RIR and ${cutSets} of ${origSets} sets.`,
+      });
+    } else if (ctx.readiness === "red") {
+      const origSets = item.sets;
+      const cutSets = Math.max(1, Math.ceil(origSets * 0.5));
+      item.sets = cutSets;
+      if (item.targetRir !== null) {
+        item.targetRir = Math.max(
+          item.targetRir + readinessCfg.yellowLiftRirAdd,
+          ctx.config.lift.block.deloadMinRir,
+        );
+      }
+      item.reasons.push({
+        code: "readiness_red",
+        text: `Red readiness: ${cutSets} of ${origSets} light recovery sets${item.targetRir === null ? "" : ` at ${item.targetRir}+ RIR`}, or take easy aerobic work, mobility or rest.`,
+      });
+    }
+  }
   return item;
 }
 
 function e1rmPrescription(
   state: ExerciseState & { e1rm: Weight },
+  exercise: ProgressionExercise,
+  last: LiftExposure,
   base: ExercisePrescription,
   target: LiftTarget | null,
   loading: Loading & { kind: "weight" },
   ctx: EngineContext,
+  mildPain: PainFlag | null,
 ): ExercisePrescription {
   const { reasons } = base;
   const rir = base.targetRir ?? 0;
@@ -415,6 +492,24 @@ function e1rmPrescription(
       text: `${fmt(item.load!)} is your heaviest, so progress by reps: ${reps} at ${rir} RIR.`,
     });
   }
+  if (mildPain) {
+    const lastLoad = lastWorkingLoad(last, target, exercise, loading, ctx);
+    if (lastLoad) {
+      const heldLoad = loadable(lastLoad, loading, ctx);
+      if (heldLoad && item.load && item.load.value > heldLoad.value + EPSILON) {
+        item.load = heldLoad;
+      }
+    }
+    if (target && item.repMin > target.repMin) {
+      item.repMin = target.repMin;
+      item.repMax = Math.max(base.repMax, target.repMax);
+    }
+    const regionLabel = formatStressTag(mildPain.region);
+    reasons.push({
+      code: "pain_hold",
+      text: `Pain ${mildPain.severity}/10 (${regionLabel}): freezing increases on ${exercise.name}.`,
+    });
+  }
   return item;
 }
 
@@ -426,6 +521,7 @@ function doubleProgression(
   loading: Loading,
   ctx: EngineContext,
   layoffHold: boolean,
+  mildPain: PainFlag | null,
 ): ExercisePrescription {
   const rules = ctx.config.lift.progression;
   const { reasons } = base;
@@ -492,6 +588,15 @@ function doubleProgression(
       text: target
         ? `Same weight until every set reaches ${held.repMax} reps${held.targetRir === null ? "" : ` at ${held.targetRir} RIR or easier`}.`
         : `Same as last time (${last.date}): ${what(held.load, held.band)}.`,
+    });
+    return held;
+  }
+
+  if (mildPain) {
+    const regionLabel = formatStressTag(mildPain.region);
+    reasons.push({
+      code: "pain_hold",
+      text: `Pain ${mildPain.severity}/10 (${regionLabel}): freezing increases on ${exercise.name}.`,
     });
     return held;
   }
@@ -587,4 +692,33 @@ function variationFor(
         equipmentRank(a) - equipmentRank(b) || a.name.localeCompare(b.name),
     );
   return options[0] ?? null;
+}
+
+function matchingLiftPain(
+  exercise: ProgressionExercise,
+  flags: readonly PainFlag[],
+): PainFlag | null {
+  const tags = exercise.stressTags ?? [];
+  if (tags.length === 0) return null;
+  return flags
+    .filter((f) => f.severity > 0 && tags.includes(f.region))
+    .reduce<PainFlag | null>(
+      (worst, f) => (worst && worst.severity >= f.severity ? worst : f),
+      null,
+    );
+}
+
+function painFreeSubstitute(
+  exercise: ProgressionExercise,
+  candidates: readonly ProgressionExercise[],
+  severeRegions: ReadonlySet<StressTag>,
+): ProgressionExercise | null {
+  if (exercise.substitutionGroup === null) return null;
+  const safe = candidates.filter(
+    (c) =>
+      c.id !== exercise.id &&
+      c.substitutionGroup === exercise.substitutionGroup &&
+      !(c.stressTags ?? []).some((tag) => severeRegions.has(tag)),
+  );
+  return variationFor(exercise, safe);
 }

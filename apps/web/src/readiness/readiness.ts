@@ -7,6 +7,7 @@ import {
   type SuggestionAction,
   type Weight,
 } from "@workout-app/shared";
+import { replanLocalDay } from "../plan/provisional";
 import { localDb } from "../sync";
 import type { LocalDb } from "../sync/local-db";
 import { saveRow } from "../sync/writes";
@@ -67,6 +68,7 @@ export async function saveReadinessCheckin(
     suggestionAction: null,
   };
   await saveRow(db, "readiness_checkin", data, now);
+  await replanLocalDay(draft.date, db, now);
   return (await db.rows("readiness_checkin").get(id))!;
 }
 
@@ -101,4 +103,5 @@ export async function recordSuggestionAction(
     },
     now,
   );
+  await replanLocalDay(date, db, now);
 }

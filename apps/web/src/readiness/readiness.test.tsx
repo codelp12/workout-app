@@ -5,11 +5,14 @@ import userEvent from "@testing-library/user-event";
 import {
   addDays,
   localDateAt,
+  plannedSessionId,
   readinessCheckinId,
+  weekStartOf,
   type ReadinessCheckin,
 } from "@workout-app/shared";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { planProvisionalWeek } from "../plan/provisional";
 import { Today } from "../screens/Today";
 import { deviceTimezone } from "../settings/settings";
 import { localDb } from "../sync";
@@ -248,5 +251,52 @@ describe("Today readiness check-in UI", () => {
 
     expect((await readTodayReadiness(yesterday)).checkin?.sleep).toBe(2);
     expect((await readTodayReadiness(today)).checkin).toBeNull();
+  });
+
+  it("updates today's planned climb locally when accepting red pain and reverts on override", async () => {
+    const tuesday = addDays(weekStartOf(today), 1);
+    const tuesdayMs = Date.parse(`${tuesday}T15:00:00Z`);
+    await localDb.rows("week").clear();
+    await localDb.rows("planned_session").clear();
+    await localDb.rows("planned_item").clear();
+    await planProvisionalWeek(localDb, tuesdayMs);
+
+    const climbId = plannedSessionId(weekStartOf(tuesday), "limit");
+    expect(
+      (await localDb.rows("planned_session").get(climbId))?.workoutType,
+    ).toBe("limit");
+
+    await saveReadinessCheckin(
+      {
+        date: tuesday,
+        sleep: 3,
+        energy: 3,
+        soreness: { legs: 0, upperPush: 0, upperPull: 0, forearmsFingers: 0 },
+        motivation: null,
+        painFlags: [{ region: "fingers", severity: 5 }],
+        restingHr: null,
+        hrv: null,
+        bodyweight: null,
+      },
+      localDb,
+      tuesdayMs,
+    );
+    // Advisory only until accepted.
+    expect(
+      (await localDb.rows("planned_session").get(climbId))?.workoutType,
+    ).toBe("limit");
+
+    await recordSuggestionAction(tuesday, "accepted", localDb, tuesdayMs + 1);
+    expect(
+      (await localDb.rows("planned_session").get(climbId))?.workoutType,
+    ).toBe("volume");
+    expect((await localDb.rows("planned_session").get(climbId))?.intent).toBe(
+      "recovery",
+    );
+
+    await recordSuggestionAction(tuesday, "overridden", localDb, tuesdayMs + 2);
+    expect(
+      (await localDb.rows("planned_session").get(climbId))?.workoutType,
+    ).toBe("limit");
   });
 });

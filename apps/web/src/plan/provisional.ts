@@ -1,4 +1,9 @@
-import { groupLogs, planWeek, type PlanExercise } from "@workout-app/engine";
+import {
+  acceptedDailyReadiness,
+  groupLogs,
+  planWeek,
+  type PlanExercise,
+} from "@workout-app/engine";
 import {
   defaultSettings,
   localDateAt,
@@ -39,6 +44,7 @@ export function planProvisionalWeek(
     "set_log",
     "run_log",
     "ascent",
+    "readiness_checkin",
   ] as const;
   return db.transaction(
     "rw",
@@ -77,6 +83,10 @@ export function planProvisionalWeek(
           ascents: await db.rows("ascent").toArray(),
           items: await db.rows("planned_item").toArray(),
         }),
+        dailyReadiness: acceptedDailyReadiness(
+          await db.rows("readiness_checkin").toArray(),
+          weekStart,
+        ),
       });
       const local = <T>(row: T) => ({
         ...row,
@@ -89,6 +99,145 @@ export function planProvisionalWeek(
       await db.rows("planned_session").bulkPut(plan.sessions.map(local));
       await db.rows("planned_item").bulkPut(plan.items.map(local));
       return true;
+    },
+  );
+}
+
+/**
+ * Replans unstarted sessions on `date` locally after a readiness check-in is
+ * saved or accepted/overridden, so Today reflects daily adjustments offline
+ * before the server's `replanUpcoming` arrives on sync.
+ */
+export function replanLocalDay(
+  date: string,
+  db: LocalDb,
+  now = Date.now(),
+): Promise<number> {
+  const tables = [
+    ...PLAN_TABLES,
+    "settings",
+    "template",
+    "exercise",
+    "session_log",
+    "set_log",
+    "run_log",
+    "ascent",
+    "readiness_checkin",
+  ] as const;
+  return db.transaction(
+    "rw",
+    tables.map((name) => db.rows(name)),
+    async () => {
+      const weekStart = weekStartOf(date);
+      const existingWeek = await db.rows("week").get(weekId(weekStart));
+      if (!existingWeek || existingWeek.deletedAt !== null) return 0;
+
+      const saved = await db.rows("settings").get(SETTINGS_ID);
+      const settings =
+        saved && saved.deletedAt === null
+          ? {
+              ...saved,
+              equipment: normalizeEquipment(saved.equipment),
+              dietPhase: saved.dietPhase ?? "maintain",
+            }
+          : defaultSettings(deviceTimezone(), now);
+      const exercises: PlanExercise[] = (
+        await db.rows("exercise").toArray()
+      ).filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
+      const allLogs = await db.rows("session_log").toArray();
+      const allItems = await db.rows("planned_item").toArray();
+      const plan = planWeek({
+        weekStart,
+        now,
+        blocks: await db.rows("block").toArray(),
+        weeks: await db.rows("week").toArray(),
+        settings,
+        onboardingDate: settings.onboarding
+          ? localDateAt(settings.timezone, settings.onboarding.completedAt)
+          : null,
+        templates: await db.rows("template").toArray(),
+        exercises,
+        logs: groupLogs({
+          sessions: allLogs,
+          sets: await db.rows("set_log").toArray(),
+          runs: await db.rows("run_log").toArray(),
+          ascents: await db.rows("ascent").toArray(),
+          items: allItems,
+        }),
+        dailyReadiness: acceptedDailyReadiness(
+          await db.rows("readiness_checkin").toArray(),
+          weekStart,
+        ),
+      });
+      if (
+        plan.week.blockId !== existingWeek.blockId ||
+        plan.week.index !== existingWeek.index ||
+        plan.week.type !== existingWeek.type
+      ) {
+        return 0;
+      }
+
+      const liveLogs = new Set(
+        allLogs
+          .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
+          .map((l) => l.plannedSessionId!),
+      );
+      const daySessions = (await db.rows("planned_session").toArray()).filter(
+        (s) =>
+          s.deletedAt === null &&
+          s.weekId === existingWeek.id &&
+          s.date === date &&
+          s.status === "planned" &&
+          !liveLogs.has(s.id),
+      );
+      if (daySessions.length === 0) return 0;
+
+      const plannedBySessionId = new Map(plan.sessions.map((s) => [s.id, s]));
+      let written = 0;
+      for (const session of daySessions) {
+        const nextSession = plannedBySessionId.get(session.id);
+        if (!nextSession) continue;
+        if (
+          nextSession.workoutType !== session.workoutType ||
+          nextSession.intent !== session.intent
+        ) {
+          await db.rows("planned_session").put({
+            ...session,
+            workoutType: nextSession.workoutType,
+            intent: nextSession.intent,
+            updatedAt: now,
+          });
+          written++;
+        }
+        const nextItems = plan.items.filter(
+          (item) => item.plannedSessionId === session.id,
+        );
+        const nextIds = new Set(nextItems.map((i) => i.id));
+        const existingItems = allItems.filter(
+          (item) => item.plannedSessionId === session.id,
+        );
+        const existingById = new Map(existingItems.map((i) => [i.id, i]));
+        for (const item of nextItems) {
+          const existing = existingById.get(item.id);
+          await db.rows("planned_item").put({
+            ...item,
+            userId: existing?.userId ?? OWNER_USER_ID,
+            serverSeq: existing?.serverSeq ?? 0,
+            updatedAt: now,
+          });
+          written++;
+        }
+        for (const item of existingItems) {
+          if (item.deletedAt !== null || nextIds.has(item.id)) continue;
+          await db.rows("planned_item").put({
+            ...item,
+            deletedAt: now,
+            updatedAt: now,
+          });
+          written++;
+        }
+      }
+      return written;
     },
   );
 }

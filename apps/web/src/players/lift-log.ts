@@ -181,7 +181,9 @@ export async function readLiftSession(
       },
       exercise,
       substitutes: substitutes(planned, exercise),
-      skipped: overrides.skips.has(item.id),
+      skipped:
+        overrides.skips.has(item.id) ||
+        Boolean((item.targets as { dropped?: boolean }).dropped),
       targets: item.targets as LiftTargets,
       reasons,
       sets: mine.filter((s) => !s.isWarmup),

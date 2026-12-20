@@ -80,8 +80,10 @@ import {
   isDeloadWeek,
   type EngineContext,
   type PainFlag,
+  type Readiness,
   type Reason,
 } from "./types.js";
+import type { DailyReadiness } from "./readiness.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
 export const PLAN_VERSION = "plan-7";
@@ -363,10 +365,13 @@ function climbLayoutOf(
 
 /** A planned item's stored targets as a lift target, or null when they aren't one. */
 function liftTargetOf(targets: Record<string, unknown>): LiftTarget | null {
+  if (targets.dropped === true) return null;
   const sets = num(targets.sets);
   const repMin = num(targets.repMin);
   const repMax = num(targets.repMax);
-  if (sets === null || repMin === null || repMax === null) return null;
+  if (sets === null || sets <= 0 || repMin === null || repMax === null) {
+    return null;
+  }
   const load = targets.load as { value?: unknown; unit?: unknown } | null;
   return {
     sets,
@@ -402,8 +407,12 @@ export type WeekPlanInput = {
     "id" | "createdAt" | "name" | "startDate" | "weekCount" | "engineVersion"
   > &
     Live)[];
-  /** Today's pain flags; none until the check-in ships (§5.5, #67). */
+  /** Week-default readiness when `dailyReadiness` doesn't specify a date. */
+  readiness?: Readiness;
+  /** Week-default pain flags when `dailyReadiness` doesn't specify a date. */
   pain?: readonly PainFlag[];
+  /** Per-date readiness and pain flags applied to that day's sessions (§5.5). */
+  dailyReadiness?: Readonly<Record<string, DailyReadiness>>;
   /** The owner's local date at onboarding, which dates the setup climbing grades. */
   onboardingDate?: string | null;
   /** Planned weeks so far; their stored type wins over the calendar's. */
@@ -936,24 +945,27 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
   };
 
   const history = runHistory(input, calendar, config);
-  const runPlan = planRunWeek({
-    history,
-    weekType: type,
-    readiness: "green",
-    unit: settings.distanceUnit,
-    config: config.run,
-    pain: input.pain ?? [],
-    race,
-    raceWarnings:
-      race && race.weeksToRace >= 0
-        ? raceWarnings(
-            race.race,
-            history.vdot?.value ?? null,
-            race.race.startDate ?? weekStart,
-            config.run,
-          )
-        : [],
-  });
+  const runRaceWarnings =
+    race && race.weeksToRace >= 0
+      ? raceWarnings(
+          race.race,
+          history.vdot?.value ?? null,
+          race.race.startDate ?? weekStart,
+          config.run,
+        )
+      : [];
+  const planRunsFor = (readiness: Readiness, pain: readonly PainFlag[]) =>
+    planRunWeek({
+      history,
+      weekType: type,
+      readiness,
+      unit: settings.distanceUnit,
+      config: config.run,
+      pain,
+      race,
+      raceWarnings: runRaceWarnings,
+    });
+  const runPlan = planRunsFor(input.readiness ?? "green", input.pain ?? []);
   const raceRun = runPlan.race;
   const raceDay = raceRun && race ? isoWeekday(race.race.date) : null;
   const longDay =
@@ -985,17 +997,20 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     climb = climbEngine.update(climb, deload ? { ...log, deload: true } : log);
   }
 
-  const ctxFor = (date: string): EngineContext => ({
-    date,
-    weekType: type,
-    readiness: "green",
-    dietPhase: settings.dietPhase ?? "maintain",
-    weightUnit: settings.weightUnit,
-    distanceUnit: settings.distanceUnit,
-    equipment: settings.equipment,
-    config,
-    pain: input.pain ?? [],
-  });
+  const ctxFor = (date: string): EngineContext => {
+    const day = input.dailyReadiness?.[date];
+    return {
+      date,
+      weekType: type,
+      readiness: day?.readiness ?? input.readiness ?? "green",
+      dietPhase: settings.dietPhase ?? "maintain",
+      weightUnit: settings.weightUnit,
+      distanceUnit: settings.distanceUnit,
+      equipment: settings.equipment,
+      config,
+      pain: day?.pain ?? input.pain ?? [],
+    };
+  };
   const slots = planSlots(input, liftState, position, ctxFor, config);
   const byId = new Map(input.exercises.map((e) => [e.id, e]));
   const liftDates = input.logs.lift
@@ -1091,7 +1106,9 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
               );
               progressionReasons = [
                 ...progression.reasons.filter(
-                  (reason) => reason.code === "plateau_variation",
+                  (reason) =>
+                    reason.code === "plateau_variation" ||
+                    reason.code === "pain_swap",
                 ),
                 ...variation.reasons,
               ];
@@ -1100,7 +1117,8 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
             }
           }
           const exerciseId = itemExercise?.id ?? null;
-          let load = progression?.load ?? null;
+          const dropped = progression?.dropped === true;
+          let load = dropped ? null : (progression?.load ?? null);
           const extra: Reason[] = [];
           if (load && isDeloadWeek(type)) {
             const share = config.lift.block.deloadLoad;
@@ -1120,7 +1138,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
               text: `${describeLoad(load)}, about ${Math.round(share * 100)}% of week 1's weight.`,
             });
           }
-          if (reentry) {
+          if (reentry && !dropped) {
             if (itemExercise?.progressionModel === "e1rm_rir") {
               if (load) {
                 load = scaleLoad(load, 1 - reentry.cut, itemExercise, ctx);
@@ -1135,8 +1153,8 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
           }
           const targetValues = {
             load,
-            band: progression?.band ?? null,
-            sets: progression?.sets ?? scheme.sets,
+            band: dropped ? null : (progression?.band ?? null),
+            sets: dropped ? 0 : (progression?.sets ?? scheme.sets),
             repMin: progression?.repMin ?? scheme.repMin,
             repMax: progression?.repMax ?? scheme.repMax,
             targetRir: progression?.targetRir ?? scheme.targetRir,
@@ -1144,6 +1162,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
             ramp: slot.ramp,
             ...(slot.ramp ? { rampSets: plannedSlot?.rampSets ?? 0 } : {}),
             ...(progression?.backOff ? { backOff: progression.backOff } : {}),
+            ...(dropped ? { dropped: true } : {}),
           };
           const reasons = [
             ...slotReasons(slot, exercise, input.exercises),
@@ -1182,21 +1201,27 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
         });
       }
     } else if (spec.modality === "run") {
-      const isRace = raceRun !== null && spec.key === "long";
+      const dayRun = input.dailyReadiness?.[date]
+        ? planRunsFor(ctx.readiness, ctx.pain ?? [])
+        : runPlan;
+      const dayRace = dayRun.race;
+      const isRace = dayRace !== null && spec.key === "long";
       const runType: PlannedRunType = isRace
         ? "time_trial"
         : spec.workoutType === "quality"
-          ? runPlan.qualityType
+          ? dayRun.qualityType
           : spec.workoutType;
       version = RUN_VERSION;
-      const { reasons, ...rest } = isRace ? raceRun : runPlan.plan[runType];
+      const { reasons, ...rest } = isRace ? dayRace : dayRun.plan[runType];
       workoutType = rest.workoutType;
       intent =
         rest.workoutType === "cross_train"
           ? "recovery"
-          : isRace
-            ? "key"
-            : spec.intent;
+          : rest.workoutType === "easy" && spec.workoutType === "quality"
+            ? "support"
+            : isRace
+              ? "key"
+              : spec.intent;
       targets.push({
         kind: "run_segment",
         exerciseId: null,
@@ -1212,8 +1237,13 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       );
       const painSwap =
         rest.pain !== null && rest.pain.severity >= config.climb.pain.swapFrom;
-      workoutType = painSwap ? rest.workoutType : spec.workoutType;
-      intent = painSwap ? "recovery" : spec.intent;
+      workoutType = rest.workoutType;
+      intent =
+        painSwap || ctx.readiness === "red"
+          ? "recovery"
+          : rest.workoutType !== spec.workoutType
+            ? "support"
+            : spec.intent;
       targets.push({
         kind: "climb_block",
         exerciseId: null,
