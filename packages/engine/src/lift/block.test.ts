@@ -198,6 +198,35 @@ describe("weekScheme", () => {
     const lastBlock = fold(log("2026-10-26", 12, { sets: 5, rampSets: 2 }));
     expect(scheme(lastBlock, 1).rampSets).toBe(0);
   });
+
+  it("holds ramp sets in loading weeks 2 and 3 when readiness is red", () => {
+    const week1 = fold(log(START, 12));
+    const week2 = fold(log("2026-11-09", 12, { sets: 4, rampSets: 1 }));
+    const redCtx = { ...ctx, readiness: "red" as const };
+    const redWeek2 = weekScheme(
+      slot,
+      accessory,
+      week1.exercises.bench,
+      at(1, 6),
+      redCtx,
+    );
+    expect(redWeek2).toMatchObject({ rampSets: 0, rampGained: false });
+    expect(redWeek2.reasons.map((r) => r.code)).toContain(
+      "ramp_readiness_hold",
+    );
+
+    const redWeek3 = weekScheme(
+      slot,
+      accessory,
+      week2.exercises.bench,
+      at(2, 6),
+      redCtx,
+    );
+    expect(redWeek3).toMatchObject({ rampSets: 1, rampGained: false });
+    expect(redWeek3.reasons.map((r) => r.code)).toContain(
+      "ramp_readiness_hold",
+    );
+  });
 });
 
 describe("capRampSets", () => {

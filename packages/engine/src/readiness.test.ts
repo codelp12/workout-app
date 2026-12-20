@@ -1,6 +1,10 @@
 import { addDays } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
-import { assessReadiness, type ReadinessEntry } from "./readiness.js";
+import {
+  acceptedDailyReadiness,
+  assessReadiness,
+  type ReadinessEntry,
+} from "./readiness.js";
 
 const entry = (
   date: string,
@@ -195,5 +199,41 @@ describe("assessReadiness", () => {
       history.slice(1),
     );
     expect(sixDays.persistentPain).toEqual([]);
+  });
+
+  it("derives acceptedDailyReadiness for accepted check-ins and non-overridden mild pain", () => {
+    const checkins = [
+      {
+        ...entry("2026-11-02", {
+          painFlags: [{ region: "shoulder", severity: 5 }],
+        }),
+        suggestionAction: "accepted" as const,
+        deletedAt: null,
+      },
+      {
+        ...entry("2026-11-03", {
+          painFlags: [{ region: "shoulder", severity: 5 }],
+        }),
+        suggestionAction: "overridden" as const,
+        deletedAt: null,
+      },
+      {
+        ...entry("2026-11-04", {
+          painFlags: [{ region: "knee", severity: 2 }],
+        }),
+        suggestionAction: null,
+        deletedAt: null,
+      },
+    ];
+    const daily = acceptedDailyReadiness(checkins, "2026-11-02");
+    expect(daily["2026-11-02"]).toEqual({
+      readiness: "red",
+      pain: [{ region: "shoulder", severity: 5 }],
+    });
+    expect(daily["2026-11-03"]).toBeUndefined();
+    expect(daily["2026-11-04"]).toEqual({
+      readiness: "green",
+      pain: [{ region: "knee", severity: 2 }],
+    });
   });
 });

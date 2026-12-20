@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-20: Lifting pain flags, readiness-gated ramp sets, and daily adjustments (#242)
+
+- **Daily readiness is scoped per date (`dailyReadiness` in `planWeek`) rather than week-wide.** Accepting an advisory suggestion on Today updates only that date's unstarted lift, run, and climb sessions; overriding reverts them. Mild pain (1–3/10) freezes progression automatically unless explicitly overridden, while yellow/red/4+ swaps apply only when `suggestionAction === "accepted"`. (§5.1, §5.5)
+- **Dropped lifting exercises stay as `planned_item` rows with `sets: 0` and `targets.dropped: true`.** `LiftPlayer` treats them as skipped so the owner still sees the stated pain-drop reason in "Why this?", `sessionSummary` excludes them from active counts, and `liftTargetOf` ignores them so they are never judged as missed exposures. (§5.1, §5.5)
+- **Offline-first parity:** `recordSuggestionAction` and `saveReadinessCheckin` run `replanLocalDay` in IndexedDB for instant feedback on Today, while pushing `readiness_checkin` triggers `replanUpcoming` on the server (now covering climb as well as lift and run) with identical deterministic `planWeek` output. (§3.2, §5.5)
+
 ## 2026-12-14: Daily readiness check-in (#241)
 
 - **`readiness_checkin` is a synced entity, one row per local date** (`readinessCheckinId(date)`, migration `0013_readiness_checkin`, IndexedDB version 4), storing sleep, energy, four-region soreness, optional motivation, pain flags, optional resting HR/HRV/bodyweight, and `suggestionAction` (`accepted` or `overridden`, nullable) so advisory overrides are logged without penalty and sync across devices. (§4, §5.5)

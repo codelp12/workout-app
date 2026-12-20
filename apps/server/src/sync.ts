@@ -54,13 +54,14 @@ const FITNESS_INPUTS = new Set<EntityName>([
   "ascent",
 ]);
 
-/** Synced entities that can change the current week's lift prescriptions. */
+/** Synced entities that can change the current week's prescriptions. */
 const PLAN_INPUTS = new Set<EntityName>([
   "settings",
   "session_log",
   "set_log",
   "template",
   "exercise",
+  "readiness_checkin",
 ]);
 
 /** Claims the next global `serverSeq`. */

@@ -550,6 +550,23 @@ export const climbEngine: ModalityEngine<
         ],
       };
     }
+    if (ctx.readiness === "red") {
+      const volume = prescribeVolume(
+        state,
+        { ...ctx, weekType: "deload" },
+        pain,
+      );
+      return {
+        ...volume,
+        reasons: [
+          {
+            code: "readiness_red",
+            text: "Red readiness: easy volume well below limit, or take mobility or rest instead.",
+          },
+          ...volume.reasons,
+        ],
+      };
+    }
     if (workoutType === "limit" && ctx.readiness === "yellow") {
       const volume = prescribeVolume(state, ctx, pain);
       return {

@@ -251,4 +251,39 @@ describe("planRunWeek", () => {
       expect(sore).toEqual(free);
     });
   });
+
+  describe("daily readiness adjustments", () => {
+    it("swaps quality runs for a steady easy run on yellow readiness", () => {
+      const yellow = planRunWeek({
+        history: history(),
+        weekType: "loading",
+        readiness: "yellow",
+        unit: "mi",
+        config: ENGINE_CONFIG.run,
+      });
+      expect(yellow.plan.threshold.workoutType).toBe("easy");
+      expect(yellow.plan.threshold.quality).toBeNull();
+      expect(yellow.plan.threshold.reasons.map((r) => r.code)).toContain(
+        "readiness_yellow",
+      );
+      expect(yellow.plan.intervals.workoutType).toBe("easy");
+      expect(yellow.plan.long.workoutType).toBe("long");
+    });
+
+    it("swaps runs to easy aerobic cross-training on red readiness", () => {
+      const red = planRunWeek({
+        history: history(),
+        weekType: "loading",
+        readiness: "red",
+        unit: "mi",
+        config: ENGINE_CONFIG.run,
+      });
+      for (const type of ["easy", "long", "threshold", "intervals"] as const) {
+        expect(red.plan[type].workoutType).toBe("cross_train");
+        expect(red.plan[type].reasons.map((r) => r.code)).toContain(
+          "readiness_red",
+        );
+      }
+    });
+  });
 });

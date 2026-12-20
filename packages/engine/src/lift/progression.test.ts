@@ -817,3 +817,130 @@ describe("properties", () => {
     );
   });
 });
+
+describe("pain flags and daily readiness adjustments", () => {
+  const shoulderPress: ProgressionExercise = {
+    id: "00000000-0000-4000-8000-000000000201",
+    name: "DB Shoulder Press",
+    equipment: ["dumbbell"],
+    substitutionGroup: "vertical_push",
+    progressionModel: "double_progression",
+    increment: null,
+    stressTags: ["shoulder", "elbow"],
+  };
+  const safeSub: ProgressionExercise = {
+    id: "00000000-0000-4000-8000-000000000202",
+    name: "Landmine Press",
+    equipment: ["dumbbell"],
+    substitutionGroup: "vertical_push",
+    progressionModel: "double_progression",
+    increment: null,
+    stressTags: ["elbow"],
+  };
+  const unsafeSub: ProgressionExercise = {
+    id: "00000000-0000-4000-8000-000000000203",
+    name: "Arnold Press",
+    equipment: ["dumbbell"],
+    substitutionGroup: "vertical_push",
+    progressionModel: "double_progression",
+    increment: null,
+    stressTags: ["shoulder"],
+  };
+
+  it("freezes double_progression increases at 1–3/10 pain on a matching stressTag", () => {
+    const state = history(shoulderPress.id, {
+      target: target(20),
+      sets: [
+        [20, 12, 2],
+        [20, 12, 2],
+        [20, 12, 2],
+      ],
+    });
+    const sore = progressExercise(state, shoulderPress, accessory, {
+      ...ctx(),
+      pain: [{ region: "shoulder", severity: 2 }],
+    });
+    expect(sore.load).toEqual({ value: 20, unit: "lb" });
+    expect(sore.reasons.map((r) => r.code)).toContain("pain_hold");
+
+    const unrelated = progressExercise(state, shoulderPress, accessory, {
+      ...ctx(),
+      pain: [{ region: "knee", severity: 3 }],
+    });
+    expect(unrelated.load).toEqual({ value: 25, unit: "lb" });
+  });
+
+  it("freezes e1rm_rir load increases at 1–3/10 pain on a matching stressTag", () => {
+    const taggedBench: ProgressionExercise = {
+      ...bench,
+      stressTags: ["shoulder"],
+    };
+    const state = history(taggedBench.id, {
+      target: {
+        sets: 3,
+        repMin: 6,
+        repMax: 8,
+        targetRir: 2,
+        load: { value: 60, unit: "lb" },
+        band: null,
+      },
+      sets: [
+        [60, 10, 3],
+        [60, 10, 3],
+        [60, 10, 3],
+      ],
+    });
+    const free = progressExercise(state, taggedBench, main, ctx());
+    const sore = progressExercise(state, taggedBench, main, {
+      ...ctx(),
+      pain: [{ region: "shoulder", severity: 3 }],
+    });
+    expect(free.load!.value).toBeGreaterThan(60);
+    expect(sore.load!.value).toBeLessThanOrEqual(60);
+    expect(sore.reasons.map((r) => r.code)).toContain("pain_hold");
+  });
+
+  it("swaps to a pain-free same-group substitute at 4+/10 pain, or drops with a reason", () => {
+    const swapped = progressExercise(
+      undefined,
+      shoulderPress,
+      accessory,
+      { ...ctx(), pain: [{ region: "shoulder", severity: 5 }] },
+      [unsafeSub, safeSub],
+    );
+    expect(swapped.swapTo).toBe(safeSub.id);
+    expect(swapped.dropped).toBeUndefined();
+    expect(swapped.reasons.map((r) => r.code)).toContain("pain_swap");
+
+    const dropped = progressExercise(
+      undefined,
+      shoulderPress,
+      accessory,
+      { ...ctx(), pain: [{ region: "shoulder", severity: 5 }] },
+      [unsafeSub],
+    );
+    expect(dropped.swapTo).toBeNull();
+    expect(dropped.dropped).toBe(true);
+    expect(dropped.sets).toBe(0);
+    expect(dropped.reasons.map((r) => r.code)).toContain("pain_drop");
+  });
+
+  it("applies yellow (+1 RIR, -20% sets) and red recovery adjustments on lifts", () => {
+    const fiveSets: SlotScheme = { ...accessory, sets: 5, targetRir: 2 };
+    const yellow = progressExercise(undefined, curl, fiveSets, {
+      ...ctx(),
+      readiness: "yellow",
+    });
+    expect(yellow.sets).toBe(4);
+    expect(yellow.targetRir).toBe(3);
+    expect(yellow.reasons.map((r) => r.code)).toContain("readiness_yellow");
+
+    const red = progressExercise(undefined, curl, fiveSets, {
+      ...ctx(),
+      readiness: "red",
+    });
+    expect(red.sets).toBe(3);
+    expect(red.targetRir).toBe(3);
+    expect(red.reasons.map((r) => r.code)).toContain("readiness_red");
+  });
+});

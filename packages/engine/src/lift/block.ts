@@ -155,12 +155,22 @@ export function weekScheme(
             ctx.config.lift,
           );
     const earned = Math.min(last.target.rampSets ?? 0, config.rampWeeks);
-    rampGained =
+    const eligible =
       position.index <= config.rampWeeks &&
       earned < position.index &&
       last.sets.length >= last.target.sets &&
       MET.has(outcome ?? "");
-    rampSets = earned + (rampGained ? 1 : 0);
+    if (eligible && ctx.readiness === "red") {
+      rampGained = false;
+      rampSets = earned;
+      reasons.push({
+        code: "ramp_readiness_hold",
+        text: "Red readiness: holding ramp sets this week.",
+      });
+    } else {
+      rampGained = eligible;
+      rampSets = earned + (rampGained ? 1 : 0);
+    }
   }
   return { ...base, targetRir, rampSets, rampGained, reasons };
 }

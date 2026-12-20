@@ -17,11 +17,13 @@ import {
   engineDecision,
   plannedItem,
   plannedSession,
+  readinessCheckin,
   settings,
   week,
 } from "./schema.js";
 import { seedExercises, seedTemplates } from "./seed.js";
 import { OWNER_USER_ID } from "./sync.js";
+import { plannedSessionId, readinessCheckinId } from "@workout-app/shared";
 
 let db: Db;
 
@@ -241,5 +243,55 @@ describe("rollover through sync", () => {
     expect(next.changes.filter((c) => c.entity === "week")).toHaveLength(1);
     expect((await pull(next.cursor)).changes).toEqual([]);
     expect(weeks()).toHaveLength(2);
+  });
+
+  it("replans today's climb and lift sessions when an accepted readiness check-in arrives", () => {
+    seedExercises(db, 0);
+    seedTemplates(db, 0);
+    ownerIn("America/New_York");
+    const tuesdayNow = Date.UTC(2026, 10, 3, 15); // Tue 2026-11-03 (Pull A + Limit climb)
+    expect(planCurrentWeek(db, tuesdayNow)).toBe(true);
+
+    const climbId = plannedSessionId("2026-11-02", "limit");
+    expect(
+      db
+        .select()
+        .from(plannedSession)
+        .where(eq(plannedSession.id, climbId))
+        .get()!.workoutType,
+    ).toBe("limit");
+
+    db.insert(readinessCheckin)
+      .values({
+        id: readinessCheckinId("2026-11-03"),
+        userId: OWNER_USER_ID,
+        createdAt: tuesdayNow,
+        updatedAt: tuesdayNow,
+        deletedAt: null,
+        serverSeq: 99,
+        date: "2026-11-03",
+        sleep: 2,
+        energy: 2,
+        soreness: { legs: 1, upperPush: 1, upperPull: 1, forearmsFingers: 1 },
+        motivation: null,
+        painFlags: [{ region: "shoulder", severity: 5 }],
+        restingHr: null,
+        hrv: null,
+        bodyweight: null,
+        suggestionAction: "accepted",
+      })
+      .run();
+
+    expect(
+      db.transaction((tx) => replanUpcoming(tx, tuesdayNow)),
+    ).toBeGreaterThan(0);
+
+    const updatedClimb = db
+      .select()
+      .from(plannedSession)
+      .where(eq(plannedSession.id, climbId))
+      .get()!;
+    expect(updatedClimb.workoutType).toBe("volume");
+    expect(updatedClimb.intent).toBe("recovery");
   });
 });

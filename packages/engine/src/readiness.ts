@@ -1,7 +1,9 @@
 import {
+  addDays,
   daysBetween,
   SORENESS_REGIONS,
   type PainFlagEntry,
+  type ReadinessCheckin,
   type ReadinessSoreness,
   type StressTag,
 } from "@workout-app/shared";
@@ -321,4 +323,50 @@ export function assessReadiness(
     hasActionableSuggestion,
     reasons,
   };
+}
+
+/** Per-day readiness and pain flags applied by `planWeek` (SPEC §5.5). */
+export type DailyReadiness = {
+  readiness: Readiness;
+  pain: readonly PainFlag[];
+};
+
+/**
+ * Derives per-date readiness and pain flags for `weekStart..weekStart+6`
+ * from synced check-ins:
+ * - Accepted check-ins apply their full effective readiness and pain flags.
+ * - Non-overridden check-ins with 1–3/10 mild pain apply only the mild pain
+ *   freeze-progression flags (no swaps).
+ */
+export function acceptedDailyReadiness(
+  checkins: readonly (ReadinessEntry & {
+    suggestionAction: ReadinessCheckin["suggestionAction"];
+    deletedAt: number | null;
+  })[],
+  weekStart: string,
+  config: EngineConfig = ENGINE_CONFIG,
+): Record<string, DailyReadiness> {
+  const weekEnd = addDays(weekStart, 6);
+  const live = checkins
+    .filter((c) => c.deletedAt === null)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const result: Record<string, DailyReadiness> = {};
+  for (const checkin of live) {
+    if (checkin.date < weekStart || checkin.date > weekEnd) continue;
+    if (checkin.suggestionAction === "overridden") continue;
+    const history = live.filter((other) => other.date < checkin.date);
+    const assessment = assessReadiness(checkin, history, config);
+    if (checkin.suggestionAction === "accepted") {
+      result[checkin.date] = {
+        readiness: assessment.effectiveReadiness,
+        pain: checkin.painFlags,
+      };
+    } else if (assessment.mildPain.length > 0) {
+      result[checkin.date] = {
+        readiness: "green",
+        pain: assessment.mildPain,
+      };
+    }
+  }
+  return result;
 }

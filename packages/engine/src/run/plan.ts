@@ -471,29 +471,72 @@ export function planRunWeek(
   input: Parameters<typeof planRuns>[0],
 ): ReturnType<typeof planRuns> {
   const result = planRuns(input);
-  const { config } = input;
+  const { config, readiness } = input;
   const pain = lowerBodyPain(input.pain ?? [], config);
-  if (!pain || pain.severity < config.pain.swapFrom) return result;
-  const reason: Reason = {
-    code: "pain_cross_train",
-    text: `${painText(pain)}: non-impact aerobic work instead (bike, elliptical or pool) at easy effort, or rest.`,
+  const swapToCrossTrain = (reason: Reason): ReturnType<typeof planRuns> => {
+    const swap = (run: PlannedRun): PlannedRun => ({
+      workoutType: "cross_train",
+      distance: null,
+      targetRpe: config.targetRpe.cross_train,
+      pace: null,
+      minutes: run.minutes,
+      quality: null,
+      strides: null,
+      trial: null,
+      reasons: [reason],
+    });
+    return {
+      ...result,
+      race: result.race && swap(result.race),
+      plan: Object.fromEntries(
+        Object.entries(result.plan).map(([type, run]) => [type, swap(run)]),
+      ) as RunPlan,
+    };
   };
-  const swap = (run: PlannedRun): PlannedRun => ({
-    workoutType: "cross_train",
-    distance: null,
-    targetRpe: config.targetRpe.cross_train,
-    pace: null,
-    minutes: run.minutes,
-    quality: null,
-    strides: null,
-    trial: null,
-    reasons: [reason],
-  });
-  return {
-    ...result,
-    race: result.race && swap(result.race),
-    plan: Object.fromEntries(
-      Object.entries(result.plan).map(([type, run]) => [type, swap(run)]),
-    ) as RunPlan,
-  };
+  if (pain && pain.severity >= config.pain.swapFrom) {
+    return swapToCrossTrain({
+      code: "pain_cross_train",
+      text: `${painText(pain)}: non-impact aerobic work instead (bike, elliptical or pool) at easy effort, or rest.`,
+    });
+  }
+  if (readiness === "red") {
+    return swapToCrossTrain({
+      code: "readiness_red",
+      text: "Red readiness: easy aerobic work, mobility or rest instead.",
+    });
+  }
+  if (readiness === "yellow") {
+    const easyPace = result.plan.easy.pace;
+    const easyMid = easyPace ? (easyPace.min + easyPace.max) / 2 : null;
+    const toEasy = (run: PlannedRun): PlannedRun => ({
+      workoutType: "easy",
+      distance: run.distance,
+      targetRpe: config.targetRpe.easy,
+      pace: easyPace,
+      minutes:
+        run.distance && easyMid !== null
+          ? Math.round((run.distance.value * easyMid) / 60)
+          : run.minutes,
+      quality: null,
+      strides: null,
+      trial: null,
+      reasons: [
+        {
+          code: "readiness_yellow",
+          text: "Yellow readiness: steady easy run instead of quality work.",
+        },
+        ...run.reasons,
+      ],
+    });
+    return {
+      ...result,
+      plan: {
+        ...result.plan,
+        threshold: toEasy(result.plan.threshold),
+        intervals: toEasy(result.plan.intervals),
+        time_trial: toEasy(result.plan.time_trial),
+      },
+    };
+  }
+  return result;
 }

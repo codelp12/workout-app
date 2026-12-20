@@ -1,4 +1,5 @@
 import {
+  acceptedDailyReadiness,
   groupLogs,
   planWeek,
   type EngineDecision,
@@ -24,6 +25,7 @@ import {
   exercise,
   plannedItem,
   plannedSession,
+  readinessCheckin,
   runLog,
   sessionLog,
   setLog,
@@ -135,6 +137,10 @@ function planInput(
       ascents: tx.select().from(ascent).all(),
       items: tx.select().from(plannedItem).all(),
     }),
+    dailyReadiness: acceptedDailyReadiness(
+      tx.select().from(readinessCheckin).all(),
+      weekStart,
+    ),
   };
 }
 
@@ -202,7 +208,9 @@ export function replanUpcoming(tx: Tx, now: number): number {
     .filter(
       (session) =>
         session.deletedAt === null &&
-        (session.modality === "lift" || session.modality === "run") &&
+        (session.modality === "lift" ||
+          session.modality === "run" ||
+          session.modality === "climb") &&
         session.status === "planned" &&
         session.date >= today &&
         !liveLogs.has(session.id),
@@ -238,11 +246,20 @@ export function replanUpcoming(tx: Tx, now: number): number {
   const plannedSessions = new Map(plan.sessions.map((s) => [s.id, s]));
   let written = 0;
   for (const session of sessions) {
-    // A run's type can change too, e.g. which quality run is due.
-    const workoutType = plannedSessions.get(session.id)?.workoutType;
-    if (workoutType && workoutType !== session.workoutType) {
+    // A session's type or intent can change (e.g. quality run or readiness swap).
+    const plannedSessionRow = plannedSessions.get(session.id);
+    if (
+      plannedSessionRow &&
+      (plannedSessionRow.workoutType !== session.workoutType ||
+        plannedSessionRow.intent !== session.intent)
+    ) {
       tx.update(plannedSession)
-        .set({ workoutType, updatedAt: now, serverSeq: nextSeq(tx) })
+        .set({
+          workoutType: plannedSessionRow.workoutType,
+          intent: plannedSessionRow.intent,
+          updatedAt: now,
+          serverSeq: nextSeq(tx),
+        })
         .where(eq(plannedSession.id, session.id))
         .run();
       written++;

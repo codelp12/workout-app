@@ -127,10 +127,11 @@ const formatRest = (sec: number) =>
 
 /** `3 × 6–10 · 60 lb · RIR 2 · rest 2:30` */
 export function liftDetail(
-  t: LiftTargets,
+  t: LiftTargets & { dropped?: boolean },
   timed = false,
   basis?: "per dumbbell" | "total" | null,
 ): string {
+  if (t.dropped) return "Dropped (pain)";
   const reps =
     t.repMin === t.repMax ? `${t.repMin}` : `${t.repMin}–${t.repMax}`;
   return [
@@ -180,7 +181,10 @@ export function runDetail(run: RunTargets): string[] {
 /** One line about a session's targets for the Today card. */
 export function sessionSummary({ session, items }: SessionView): string {
   if (session.modality === "lift") {
-    const exercises = items.filter((i) => i.kind === "exercise");
+    const exercises = items.filter(
+      (i) =>
+        i.kind === "exercise" && !(i.targets as { dropped?: boolean }).dropped,
+    );
     if (exercises.length === 0) return "No exercises yet";
     const sets = exercises.reduce(
       (sum, i) => sum + (i.targets as LiftTargets).sets,
