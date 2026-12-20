@@ -10,6 +10,28 @@ export type EngineConfig = {
     /** Weeks per block, the last one a deload (SPEC §5.1: 3–6, default 4). */
     blockWeeks: number;
   };
+  /** Daily readiness scoring heuristic (SPEC §5.5). */
+  readiness: {
+    /** Trailing days used for the personal z-score baseline. */
+    baselineDays: number;
+    /** Minimum baseline check-ins required before z-scoring; neutral before that. */
+    minBaselineDays: number;
+    /** Composite z-score at or above this is green. */
+    greenMin: number;
+    /** Composite z-score at or above this (and below greenMin) is yellow; below is red. */
+    yellowMin: number;
+    /** Pain severity at or above this triggers red-level suggestions and swap/drop. */
+    severePainFrom: number;
+    /** Pain severity at or above this (below severePainFrom) freezes progression. */
+    mildPainFrom: number;
+    /** Days of pain in the same region that suggest seeing a clinician. */
+    persistentPainDays: number;
+    /** Maximum gap between check-ins (in days) that still continues a pain streak. */
+    persistentPainMaxGapDays: number;
+    /** Yellow-day lifting suggestions: RIR added and share of sets cut. */
+    yellowLiftRirAdd: number;
+    yellowLiftSetCut: number;
+  };
   lift: {
     /** Smoothing weight for a session estimate above the current e1RM (§5.1). */
     alphaUp: number;
@@ -253,6 +275,18 @@ export type ClimbWorkoutType = (typeof CLIMB_WORKOUT_TYPES)[number];
 
 export const ENGINE_CONFIG: EngineConfig = {
   calendar: { blockWeeks: 4 },
+  readiness: {
+    baselineDays: 28,
+    minBaselineDays: 7,
+    greenMin: -0.5,
+    yellowMin: -1.5,
+    severePainFrom: 4,
+    mildPainFrom: 1,
+    persistentPainDays: 7,
+    persistentPainMaxGapDays: 3,
+    yellowLiftRirAdd: 1,
+    yellowLiftSetCut: 0.2,
+  },
   lift: {
     alphaUp: 0.3,
     alphaDown: 0.5,

@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-14: Daily readiness check-in (#241)
+
+- **`readiness_checkin` is a synced entity, one row per local date** (`readinessCheckinId(date)`, migration `0013_readiness_checkin`, IndexedDB version 4), storing sleep, energy, four-region soreness, optional motivation, pain flags, optional resting HR/HRV/bodyweight, and `suggestionAction` (`accepted` or `overridden`, nullable) so advisory overrides are logged without penalty and sync across devices. (§4, §5.5)
+- **Z-score baseline edge cases (defaults for owner sign-off):** inverted soreness is `3 − mean(4 regions)`. When a baseline series has zero variance (`stdDev === 0`), the z-score falls back to `value − mean` so a sudden drop from a flat baseline still registers instead of dividing by zero. Motivation joins the composite once the baseline has at least 2 motivation entries. Persistent pain (7+ days) tolerates up to a 3-day check-in gap so missing one check-in doesn't reset a week-long flag. (§5.5)
+- **Pain flags at 4+/10 trigger red-level suggestions even during the first 6 baseline days,** while z-score readiness stays neutral (`green`) until 7 baseline days exist. (§5.5)
+
 ## 2026-12-14: Climbing engine real-use trial (#214)
 
 - **The owner's verdict after more than two weeks of real limit and volume sessions: they felt sensible, with nothing to change.** This closes the Phase 4 real-use acceptance for climbing engine v1 (#66). (§9)

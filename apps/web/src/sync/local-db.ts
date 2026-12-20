@@ -34,7 +34,11 @@ export function openLocalDb(name = "workout-app"): LocalDb {
   // Version 2 adds `checklist` and `session_log.checked` (#121).
   db.version(2)
     .stores({
-      ...entityStores(ENTITY_NAMES.filter((n) => n !== "fitness_state")),
+      ...entityStores(
+        ENTITY_NAMES.filter(
+          (n) => n !== "fitness_state" && n !== "readiness_checkin",
+        ),
+      ),
       outbox: "++seq, &opId, [entity+rowId]",
       rejected: "opId",
       meta: "key",
@@ -48,7 +52,11 @@ export function openLocalDb(name = "workout-app"): LocalDb {
         }),
     );
   // Version 3 adds `fitness_state` (#144).
-  db.version(3).stores(entityStores(ENTITY_NAMES));
+  db.version(3).stores(
+    entityStores(ENTITY_NAMES.filter((n) => n !== "readiness_checkin")),
+  );
+  // Version 4 adds `readiness_checkin` (#241).
+  db.version(4).stores(entityStores(ENTITY_NAMES));
   db.rows = <E extends EntityName>(entity: E) =>
     db.table<EntityRow<E>, string>(entity);
   return db;

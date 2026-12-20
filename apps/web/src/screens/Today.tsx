@@ -1,9 +1,14 @@
-import type { DaySlot } from "@workout-app/shared";
+import type { DaySlot, WeightUnit } from "@workout-app/shared";
 import { useCallback, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Loading, Skeleton } from "../components/Skeleton";
 import { WhyThisSheet, type WhyThisEntry } from "../components/WhyThisSheet";
 import { modalityStyles } from "../modality";
+import { ReadinessCard } from "../readiness/ReadinessCard";
+import {
+  readTodayReadiness,
+  type TodayReadiness,
+} from "../readiness/readiness";
 import {
   climbDetail,
   dayPlan,
@@ -163,22 +168,38 @@ function Slot({ slot, sessions }: { slot: DaySlot; sessions: SessionView[] }) {
   );
 }
 
-function CoachNote() {
+function CoachNote({ readiness }: { readiness: TodayReadiness | null }) {
   const id = useId();
+  let text = "Log your daily check-in for readiness-based guidance today.";
+  if (readiness?.assessment) {
+    const { assessment } = readiness;
+    if (assessment.suggestions.length > 0) {
+      text = assessment.suggestions[0]!;
+    } else if (assessment.baselineReady) {
+      text = "Readiness is green — proceed as planned.";
+    } else {
+      text = `Building your readiness baseline (${assessment.baselineDays}/7 days) — proceed as planned.`;
+    }
+  }
   return (
     <section aria-labelledby={id} className={`${card} flex flex-col gap-1`}>
       <h2 id={id} className="font-semibold">
         Coach note
       </h2>
-      <p className="text-fg-muted">
-        A note on today&apos;s plan will show here once the coaching engines
-        arrive.
-      </p>
+      <p className="text-fg-muted">{text}</p>
     </section>
   );
 }
 
-function Plan({ date }: { date: string }) {
+function Plan({
+  date,
+  weightUnit,
+  readiness,
+}: {
+  date: string;
+  weightUnit: WeightUnit;
+  readiness: TodayReadiness;
+}) {
   const query = useCallback(() => dayPlan(date), [date]);
   const plan = useLiveQuery<DayPlan | undefined>(query, undefined);
   if (!plan) {
@@ -199,6 +220,7 @@ function Plan({ date }: { date: string }) {
           </span>
         )}
       </p>
+      <ReadinessCard date={date} data={readiness} weightUnit={weightUnit} />
       {plan.slots.am.length + plan.slots.pm.length === 0 ? (
         <p className={`${card} text-fg-muted`}>
           Rest day: nothing planned today.
@@ -212,19 +234,33 @@ function Plan({ date }: { date: string }) {
   );
 }
 
+const EMPTY_READINESS: TodayReadiness = { checkin: null, assessment: null };
+
 export function Today() {
   const settings = useLiveQuery(readSettings, null);
   const date = useLocalDate(settings?.timezone ?? null);
+  const readinessQuery = useCallback(
+    () => (date ? readTodayReadiness(date) : Promise.resolve(EMPTY_READINESS)),
+    [date],
+  );
+  const readiness = useLiveQuery<TodayReadiness>(
+    readinessQuery,
+    EMPTY_READINESS,
+  );
   return (
     <Screen title="Today">
       {date ? (
-        <Plan date={date} />
+        <Plan
+          date={date}
+          weightUnit={settings?.weightUnit ?? "lb"}
+          readiness={readiness}
+        />
       ) : (
         <Loading label="Loading today's sessions">
           <Skeleton className="h-20 w-full" />
         </Loading>
       )}
-      <CoachNote />
+      <CoachNote readiness={date ? readiness : null} />
     </Screen>
   );
 }

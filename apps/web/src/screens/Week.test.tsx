@@ -546,18 +546,21 @@ describe("Week", () => {
   });
 
   it("shows last week's climbing review with separate grades and projects", async () => {
+    const reviewMonday = weekStartOf(
+      localDateAt("Pacific/Kiritimati", Date.now()),
+    );
     const doneClimb = session({
-      date: addDays(monday, -7),
+      date: addDays(reviewMonday, -7),
       modality: "climb",
       workoutType: "limit",
     });
     const undoneClimb = session({
-      date: addDays(monday, -5),
+      date: addDays(reviewMonday, -5),
       modality: "climb",
       workoutType: "volume",
     });
     const unfinishedClimb = session({
-      date: addDays(monday, -4),
+      date: addDays(reviewMonday, -4),
       modality: "climb",
       workoutType: "volume",
     });
@@ -565,7 +568,7 @@ describe("Week", () => {
       id: newId(),
       plannedSessionId: null,
       modality: "climb",
-      localDate: addDays(monday, -8),
+      localDate: addDays(reviewMonday, -8),
     });
     const lastWeek = log({
       id: sessionLogId(doneClimb.id),
@@ -611,7 +614,7 @@ describe("Week", () => {
       name: "Manual Redpoint",
       grade: "5.9",
       status: "sent",
-      sentAt: Date.parse(`${addDays(monday, -8)}T12:00:00Z`),
+      sentAt: Date.parse(`${addDays(reviewMonday, -8)}T12:00:00Z`),
       notes: null,
     };
     const onboardingSettings = {
@@ -619,7 +622,7 @@ describe("Week", () => {
       ...sync,
       id: SETTINGS_ID,
       onboarding: {
-        completedAt: Date.parse(`${addDays(monday, -9)}T12:00:00Z`),
+        completedAt: Date.parse(`${addDays(reviewMonday, -9)}T12:00:00Z`),
         lifts: [],
         run: null,
         climb: {
@@ -639,6 +642,7 @@ describe("Week", () => {
       sentAt: null,
       notes: null,
     };
+    await localDb.rows("planned_session").clear();
     await localDb
       .rows("planned_session")
       .bulkPut([doneClimb, undoneClimb, unfinishedClimb]);
@@ -661,7 +665,7 @@ describe("Week", () => {
       .bulkPut([boulderProject, routeProject, manualProject, deletedProject]);
     await localDb.rows("settings").put(onboardingSettings);
 
-    const localReview = await readWeeklyClimbReview(monday);
+    const localReview = await readWeeklyClimbReview(reviewMonday);
     expect(localReview.sessions).toEqual({ done: 1, planned: 3 });
     expect(localReview.scales[0]?.limit).toMatchObject({
       before: "V4",
