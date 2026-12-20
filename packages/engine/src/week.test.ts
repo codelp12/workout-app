@@ -1992,6 +1992,7 @@ describe("race mode (SPEC §5.2)", () => {
           plannedSessionId: climbSession.id,
           modality: "climb",
           localDate: tuesday,
+          startedAt: 1,
           deletedAt: null,
         },
       ],
