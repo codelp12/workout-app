@@ -265,10 +265,7 @@ export function groupLogs(rows: {
     ) {
       climbTypes.set(item.plannedSessionId, type);
       const pain = item.targets.pain;
-      if (
-        (pain !== null && pain !== undefined) ||
-        item.targets.held === true
-      ) {
+      if ((pain !== null && pain !== undefined) || item.targets.held === true) {
         climbHeld.add(item.plannedSessionId);
       }
       const layout =

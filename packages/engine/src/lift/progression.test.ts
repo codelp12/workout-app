@@ -958,7 +958,12 @@ describe("pain flags and daily readiness adjustments", () => {
         [70, 6, 1],
       ],
     });
-    const hardMain: SlotScheme = { sets: 3, repMin: 6, repMax: 8, targetRir: 1 };
+    const hardMain: SlotScheme = {
+      sets: 3,
+      repMin: 6,
+      repMax: 8,
+      targetRir: 1,
+    };
     const greenBench = progressExercise(benchState, bench, hardMain, ctx());
     const yellowBench = progressExercise(benchState, bench, hardMain, {
       ...ctx(),
