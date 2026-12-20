@@ -13,6 +13,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Today } from "../screens/Today";
 import { deviceTimezone } from "../settings/settings";
 import { localDb } from "../sync";
+import { ReadinessCard } from "./ReadinessCard";
 import {
   readTodayReadiness,
   recordSuggestionAction,
@@ -186,5 +187,38 @@ describe("Today readiness check-in UI", () => {
     expect(
       await within(section).findByText("Adjustments accepted"),
     ).toBeTruthy();
+  });
+
+  it("converts saved bodyweight when editing under a different weight unit", async () => {
+    await saveReadinessCheckin({
+      date: today,
+      sleep: 4,
+      energy: 4,
+      soreness: { legs: 0, upperPush: 0, upperPull: 0, forearmsFingers: 0 },
+      motivation: null,
+      painFlags: [],
+      restingHr: null,
+      hrv: null,
+      bodyweight: { value: 180, unit: "lb" },
+    });
+    const data = await readTodayReadiness(today);
+
+    const user = userEvent.setup();
+    render(<ReadinessCard date={today} data={data} weightUnit="kg" />);
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Daily check-in",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Sleep 5 of 5" }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save check-in" }),
+    );
+
+    const updated = await readTodayReadiness(today);
+    expect(updated.checkin?.sleep).toBe(5);
+    expect(updated.checkin?.bodyweight).toEqual({ value: 81.6, unit: "kg" });
   });
 });

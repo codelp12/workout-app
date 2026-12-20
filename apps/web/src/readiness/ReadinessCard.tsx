@@ -1,6 +1,7 @@
 import {
   ENGINE_CONFIG,
   formatStressTag,
+  toWeightUnit,
   type Readiness,
 } from "@workout-app/engine";
 import {
@@ -63,9 +64,25 @@ type FormState = {
   restingHr: string;
   hrv: string;
   bodyweight: string;
+  bodyweightUnit: WeightUnit;
 };
 
-function initialForm(checkin: ReadinessCheckin | null): FormState {
+function formatBodyweightInput(
+  checkin: ReadinessCheckin,
+  targetUnit: WeightUnit,
+): string {
+  if (checkin.bodyweight === null) return "";
+  if (checkin.bodyweight.unit === targetUnit) {
+    return String(checkin.bodyweight.value);
+  }
+  const converted = toWeightUnit(checkin.bodyweight, targetUnit);
+  return String(Math.round(converted * 10) / 10);
+}
+
+function initialForm(
+  checkin: ReadinessCheckin | null,
+  weightUnit: WeightUnit,
+): FormState {
   if (!checkin) {
     return {
       sleep: 3,
@@ -76,6 +93,7 @@ function initialForm(checkin: ReadinessCheckin | null): FormState {
       restingHr: "",
       hrv: "",
       bodyweight: "",
+      bodyweightUnit: weightUnit,
     };
   }
   return {
@@ -86,8 +104,8 @@ function initialForm(checkin: ReadinessCheckin | null): FormState {
     painFlags: checkin.painFlags.map((f) => ({ ...f })),
     restingHr: checkin.restingHr !== null ? String(checkin.restingHr) : "",
     hrv: checkin.hrv !== null ? String(checkin.hrv) : "",
-    bodyweight:
-      checkin.bodyweight !== null ? String(checkin.bodyweight.value) : "",
+    bodyweight: formatBodyweightInput(checkin, weightUnit),
+    bodyweightUnit: weightUnit,
   };
 }
 
@@ -170,12 +188,14 @@ export function ReadinessCard({
 
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<FormState>(() => initialForm(data.checkin));
+  const [form, setForm] = useState<FormState>(() =>
+    initialForm(data.checkin, weightUnit),
+  );
   const [newRegion, setNewRegion] = useState<StressTag>("knee");
   const [newSeverity, setNewSeverity] = useState<number>(3);
 
   const openSheet = () => {
-    setForm(initialForm(data.checkin));
+    setForm(initialForm(data.checkin, weightUnit));
     setOpen(true);
   };
 
@@ -209,7 +229,8 @@ export function ReadinessCard({
         painFlags: form.painFlags,
         restingHr: parsePositiveInt(form.restingHr),
         hrv: parsePositiveNumber(form.hrv),
-        bodyweight: bw !== null ? { value: bw, unit: weightUnit } : null,
+        bodyweight:
+          bw !== null ? { value: bw, unit: form.bodyweightUnit } : null,
       });
       setOpen(false);
     } finally {
@@ -499,14 +520,14 @@ export function ReadinessCard({
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs text-fg-muted">
-                <span>Weight ({weightUnit})</span>
+                <span>Weight ({form.bodyweightUnit})</span>
                 <input
                   id={bwId}
                   type="number"
                   inputMode="decimal"
                   min={1}
                   step="any"
-                  placeholder={weightUnit}
+                  placeholder={form.bodyweightUnit}
                   className={input}
                   value={form.bodyweight}
                   onChange={(e) =>
