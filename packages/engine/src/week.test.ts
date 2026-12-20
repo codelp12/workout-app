@@ -1966,4 +1966,49 @@ describe("race mode (SPEC §5.2)", () => {
       (fridayFirstBefore.targets.targetRir as number) + 1,
     );
   });
+
+  it("marks red-readiness recovery climbs without pain as held so they do not advance progression", () => {
+    const tuesday = addDays(MONDAY, 1);
+    const plan = planWeek(
+      input({
+        dailyReadiness: {
+          [tuesday]: { readiness: "red", pain: [] },
+        },
+      }),
+    );
+    const climbSession = plan.sessions.find(
+      (s) => s.date === tuesday && s.modality === "climb",
+    )!;
+    const climbItem = plan.items.find(
+      (i) => i.plannedSessionId === climbSession.id,
+    )!;
+    expect(climbSession.workoutType).toBe("volume");
+    expect(climbItem.targets.held).toBe(true);
+
+    const grouped = groupLogs({
+      sessions: [
+        {
+          id: "log-red-climb",
+          plannedSessionId: climbSession.id,
+          modality: "climb",
+          localDate: tuesday,
+          completedAt: 1,
+          deletedAt: null,
+        },
+      ],
+      sets: [],
+      runs: [],
+      ascents: [
+        {
+          sessionLogId: "log-red-climb",
+          grade: "V2",
+          style: "send",
+          attempts: 1,
+          deletedAt: null,
+        },
+      ],
+      items: plan.items,
+    });
+    expect(grouped.climb[0]?.held).toBe(true);
+  });
 });
