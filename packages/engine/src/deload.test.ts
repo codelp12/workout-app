@@ -218,6 +218,35 @@ describe("assessReactiveDeload", () => {
     expect(res.signals.map((s) => s.code)).not.toContain(
       "rising_rpe_flat_perf",
     );
+
+    // Gaining 1 rep while losing 2 RIR (8@2 -> 9@0) is harder, not progress.
+    const harderState = [
+      unweightedLog(addDays(BLOCK_START, 0), 8),
+      {
+        session: { localDate: addDays(WEEK_3, -3) },
+        sets: [
+          {
+            exerciseId: "curl",
+            index: 0,
+            loadValue: null,
+            loadUnit: null,
+            band: null,
+            reps: 9,
+            rir: 0,
+            isWarmup: false,
+          },
+        ],
+      },
+    ].reduce<LiftEngineState>(
+      (state, log) => updateLiftEngineState(state, log, ENGINE_CONFIG.lift),
+      emptyLift,
+    );
+    const harderRes = assessReactiveDeload(
+      baseInput({ liftState: harderState, sessions }),
+    );
+    expect(harderRes.signals.map((s) => s.code)).toContain(
+      "rising_rpe_flat_perf",
+    );
   });
 
   it("detects 3+ yellow/red readiness days and persistent soreness in the last 7 days", () => {

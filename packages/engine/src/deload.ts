@@ -184,23 +184,26 @@ function hasRecentLiftImprovement(
         return true;
       }
 
-      // Improved reps on unweighted / band-assisted sets at the same resistance.
-      const priorBestReps = new Map<string, number>();
+      // Improved reps-to-failure (reps + RIR) on unweighted / band-assisted sets at the same resistance.
+      const priorBestCapacity = new Map<string, number>();
       for (const exposure of prior) {
         for (const set of exposure.sets) {
           if (set.load !== null || set.reps < 1) continue;
           const key = set.band ?? "";
-          priorBestReps.set(
+          const capacity = set.reps + (set.rir ?? 0);
+          priorBestCapacity.set(
             key,
-            Math.max(priorBestReps.get(key) ?? 0, set.reps),
+            Math.max(priorBestCapacity.get(key) ?? 0, capacity),
           );
         }
       }
       for (const exposure of recent) {
         for (const set of exposure.sets) {
           if (set.load !== null || set.reps < 1) continue;
-          const prev = priorBestReps.get(set.band ?? "");
-          if (prev !== undefined && set.reps > prev) return true;
+          const prev = priorBestCapacity.get(set.band ?? "");
+          if (prev !== undefined && set.reps + (set.rir ?? 0) > prev) {
+            return true;
+          }
         }
       }
     }
