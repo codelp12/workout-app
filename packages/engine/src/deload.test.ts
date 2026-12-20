@@ -161,6 +161,41 @@ describe("assessReactiveDeload", () => {
     );
   });
 
+  it("ignores rising RPE when unweighted lift reps improved at the same resistance", () => {
+    const unweightedLog = (date: string, reps: number) => ({
+      session: { localDate: date },
+      sets: [
+        {
+          exerciseId: "curl",
+          index: 0,
+          loadValue: null,
+          loadUnit: null,
+          band: null,
+          reps,
+          rir: 2,
+          isWarmup: false,
+        },
+      ],
+    });
+    const liftState = [
+      unweightedLog(addDays(BLOCK_START, 0), 8),
+      unweightedLog(addDays(WEEK_3, -3), 10),
+    ].reduce<LiftEngineState>(
+      (state, log) => updateLiftEngineState(state, log, ENGINE_CONFIG.lift),
+      emptyLift,
+    );
+    const sessions = [
+      { localDate: addDays(WEEK_3, -12), rpe: 6 },
+      { localDate: addDays(WEEK_3, -10), rpe: 6 },
+      { localDate: addDays(WEEK_3, -5), rpe: 8 },
+      { localDate: addDays(WEEK_3, -2), rpe: 8.5 },
+    ];
+    const res = assessReactiveDeload(baseInput({ liftState, sessions }));
+    expect(res.signals.map((s) => s.code)).not.toContain(
+      "rising_rpe_flat_perf",
+    );
+  });
+
   it("detects 3+ yellow/red readiness days and persistent soreness in the last 7 days", () => {
     const sore = { legs: 2, upperPush: 1, upperPull: 0, forearmsFingers: 0 };
     const checkins = [
