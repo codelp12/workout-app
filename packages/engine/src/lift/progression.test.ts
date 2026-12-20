@@ -977,5 +977,28 @@ describe("pain flags and daily readiness adjustments", () => {
     expect(yellowBench.load!.value).toBeLessThan(greenBench.load!.value);
     expect(redBench.targetRir).toBe(3);
     expect(redBench.load!.value).toBeLessThanOrEqual(yellowBench.load!.value);
+
+    const missedState = history(bench.id, {
+      target: {
+        sets: 3,
+        repMin: 6,
+        repMax: 8,
+        targetRir: 3,
+        load: { value: 70, unit: "lb" },
+        band: null,
+      },
+      sets: [
+        [70, 5, 0],
+        [70, 5, 0],
+        [70, 5, 0],
+      ],
+    });
+    const missedYellow = progressExercise(
+      missedState,
+      bench,
+      { sets: 3, repMin: 6, repMax: 8, targetRir: 2 },
+      { ...ctx(), readiness: "yellow" },
+    );
+    expect(missedYellow.targetRir).toBe(4);
   });
 });

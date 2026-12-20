@@ -264,17 +264,18 @@ export function progressExercise(
       ? state.blockStall.progressionOutcome
       : (state?.lastOutcome ?? null);
   const readinessCfg = ctx.config.readiness;
-  const readinessTargetRir =
-    !isDeloadWeek(ctx.weekType) && scheme.targetRir !== null
-      ? ctx.readiness === "yellow"
-        ? scheme.targetRir + readinessCfg.yellowLiftRirAdd
-        : ctx.readiness === "red"
-          ? Math.max(
-              scheme.targetRir + readinessCfg.yellowLiftRirAdd,
-              ctx.config.lift.block.deloadMinRir,
-            )
-          : scheme.targetRir
-      : scheme.targetRir;
+  const readinessRir = (rir: number | null): number | null => {
+    if (isDeloadWeek(ctx.weekType) || rir === null) return rir;
+    if (ctx.readiness === "yellow") return rir + readinessCfg.yellowLiftRirAdd;
+    if (ctx.readiness === "red") {
+      return Math.max(
+        rir + readinessCfg.yellowLiftRirAdd,
+        ctx.config.lift.block.deloadMinRir,
+      );
+    }
+    return rir;
+  };
+  const readinessTargetRir = readinessRir(scheme.targetRir);
   const base: ExercisePrescription = {
     load: null,
     band: null,
@@ -330,7 +331,7 @@ export function progressExercise(
       ...base,
       load: lastLoad && loadable(lastLoad, loading, ctx),
       band: target.band,
-      targetRir: target.targetRir,
+      targetRir: readinessRir(target.targetRir),
     };
   } else if (
     modelOf(exercise) === "e1rm_rir" &&
