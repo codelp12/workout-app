@@ -1,4 +1,9 @@
-import { addDays, type Exercise, type WeekType } from "@workout-app/shared";
+import {
+  addDays,
+  weekStartOf,
+  type Exercise,
+  type WeekType,
+} from "@workout-app/shared";
 import { ENGINE_CONFIG, type EngineConfig } from "./config.js";
 import { modelOf } from "./lift/progression.js";
 import {
@@ -7,6 +12,8 @@ import {
   type LiftEngineState,
 } from "./lift/state.js";
 import { assessReadiness, type ReadinessEntry } from "./readiness.js";
+import type { LiftSessionLog, LiftSet } from "./stubs/lift.js";
+import { isDeloadWeek } from "./types.js";
 
 export type ReactiveDeloadSignalCode =
   | "falling_e1rm"
@@ -48,6 +55,8 @@ export type ReactiveDeloadInput = {
     deletedAt: number | null;
   }[];
   liftState: LiftEngineState;
+  /** Full lift session logs so earlier block peaks aren't truncated by `exposuresKept`. */
+  liftLogs?: readonly LiftSessionLog[];
   exercises: readonly Pick<Exercise, "id" | "progressionModel">[];
   sessions?: readonly SessionRpeSample[];
   checkins?: readonly (ReadinessEntry & { deletedAt: number | null })[];
@@ -56,33 +65,69 @@ export type ReactiveDeloadInput = {
 const mean = (xs: readonly number[]) =>
   xs.reduce((sum, x) => sum + x, 0) / xs.length;
 
+function blockExposuresByExercise(
+  input: ReactiveDeloadInput,
+): Map<string, LiftSet[][]> | null {
+  if (!input.liftLogs) return null;
+  const deloadStarts = new Set(
+    (input.priorWeeks ?? [])
+      .filter((w) => w.deletedAt === null && isDeloadWeek(w.type))
+      .map((w) => w.startDate),
+  );
+  const byExercise = new Map<string, LiftSet[][]>();
+  const sorted = [...input.liftLogs].sort((a, b) =>
+    a.session.localDate.localeCompare(b.session.localDate),
+  );
+  for (const log of sorted) {
+    const date = log.session.localDate;
+    if (date < input.blockStart || date >= input.weekStart) continue;
+    if (deloadStarts.has(weekStartOf(date))) continue;
+    const perExercise = new Map<string, LiftSet[]>();
+    for (const set of log.sets) {
+      if (set.isWarmup || set.reps < 1) continue;
+      const list = perExercise.get(set.exerciseId) ?? [];
+      list.push({
+        load:
+          set.loadValue !== null && set.loadUnit !== null
+            ? { value: set.loadValue, unit: set.loadUnit }
+            : null,
+        band: set.band,
+        reps: set.reps,
+        rir: set.rir,
+      });
+      perExercise.set(set.exerciseId, list);
+    }
+    for (const [exerciseId, sets] of perExercise) {
+      const list = byExercise.get(exerciseId) ?? [];
+      list.push(sets);
+      byExercise.set(exerciseId, list);
+    }
+  }
+  return byExercise;
+}
+
 function fallingMainLifts(
-  liftState: LiftEngineState,
-  exercises: readonly Pick<Exercise, "id" | "progressionModel">[],
-  blockStart: string,
-  weekStart: string,
+  input: ReactiveDeloadInput,
   config: EngineConfig,
 ): number {
+  const fromLogs = blockExposuresByExercise(input);
   let count = 0;
-  for (const exercise of exercises) {
+  for (const exercise of input.exercises) {
     if (modelOf(exercise) !== "e1rm_rir") continue;
-    const state = liftState.exercises[exercise.id];
-    if (!state) continue;
+    const sessionSets: readonly (readonly LiftSet[])[] = fromLogs
+      ? (fromLogs.get(exercise.id) ?? [])
+      : (input.liftState.exercises[exercise.id]?.exposures
+          .filter(
+            (exposure) =>
+              exposure.source === "log" &&
+              !exposure.deload &&
+              exposure.date >= input.blockStart &&
+              exposure.date < input.weekStart,
+          )
+          .map((exposure) => exposure.sets) ?? []);
     const estimates: { exact: number | null; best: number }[] = [];
-    for (const exposure of state.exposures) {
-      if (
-        exposure.source !== "log" ||
-        exposure.deload ||
-        exposure.date < blockStart ||
-        exposure.date >= weekStart
-      ) {
-        continue;
-      }
-      const { exact, bound } = sessionEstimates(
-        exposure.sets,
-        "lb",
-        config.lift,
-      );
+    for (const sets of sessionSets) {
+      const { exact, bound } = sessionEstimates(sets, "lb", config.lift);
       const best =
         exact === null
           ? bound
@@ -287,13 +332,7 @@ export function assessReactiveDeload(
   const cfg = config.deload;
   const signals: ReactiveDeloadSignal[] = [];
 
-  const falling = fallingMainLifts(
-    input.liftState,
-    input.exercises,
-    input.blockStart,
-    input.weekStart,
-    config,
-  );
+  const falling = fallingMainLifts(input, config);
   if (falling >= cfg.minFallingMainLifts) {
     signals.push({
       code: "falling_e1rm",

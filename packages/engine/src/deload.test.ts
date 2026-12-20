@@ -144,6 +144,30 @@ describe("assessReactiveDeload", () => {
     expect(res.signals.map((s) => s.code)).not.toContain("falling_e1rm");
   });
 
+  it("retains earlier block strength peaks past the 6-exposure state window when liftLogs are provided", () => {
+    const week5 = addDays(BLOCK_START, 28);
+    // Peak on day 0, then 6 lower sessions (7 total > exposuresKept = 6).
+    const logs = [
+      liftLog(addDays(BLOCK_START, 0), "bench", 120, 8, 1),
+      liftLog(addDays(BLOCK_START, 0), "squat", 150, 8, 1),
+      ...[3, 7, 10, 14, 17, 21].flatMap((d) => [
+        liftLog(addDays(BLOCK_START, d), "bench", 100, 8, 1),
+        liftLog(addDays(BLOCK_START, d), "squat", 130, 8, 1),
+      ]),
+    ];
+    const liftState = foldLifts(logs);
+    const res = assessReactiveDeload(
+      baseInput({
+        blockWeekCount: 6,
+        weekIndex: 4,
+        weekStart: week5,
+        liftState,
+        liftLogs: logs,
+      }),
+    );
+    expect(res.signals.map((s) => s.code)).toContain("falling_e1rm");
+  });
+
   it("ignores rising RPE when lift performance actually improved", () => {
     const liftState = foldLifts([
       liftLog(addDays(BLOCK_START, 0), "bench", 100, 6, 2),

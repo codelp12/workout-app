@@ -657,6 +657,7 @@ function blockFor(
             typeof w.blockId === "string" && typeof w.startDate === "string",
         ),
         liftState: lift,
+        liftLogs: input.logs.lift,
         exercises: input.exercises,
         sessions: input.logs.sessions,
         checkins: input.checkins,
