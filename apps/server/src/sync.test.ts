@@ -6,6 +6,7 @@ import {
   MAX_PUSH_OPS,
   newId,
   plannedSessionId,
+  readinessCheckinId,
   sessionLogId,
   type EntityName,
   type PullResponse,
@@ -667,5 +668,49 @@ describe("server lift replanning", () => {
         .all()
         .every((item) => item.serverSeq === plannedSeqs.get(item.id)),
     ).toBe(true);
+  });
+
+  it("syncs readiness_checkin upserts and updates across clients", async () => {
+    const id = readinessCheckinId("2026-11-02");
+    const first: UpsertData<"readiness_checkin"> = {
+      id,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      date: "2026-11-02",
+      sleep: 3,
+      energy: 2,
+      soreness: { legs: 2, upperPush: 1, upperPull: 1, forearmsFingers: 0 },
+      motivation: 3,
+      painFlags: [{ region: "knee", severity: 4 }],
+      restingHr: 56,
+      hrv: 58,
+      bodyweight: { value: 175, unit: "lb" },
+      suggestionAction: null,
+    };
+    const res1 = await push([upsert("readiness_checkin", first)]);
+    expect(res1.results[0]?.status).toBe("applied");
+
+    const updated: UpsertData<"readiness_checkin"> = {
+      ...first,
+      updatedAt: now + 5_000,
+      suggestionAction: "accepted",
+    };
+    const res2 = await push([upsert("readiness_checkin", updated)]);
+    expect(res2.results[0]?.status).toBe("applied");
+
+    const pulled = await pull(0, 100);
+    const checkins = pulled.changes.filter(
+      (c) => c.entity === "readiness_checkin",
+    );
+    expect(checkins).toHaveLength(1);
+    expect(checkins[0]?.row).toMatchObject({
+      id,
+      date: "2026-11-02",
+      sleep: 3,
+      energy: 2,
+      painFlags: [{ region: "knee", severity: 4 }],
+      suggestionAction: "accepted",
+    });
   });
 });

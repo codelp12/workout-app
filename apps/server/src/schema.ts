@@ -23,12 +23,15 @@ import type {
   Media,
   Modality,
   OverrideKind,
+  PainFlagEntry,
   PlannedItemKind,
   PlannedStatus,
   ProgressionModel,
   ProjectStatus,
+  ReadinessSoreness,
   RunSplit,
   StressTag,
+  SuggestionAction,
   TemplateSlot,
   WeekType,
   Weight,
@@ -353,6 +356,27 @@ export const ascent = sqliteTable(
     index("ascent_server_seq_idx").on(t.serverSeq),
     index("ascent_session_log_id_idx").on(t.sessionLogId),
     index("ascent_project_id_idx").on(t.projectId),
+  ],
+);
+
+export const readinessCheckin = sqliteTable(
+  "readiness_checkin",
+  {
+    ...syncColumns(),
+    date: text("date").notNull(),
+    sleep: integer("sleep").notNull(),
+    energy: integer("energy").notNull(),
+    soreness: json<ReadinessSoreness>("soreness").notNull(),
+    motivation: integer("motivation"),
+    painFlags: json<PainFlagEntry[]>("pain_flags").notNull(),
+    restingHr: integer("resting_hr"),
+    hrv: real("hrv"),
+    bodyweight: json<Weight>("bodyweight"),
+    suggestionAction: text("suggestion_action").$type<SuggestionAction>(),
+  },
+  (t) => [
+    index("readiness_checkin_server_seq_idx").on(t.serverSeq),
+    index("readiness_checkin_date_idx").on(t.date),
   ],
 );
 

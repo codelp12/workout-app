@@ -53,6 +53,13 @@ export const MEDIA_KINDS = ["image", "video"] as const;
 export const CLIMB_DISCIPLINES = ["boulder", "route"] as const;
 export const PROBLEM_REPORT_STATUSES = ["new", "filed"] as const;
 export const CHECKLIST_KINDS = ["warmup", "stretch"] as const;
+export const SORENESS_REGIONS = [
+  "legs",
+  "upperPush",
+  "upperPull",
+  "forearmsFingers",
+] as const;
+export const SUGGESTION_ACTIONS = ["accepted", "overridden"] as const;
 /**
  * What a `fitness_state` row measures. Climbing grades are per scale, stored
  * as the grade's index on it (V0 = 0, 5.6 = 0).
@@ -97,6 +104,8 @@ export type AscentStyle = (typeof ASCENT_STYLES)[number];
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export type ClimbDiscipline = (typeof CLIMB_DISCIPLINES)[number];
 export type ChecklistKind = (typeof CHECKLIST_KINDS)[number];
+export type SorenessRegion = (typeof SORENESS_REGIONS)[number];
+export type SuggestionAction = (typeof SUGGESTION_ACTIONS)[number];
 export type FitnessMetric = (typeof FITNESS_METRICS)[number];
 export type ChecklistSessionType = (typeof CHECKLIST_SESSION_TYPES)[number];
 
@@ -555,6 +564,41 @@ export type Ascent = z.infer<typeof ascentSchema>;
 
 export const PROBLEM_REPORT_MAX_LENGTH = 4000;
 
+// --- Readiness check-in (SPEC §4, §5.5) --------------------------------------
+
+const rating1To5 = z.int().min(1).max(5);
+const sorenessLevel = z.int().min(0).max(3);
+
+export const readinessSorenessSchema = z.object({
+  legs: sorenessLevel,
+  upperPush: sorenessLevel,
+  upperPull: sorenessLevel,
+  forearmsFingers: sorenessLevel,
+});
+export type ReadinessSoreness = z.infer<typeof readinessSorenessSchema>;
+
+export const painFlagSchema = z.object({
+  region: z.enum(STRESS_TAGS),
+  severity: z.int().min(0).max(10),
+});
+export type PainFlagEntry = z.infer<typeof painFlagSchema>;
+
+/** Daily readiness check-in (§4, §5.5): one row per local training date. */
+export const readinessCheckinSchema = z.object({
+  ...syncFields,
+  date: localDate,
+  sleep: rating1To5,
+  energy: rating1To5,
+  soreness: readinessSorenessSchema,
+  motivation: rating1To5.nullable(),
+  painFlags: z.array(painFlagSchema),
+  restingHr: z.int().positive().nullable(),
+  hrv: z.number().positive().nullable(),
+  bodyweight: weightSchema.nullable(),
+  suggestionAction: z.enum(SUGGESTION_ACTIONS).nullable(),
+});
+export type ReadinessCheckin = z.infer<typeof readinessCheckinSchema>;
+
 /** A beta "Report a problem" note. The server's `reports.js` command lists new ones and marks them filed. */
 export const problemReportSchema = z.object({
   ...syncFields,
@@ -589,6 +633,7 @@ export const entitySchemas = {
   run_log: runLogSchema,
   project: projectSchema,
   ascent: ascentSchema,
+  readiness_checkin: readinessCheckinSchema,
   problem_report: problemReportSchema,
 } as const;
 export type EntityName = keyof typeof entitySchemas;

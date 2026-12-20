@@ -19,5 +19,6 @@ export const entityTables = {
   run_log: schema.runLog,
   project: schema.project,
   ascent: schema.ascent,
+  readiness_checkin: schema.readinessCheckin,
   problem_report: schema.problemReport,
 } satisfies Record<EntityName, SQLiteTable>;

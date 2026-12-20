@@ -52,6 +52,7 @@ const rowsMatch: RowsMatch = {
   run_log: true,
   project: true,
   ascent: true,
+  readiness_checkin: true,
   problem_report: true,
 };
 
@@ -274,6 +275,24 @@ const fixtures: { [E in EntityName]: EntityRow<E> } = {
     style: "flash",
     attempts: 1,
     tags: ["crimp"],
+  },
+  readiness_checkin: {
+    ...base(),
+    date: "2026-11-02",
+    sleep: 4,
+    energy: 3,
+    soreness: {
+      legs: 1,
+      upperPush: 0,
+      upperPull: 2,
+      forearmsFingers: 1,
+    },
+    motivation: 4,
+    painFlags: [{ region: "knee", severity: 2 }],
+    restingHr: 54,
+    hrv: 62.5,
+    bodyweight: { value: 175, unit: "lb" },
+    suggestionAction: null,
   },
   problem_report: {
     ...base(),

@@ -96,3 +96,11 @@ export function skipOverrideId(itemId: string): string {
 export function sessionLogId(plannedSessionId: string): string {
   return v5(`session-log:${plannedSessionId}`, LIBRARY_NAMESPACE);
 }
+
+/**
+ * The id of a day's readiness check-in: one per local date, so editing it on
+ * two devices updates the same row and last-write-wins settles races.
+ */
+export function readinessCheckinId(date: string): string {
+  return v5(`readiness-checkin:${date}`, LIBRARY_NAMESPACE);
+}
