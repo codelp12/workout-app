@@ -1,4 +1,5 @@
 export * from "./config.js";
+export * from "./deload.js";
 export * from "./grades.js";
 export * from "./readiness.js";
 export * from "./climb/state.js";

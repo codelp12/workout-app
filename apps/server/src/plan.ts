@@ -119,6 +119,7 @@ function planInput(
     .from(exercise)
     .all()
     .filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
+  const checkins = tx.select().from(readinessCheckin).all();
   return {
     weekStart,
     now,
@@ -137,10 +138,8 @@ function planInput(
       ascents: tx.select().from(ascent).all(),
       items: tx.select().from(plannedItem).all(),
     }),
-    dailyReadiness: acceptedDailyReadiness(
-      tx.select().from(readinessCheckin).all(),
-      weekStart,
-    ),
+    dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+    checkins,
   };
 }
 
