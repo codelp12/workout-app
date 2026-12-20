@@ -56,6 +56,7 @@ function capitalize(text: string): string {
 }
 
 type FormState = {
+  date: string;
   sleep: number;
   energy: number;
   soreness: ReadinessSoreness;
@@ -80,11 +81,13 @@ function formatBodyweightInput(
 }
 
 function initialForm(
+  date: string,
   checkin: ReadinessCheckin | null,
   weightUnit: WeightUnit,
 ): FormState {
   if (!checkin) {
     return {
+      date,
       sleep: 3,
       energy: 3,
       soreness: { ...DEFAULT_SORENESS },
@@ -97,6 +100,7 @@ function initialForm(
     };
   }
   return {
+    date,
     sleep: checkin.sleep,
     energy: checkin.energy,
     soreness: { ...checkin.soreness },
@@ -189,13 +193,13 @@ export function ReadinessCard({
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<FormState>(() =>
-    initialForm(data.checkin, weightUnit),
+    initialForm(date, data.checkin, weightUnit),
   );
   const [newRegion, setNewRegion] = useState<StressTag>("knee");
   const [newSeverity, setNewSeverity] = useState<number>(3);
 
   const openSheet = () => {
-    setForm(initialForm(data.checkin, weightUnit));
+    setForm(initialForm(date, data.checkin, weightUnit));
     setOpen(true);
   };
 
@@ -221,7 +225,7 @@ export function ReadinessCard({
     try {
       const bw = parsePositiveNumber(form.bodyweight);
       await saveReadinessCheckin({
-        date,
+        date: form.date,
         sleep: form.sleep,
         energy: form.energy,
         soreness: form.soreness,

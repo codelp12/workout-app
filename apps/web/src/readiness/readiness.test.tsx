@@ -221,4 +221,32 @@ describe("Today readiness check-in UI", () => {
     expect(updated.checkin?.sleep).toBe(5);
     expect(updated.checkin?.bodyweight).toEqual({ value: 81.6, unit: "kg" });
   });
+
+  it("saves an open check-in draft under the date it was opened for across midnight", async () => {
+    const yesterday = addDays(today, -1);
+    const yesterdayData = await readTodayReadiness(yesterday);
+    const todayData = await readTodayReadiness(today);
+
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <ReadinessCard date={yesterday} data={yesterdayData} weightUnit="lb" />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Check in" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Daily check-in",
+    });
+    await user.click(
+      within(dialog).getByRole("button", { name: "Sleep 2 of 5" }),
+    );
+
+    rerender(<ReadinessCard date={today} data={todayData} weightUnit="lb" />);
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Save check-in" }),
+    );
+
+    expect((await readTodayReadiness(yesterday)).checkin?.sleep).toBe(2);
+    expect((await readTodayReadiness(today)).checkin).toBeNull();
+  });
 });
