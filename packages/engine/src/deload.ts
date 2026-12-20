@@ -1,7 +1,11 @@
 import { addDays, type Exercise, type WeekType } from "@workout-app/shared";
 import { ENGINE_CONFIG, type EngineConfig } from "./config.js";
 import { modelOf } from "./lift/progression.js";
-import { sessionEstimate, type LiftEngineState } from "./lift/state.js";
+import {
+  sessionEstimate,
+  sessionEstimates,
+  type LiftEngineState,
+} from "./lift/state.js";
 import { assessReadiness, type ReadinessEntry } from "./readiness.js";
 
 export type ReactiveDeloadSignalCode =
@@ -64,7 +68,7 @@ function fallingMainLifts(
     if (modelOf(exercise) !== "e1rm_rir") continue;
     const state = liftState.exercises[exercise.id];
     if (!state) continue;
-    const estimates: number[] = [];
+    const estimates: { exact: number | null; best: number }[] = [];
     for (const exposure of state.exposures) {
       if (
         exposure.source !== "log" ||
@@ -74,13 +78,25 @@ function fallingMainLifts(
       ) {
         continue;
       }
-      const est = sessionEstimate(exposure.sets, "lb", config.lift);
-      if (est !== null) estimates.push(est);
+      const { exact, bound } = sessionEstimates(
+        exposure.sets,
+        "lb",
+        config.lift,
+      );
+      const best =
+        exact === null
+          ? bound
+          : bound === null
+            ? exact
+            : Math.max(exact, bound);
+      if (best !== null) estimates.push({ exact, best });
     }
     if (estimates.length < 2) continue;
     const latest = estimates.at(-1)!;
-    const priorPeak = Math.max(...estimates.slice(0, -1));
-    if (latest < priorPeak * (1 - config.deload.e1rmDropEpsilon)) {
+    // Easy 3+ RIR sets only give a lower bound, never proof of falling strength.
+    if (latest.exact === null) continue;
+    const priorPeak = Math.max(...estimates.slice(0, -1).map((e) => e.best));
+    if (latest.best < priorPeak * (1 - config.deload.e1rmDropEpsilon)) {
       count++;
     }
   }

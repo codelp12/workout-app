@@ -132,6 +132,18 @@ describe("assessReactiveDeload", () => {
     expect(res.summary).toContain("session RPE rose by");
   });
 
+  it("does not treat easy 3+ RIR lower-bound sets as falling strength", () => {
+    const liftState = foldLifts([
+      liftLog(addDays(BLOCK_START, 0), "bench", 100, 8, 1),
+      liftLog(addDays(BLOCK_START, 2), "squat", 120, 8, 1),
+      // Logged at RIR 3+ (only a lower bound, not an exact strength measurement).
+      liftLog(addDays(BLOCK_START, 8), "bench", 90, 5, 3),
+      liftLog(addDays(BLOCK_START, 10), "squat", 100, 5, 3),
+    ]);
+    const res = assessReactiveDeload(baseInput({ liftState }));
+    expect(res.signals.map((s) => s.code)).not.toContain("falling_e1rm");
+  });
+
   it("ignores rising RPE when lift performance actually improved", () => {
     const liftState = foldLifts([
       liftLog(addDays(BLOCK_START, 0), "bench", 100, 6, 2),
