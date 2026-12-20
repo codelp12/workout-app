@@ -2,6 +2,15 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-20: Reactive deloads on the global calendar (#243)
+
+- **Four reactive-deload signals live in `packages/engine/src/deload.ts` (`assessReactiveDeload`), with all thresholds in `ENGINE_CONFIG.deload`:**
+  1. e1RM falling on 2+ main lifts (`e1rm_rir`) vs their prior block peak (`e1rmDropEpsilon = 0.5%`).
+  2. Session RPE rising by ≥1.0 point comparing the trailing 7 days to the prior 7 days (≥2 RPE-logged sessions per window) with no lift improvement in the recent 7 days.
+  3. Readiness yellow or red on 3+ of the last 7 days (scored via `assessReadiness`).
+  4. Persistent soreness: moderate or severe soreness (≥2 on the 0–3 scale in any region) on 4+ of the last 7 days.
+- **Guards & global calendar:** fires when 2+ signals hold, never in the first two weeks of a block (`weekIndex >= 2`), never on an already-scheduled deload week, and at most once per block (checking `priorWeeks` for any prior deload in the same block). When triggered, `resolveBlock` shortens the active block (`weekCount = index + 1`) so lifting, running, and climbing all plan a deload week and emit the named signals in their reasons. (§5.1, §5.4)
+
 ## 2026-12-20: Lifting pain flags, readiness-gated ramp sets, and daily adjustments (#242)
 
 - **Daily readiness is scoped per date (`dailyReadiness` in `planWeek`) rather than week-wide.** Accepting an advisory suggestion on Today updates only that date's unstarted lift, run, and climb sessions; overriding reverts them. Mild pain (1–3/10) freezes progression automatically unless explicitly overridden, while yellow/red/4+ swaps apply only when `suggestionAction === "accepted"`. (§5.1, §5.5)

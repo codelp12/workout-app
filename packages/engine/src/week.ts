@@ -29,6 +29,7 @@ import {
   type ClimbWorkoutType,
   type EngineConfig,
 } from "./config.js";
+import { assessReactiveDeload, type SessionRpeSample } from "./deload.js";
 import {
   capRampSets,
   describeLoad,
@@ -83,7 +84,7 @@ import {
   type Readiness,
   type Reason,
 } from "./types.js";
-import type { DailyReadiness } from "./readiness.js";
+import type { DailyReadiness, ReadinessEntry } from "./readiness.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
 export const PLAN_VERSION = "plan-7";
@@ -198,6 +199,8 @@ export type PlanLogs = {
   lift: LiftSessionLog[];
   run: RunSessionLog[];
   climb: ClimbSessionLog[];
+  /** Completed sessions with optional session RPE, for reactive deload detection. */
+  sessions?: SessionRpeSample[];
 };
 
 /**
@@ -295,12 +298,13 @@ export function groupLogs(rows: {
       });
     }
   }
-  const logs: PlanLogs = { lift: [], run: [], climb: [] };
+  const logs: PlanLogs = { lift: [], run: [], climb: [], sessions: [] };
   const sessions = [...live(rows.sessions)].sort(
     (a, b) =>
       a.localDate.localeCompare(b.localDate) || a.startedAt - b.startedAt,
   );
   for (const s of sessions) {
+    logs.sessions!.push({ localDate: s.localDate, rpe: s.rpe ?? null });
     const session = { localDate: s.localDate };
     if (s.modality === "lift") {
       const planned = s.plannedSessionId
@@ -413,10 +417,14 @@ export type WeekPlanInput = {
   pain?: readonly PainFlag[];
   /** Per-date readiness and pain flags applied to that day's sessions (§5.5). */
   dailyReadiness?: Readonly<Record<string, DailyReadiness>>;
+  /** Live readiness check-ins (for reactive deload signals across trailing 7–28 days). */
+  checkins?: readonly (ReadinessEntry & Live)[];
   /** The owner's local date at onboarding, which dates the setup climbing grades. */
   onboardingDate?: string | null;
   /** Planned weeks so far; their stored type wins over the calendar's. */
-  weeks?: readonly (Pick<Week, "id" | "type"> & Live)[];
+  weeks?: readonly (Pick<Week, "id" | "type"> &
+    Partial<Pick<Week, "blockId" | "startDate">> &
+    Live)[];
   settings: Pick<
     Settings,
     "weightUnit" | "distanceUnit" | "equipment" | "availability" | "onboarding"
@@ -627,7 +635,7 @@ function blockFor(
     const index = Math.floor(
       daysBetween(containing.startDate, input.weekStart) / 7,
     );
-    const earlyDeload =
+    const stallDeload =
       index < containing.weekCount - 1 &&
       stalledMainLifts(
         lift,
@@ -635,6 +643,27 @@ function blockFor(
         containing.startDate,
         input.weekStart,
       ) >= config.lift.block.earlyDeloadStalls;
+    const reactive = assessReactiveDeload(
+      {
+        blockId: containing.id,
+        blockStart: containing.startDate,
+        blockWeekCount: containing.weekCount,
+        weekIndex: index,
+        weekStart: input.weekStart,
+        priorWeeks: (input.weeks ?? []).filter(
+          (
+            w,
+          ): w is Pick<Week, "id" | "type" | "blockId" | "startDate"> & Live =>
+            typeof w.blockId === "string" && typeof w.startDate === "string",
+        ),
+        liftState: lift,
+        exercises: input.exercises,
+        sessions: input.logs.sessions,
+        checkins: input.checkins,
+      },
+      config,
+    );
+    const earlyDeload = stallDeload || reactive.triggered;
     const weekCount = earlyDeload ? index + 1 : containing.weekCount;
     return {
       id: containing.id,
@@ -644,6 +673,7 @@ function blockFor(
         weekCount,
         type: weekTypeAt(index, weekCount),
         earlyDeload,
+        deloadReason: reactive.triggered ? reactive.summary : null,
       },
       row: earlyDeload
         ? {
@@ -1226,7 +1256,12 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
         kind: "run_segment",
         exerciseId: null,
         targets: rest,
-        reasons,
+        reasons: block.position.deloadReason
+          ? [
+              { code: "reactive_deload", text: block.position.deloadReason },
+              ...reasons,
+            ]
+          : reasons,
       });
     } else {
       version = climbEngine.version;
@@ -1248,7 +1283,12 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
         kind: "climb_block",
         exerciseId: null,
         targets: rest,
-        reasons,
+        reasons: block.position.deloadReason
+          ? [
+              { code: "reactive_deload", text: block.position.deloadReason },
+              ...reasons,
+            ]
+          : reasons,
       });
     }
 

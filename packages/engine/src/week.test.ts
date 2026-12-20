@@ -1966,4 +1966,59 @@ describe("race mode (SPEC §5.2)", () => {
       (fridayFirstBefore.targets.targetRir as number) + 1,
     );
   });
+
+  it("pulls the global deload forward for lift, run and climb when 2+ reactive signals hold in week 3", () => {
+    const week3 = addDays(MONDAY, 14);
+    const sore = { legs: 2, upperPush: 2, upperPull: 1, forearmsFingers: 0 };
+    const checkins = [
+      ...Array.from({ length: 10 }, (_, i) => ({
+        date: addDays(week3, -17 + i),
+        sleep: i % 2 === 0 ? 4 : 5,
+        energy: i % 2 === 0 ? 4 : 5,
+        soreness: { legs: 0, upperPush: 0, upperPull: 0, forearmsFingers: 0 },
+        motivation: null,
+        painFlags: [],
+        deletedAt: null,
+      })),
+      ...[5, 4, 3, 1].map((daysAgo) => ({
+        date: addDays(week3, -daysAgo),
+        sleep: 1,
+        energy: 1,
+        soreness: sore,
+        motivation: null,
+        painFlags: [],
+        deletedAt: null,
+      })),
+    ];
+
+    const plan = planWeek(
+      input({
+        weekStart: week3,
+        blocks: [
+          {
+            id: "block-1",
+            createdAt: 0,
+            name: null,
+            startDate: MONDAY,
+            weekCount: 4,
+            engineVersion: PLAN_VERSION,
+            deletedAt: null,
+          },
+        ],
+        checkins,
+      }),
+    );
+
+    expect(plan.week.type).toBe("deload");
+    expect(plan.block?.weekCount).toBe(3);
+
+    const liftItem = plan.items.find((i) => i.kind === "exercise")!;
+    const runItemRow = plan.items.find((i) => i.kind === "run_segment")!;
+    const climbItem = plan.items.find((i) => i.kind === "climb_block")!;
+    for (const item of [liftItem, runItemRow, climbItem]) {
+      expect(
+        item.reasons.some((r) => r.includes("Reactive deload pulled forward")),
+      ).toBe(true);
+    }
+  });
 });

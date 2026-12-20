@@ -65,6 +65,7 @@ export function planProvisionalWeek(
       const exercises: PlanExercise[] = (
         await db.rows("exercise").toArray()
       ).filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
+      const checkins = await db.rows("readiness_checkin").toArray();
       const plan = planWeek({
         weekStart,
         now,
@@ -83,10 +84,8 @@ export function planProvisionalWeek(
           ascents: await db.rows("ascent").toArray(),
           items: await db.rows("planned_item").toArray(),
         }),
-        dailyReadiness: acceptedDailyReadiness(
-          await db.rows("readiness_checkin").toArray(),
-          weekStart,
-        ),
+        dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+        checkins,
       });
       const local = <T>(row: T) => ({
         ...row,
@@ -146,6 +145,7 @@ export function replanLocalDay(
       ).filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
       const allLogs = await db.rows("session_log").toArray();
       const allItems = await db.rows("planned_item").toArray();
+      const checkins = await db.rows("readiness_checkin").toArray();
       const plan = planWeek({
         weekStart,
         now,
@@ -164,10 +164,8 @@ export function replanLocalDay(
           ascents: await db.rows("ascent").toArray(),
           items: allItems,
         }),
-        dailyReadiness: acceptedDailyReadiness(
-          await db.rows("readiness_checkin").toArray(),
-          weekStart,
-        ),
+        dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+        checkins,
       });
       if (
         plan.week.blockId !== existingWeek.blockId ||

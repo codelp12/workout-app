@@ -32,6 +32,31 @@ export type EngineConfig = {
     yellowLiftRirAdd: number;
     yellowLiftSetCut: number;
   };
+  /** Reactive deload detection on the global block calendar (SPEC §5.1, §5.4). */
+  deload: {
+    /** Minimum signals (out of 4) required to trigger a reactive deload. */
+    minSignals: number;
+    /** Earliest 0-based week index in a block where a reactive deload can fire (week 3 = index 2). */
+    minWeekIndex: number;
+    /** Number of main lifts with falling e1RM required for Signal 1. */
+    minFallingMainLifts: number;
+    /** Minimum relative e1RM drop (0.005 = 0.5%) to ignore rounding noise. */
+    e1rmDropEpsilon: number;
+    /** Session RPE comparison window length in days (recent vs prior). */
+    rpeWindowDays: number;
+    /** Minimum RPE-logged sessions in each window for Signal 2. */
+    minRpeSessionsPerWindow: number;
+    /** Minimum mean session RPE increase (points) for Signal 2. */
+    rpeRiseMin: number;
+    /** Lookback window in days for readiness and soreness signals. */
+    readinessWindowDays: number;
+    /** Minimum yellow or red readiness days in the lookback window for Signal 3. */
+    minLowReadinessDays: number;
+    /** Minimum soreness rating (0–3 scale) that counts as a sore day for Signal 4. */
+    sorenessMinLevel: number;
+    /** Minimum sore days in the lookback window for Signal 4. */
+    minSoreDays: number;
+  };
   lift: {
     /** Smoothing weight for a session estimate above the current e1RM (§5.1). */
     alphaUp: number;
@@ -286,6 +311,19 @@ export const ENGINE_CONFIG: EngineConfig = {
     persistentPainMaxGapDays: 3,
     yellowLiftRirAdd: 1,
     yellowLiftSetCut: 0.2,
+  },
+  deload: {
+    minSignals: 2,
+    minWeekIndex: 2,
+    minFallingMainLifts: 2,
+    e1rmDropEpsilon: 0.005,
+    rpeWindowDays: 7,
+    minRpeSessionsPerWindow: 2,
+    rpeRiseMin: 1,
+    readinessWindowDays: 7,
+    minLowReadinessDays: 3,
+    sorenessMinLevel: 2,
+    minSoreDays: 4,
   },
   lift: {
     alphaUp: 0.3,

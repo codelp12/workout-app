@@ -29,8 +29,10 @@ export type BlockPosition = {
   index: number;
   weekCount: number;
   type: WeekType;
-  /** Whether stalls pulled this week's deload forward. */
+  /** Whether stalls or reactive signals pulled this week's deload forward. */
   earlyDeload: boolean;
+  /** Plain-English explanation naming the signals when a reactive deload fired. */
+  deloadReason?: string | null;
 };
 
 /** The block's loading weeks: all but the closing deload. */
@@ -99,12 +101,16 @@ export function weekScheme(
       rampGained: false,
       reasons: [
         {
-          code: position.earlyDeload
-            ? "early_deload"
-            : position.type === "taper"
-              ? "taper"
-              : "deload",
-          text: `${position.earlyDeload ? "Early deload, as main lifts stalled this block" : position.type === "taper" ? "Taper week, lifting as a deload" : "Deload week"}: ${sets} of ${slot.sets} sets${targetRir === null ? "" : ` at ${targetRir}+ RIR`}.`,
+          code: position.deloadReason
+            ? "reactive_deload"
+            : position.earlyDeload
+              ? "early_deload"
+              : position.type === "taper"
+                ? "taper"
+                : "deload",
+          text: position.deloadReason
+            ? `${position.deloadReason} ${sets} of ${slot.sets} sets${targetRir === null ? "" : ` at ${targetRir}+ RIR`}.`
+            : `${position.earlyDeload ? "Early deload, as main lifts stalled this block" : position.type === "taper" ? "Taper week, lifting as a deload" : "Deload week"}: ${sets} of ${slot.sets} sets${targetRir === null ? "" : ` at ${targetRir}+ RIR`}.`,
         },
       ],
     };
