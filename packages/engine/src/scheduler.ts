@@ -1130,7 +1130,7 @@ export function scheduleWeek(input: SchedulerInput): ScheduleResult {
         tryPick(false, false, true) ??
         tryPick(false, false, false) ?? {
           d: pin ? pin.weekday - 1 : i % 7,
-          sl: pin?.slot ?? ("am" as DaySlot),
+          sl: pin?.slot ?? "am",
         };
       used.add(`${picked.d}:${picked.sl}`);
       modUsed[picked.d]!.add(s.modality);
