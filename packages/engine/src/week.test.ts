@@ -1192,6 +1192,23 @@ describe("block calendar", () => {
       mondayAfterLegs.some((p) => p.key === "quality" || p.key === "long"),
     ).toBe(false);
     expect(mondayAfterLegs.some((p) => p.key.startsWith("legs"))).toBe(false);
+
+    const pushLog = lifted(sunday, "push_b", 5, { load: 30 });
+    const pullLog = lifted(sunday, "pull_a", 5, { load: 40 });
+    const combinedSunday = {
+      session: pushLog.session,
+      sets: [...pushLog.sets, ...pullLog.sets],
+    };
+    const afterCombined = weekAt(0, { logs: logs(combinedSunday) });
+    const mondayAfterCombined = afterCombined.schedule.best.placements.filter(
+      (p) => p.weekday === 1,
+    );
+    expect(mondayAfterCombined.some((p) => p.key === "limit")).toBe(false);
+    expect(
+      mondayAfterCombined.some(
+        (p) => p.key.startsWith("push") || p.key.startsWith("pull"),
+      ),
+    ).toBe(false);
   });
 
   it("starts the next block from e1RM after a logged deload", () => {

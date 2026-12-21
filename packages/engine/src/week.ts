@@ -811,36 +811,38 @@ const liftKindOf = (key: string): LiftKind => {
   return "legs";
 };
 
+const INTENT_RANK: Record<Intent, number> = {
+  recovery: 0,
+  support: 1,
+  key: 2,
+};
+
 function classifyLiftLog(
   log: PlanLogs["lift"][number],
   input: WeekPlanInput,
-): { liftKind?: LiftKind; intent: Intent } {
+): { liftKind?: LiftKind; intent: Intent }[] {
   const liftSpecs = DEFAULT_WEEK.filter((s) => s.modality === "lift");
   const loggedExercises = new Set(
     log.sets.filter((s) => !s.isWarmup).map((s) => s.exerciseId),
   );
-  let bestSpec: (typeof liftSpecs)[number] | null = null;
-  let bestOverlap = 0;
+  const byKind = new Map<LiftKind, Intent>();
   for (const spec of liftSpecs) {
     const template = templateFor(input, spec.template);
     if (!template) continue;
-    let overlap = 0;
-    for (const slot of template.slots) {
-      if (slot.exerciseId !== null && loggedExercises.has(slot.exerciseId)) {
-        overlap++;
-      }
-    }
-    if (overlap > bestOverlap) {
-      bestOverlap = overlap;
-      bestSpec = spec;
+    const matched = template.slots.some(
+      (slot) =>
+        slot.exerciseId !== null && loggedExercises.has(slot.exerciseId),
+    );
+    if (!matched) continue;
+    const kind = liftKindOf(spec.key);
+    const intent = template.intent;
+    const prev = byKind.get(kind);
+    if (!prev || INTENT_RANK[intent] > INTENT_RANK[prev]) {
+      byKind.set(kind, intent);
     }
   }
-  if (!bestSpec) return { intent: "support" };
-  const template = templateFor(input, bestSpec.template);
-  return {
-    liftKind: liftKindOf(bestSpec.key),
-    intent: template?.intent ?? "support",
-  };
+  if (byKind.size === 0) return [{ intent: "support" }];
+  return Array.from(byKind, ([liftKind, intent]) => ({ liftKind, intent }));
 }
 
 function recentHistoryFor(
@@ -885,13 +887,14 @@ function recentHistoryFor(
     const daysBeforeMonday = toDays(log.session.localDate);
     if (!daysBeforeMonday) continue;
     if (!log.sets.some((s) => !s.isWarmup)) continue;
-    const { liftKind, intent } = classifyLiftLog(log, input);
-    recent.push({
-      daysBeforeMonday,
-      modality: "lift",
-      ...(liftKind ? { liftKind } : {}),
-      intent,
-    });
+    for (const { liftKind, intent } of classifyLiftLog(log, input)) {
+      recent.push({
+        daysBeforeMonday,
+        modality: "lift",
+        ...(liftKind ? { liftKind } : {}),
+        intent,
+      });
+    }
   }
   return recent;
 }
