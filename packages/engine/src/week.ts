@@ -424,6 +424,8 @@ export type WeekPlanInput = {
   pain?: readonly PainFlag[];
   /** Per-date readiness and pain flags applied to that day's sessions (§5.5). */
   dailyReadiness?: Readonly<Record<string, DailyReadiness>>;
+  /** Saved calendar dates for an existing week's sessions, keyed by plannedSessionId. */
+  existingDates?: Readonly<Record<string, string>>;
   /** Live readiness check-ins (for reactive deload signals across trailing 7–28 days). */
   checkins?: readonly (ReadinessEntry & Live)[];
   /** The owner's local date at onboarding, which dates the setup climbing grades. */
@@ -751,7 +753,10 @@ function planSlots(
     if (spec.modality !== "lift") continue;
     const template = templateFor(input, spec.template);
     if (!template) continue;
-    const ctx = ctxFor(addDays(input.weekStart, spec.weekday - 1));
+    const date =
+      input.existingDates?.[plannedSessionId(input.weekStart, spec.key)] ??
+      addDays(input.weekStart, spec.weekday - 1);
+    const ctx = ctxFor(date);
     const resolved = resolveSlots(
       template.slots,
       input.exercises,
@@ -1249,8 +1254,9 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
   const decisions: EngineDecision[] = [];
 
   for (const spec of scheduledSpecs) {
-    const date = addDays(weekStart, spec.weekday - 1);
     const id = plannedSessionId(weekStart, spec.key);
+    const date =
+      input.existingDates?.[id] ?? addDays(weekStart, spec.weekday - 1);
     const ctx = ctxFor(date);
     const targets: {
       kind: PlannedItemKind;

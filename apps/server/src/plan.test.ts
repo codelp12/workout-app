@@ -296,4 +296,54 @@ describe("rollover through sync", () => {
     expect(updatedClimb.workoutType).toBe("volume");
     expect(updatedClimb.intent).toBe("recovery");
   });
+
+  it("applies accepted readiness adjustments to a session's saved date even after schedule preferences change", () => {
+    seedExercises(db, 0);
+    seedTemplates(db, 0);
+    ownerIn("America/New_York");
+    const monday = Date.UTC(2026, 10, 2, 15);
+    expect(planCurrentWeek(db, monday)).toBe(true);
+
+    const climbId = plannedSessionId("2026-11-02", "limit");
+    const movedDate = "2026-11-08";
+    db.update(plannedSession)
+      .set({ date: movedDate, updatedAt: monday + 1 })
+      .where(eq(plannedSession.id, climbId))
+      .run();
+
+    const movedNow = Date.parse(`${movedDate}T15:00:00Z`);
+    db.insert(readinessCheckin)
+      .values({
+        id: readinessCheckinId(movedDate),
+        userId: OWNER_USER_ID,
+        createdAt: movedNow,
+        updatedAt: movedNow,
+        deletedAt: null,
+        serverSeq: 100,
+        date: movedDate,
+        sleep: 2,
+        energy: 2,
+        soreness: { legs: 1, upperPush: 1, upperPull: 1, forearmsFingers: 1 },
+        motivation: null,
+        painFlags: [{ region: "shoulder", severity: 5 }],
+        restingHr: null,
+        hrv: null,
+        bodyweight: null,
+        suggestionAction: "accepted",
+      })
+      .run();
+
+    expect(
+      db.transaction((tx) => replanUpcoming(tx, movedNow)),
+    ).toBeGreaterThan(0);
+
+    const updatedClimb = db
+      .select()
+      .from(plannedSession)
+      .where(eq(plannedSession.id, climbId))
+      .get()!;
+    expect(updatedClimb.date).toBe(movedDate);
+    expect(updatedClimb.workoutType).toBe("volume");
+    expect(updatedClimb.intent).toBe("recovery");
+  });
 });

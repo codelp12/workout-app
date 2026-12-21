@@ -146,6 +146,12 @@ export function replanLocalDay(
       const allLogs = await db.rows("session_log").toArray();
       const allItems = await db.rows("planned_item").toArray();
       const checkins = await db.rows("readiness_checkin").toArray();
+      const weekSessions = (await db.rows("planned_session").toArray()).filter(
+        (s) => s.deletedAt === null && s.weekId === existingWeek.id,
+      );
+      const existingDates = Object.fromEntries(
+        weekSessions.map((s) => [s.id, s.date]),
+      );
       const plan = planWeek({
         weekStart,
         now,
@@ -165,6 +171,7 @@ export function replanLocalDay(
           items: allItems,
         }),
         dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+        existingDates,
         checkins,
       });
       if (
@@ -180,13 +187,8 @@ export function replanLocalDay(
           .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
           .map((l) => l.plannedSessionId!),
       );
-      const daySessions = (await db.rows("planned_session").toArray()).filter(
-        (s) =>
-          s.deletedAt === null &&
-          s.weekId === existingWeek.id &&
-          s.date === date &&
-          s.status === "planned" &&
-          !liveLogs.has(s.id),
+      const daySessions = weekSessions.filter(
+        (s) => s.date === date && s.status === "planned" && !liveLogs.has(s.id),
       );
       if (daySessions.length === 0) return 0;
 

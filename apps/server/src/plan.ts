@@ -182,7 +182,20 @@ export function replanUpcoming(tx: Tx, now: number): number {
     .get();
   if (!existingWeek) return 0;
 
-  const plan = planWeek(planInput(tx, owner, weekStart, now));
+  const existingSessions = tx
+    .select()
+    .from(plannedSession)
+    .where(eq(plannedSession.weekId, existingWeek.id))
+    .all()
+    .filter((session) => session.deletedAt === null);
+  const existingDates = Object.fromEntries(
+    existingSessions.map((session) => [session.id, session.date]),
+  );
+
+  const plan = planWeek({
+    ...planInput(tx, owner, weekStart, now),
+    existingDates,
+  });
   if (
     plan.week.blockId !== existingWeek.blockId ||
     plan.week.index !== existingWeek.index ||
@@ -199,21 +212,15 @@ export function replanUpcoming(tx: Tx, now: number): number {
       .filter((log) => log.deletedAt === null && log.plannedSessionId !== null)
       .map((log) => log.plannedSessionId!),
   );
-  const sessions = tx
-    .select()
-    .from(plannedSession)
-    .where(eq(plannedSession.weekId, existingWeek.id))
-    .all()
-    .filter(
-      (session) =>
-        session.deletedAt === null &&
-        (session.modality === "lift" ||
-          session.modality === "run" ||
-          session.modality === "climb") &&
-        session.status === "planned" &&
-        session.date >= today &&
-        !liveLogs.has(session.id),
-    );
+  const sessions = existingSessions.filter(
+    (session) =>
+      (session.modality === "lift" ||
+        session.modality === "run" ||
+        session.modality === "climb") &&
+      session.status === "planned" &&
+      session.date >= today &&
+      !liveLogs.has(session.id),
+  );
   if (sessions.length === 0) return 0;
 
   const sessionIds = sessions.map((session) => session.id);
