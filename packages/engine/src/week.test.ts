@@ -1247,7 +1247,8 @@ describe("block calendar", () => {
         .filter((i) => i.kind === "run_segment")
         .reduce(
           (sum, i) =>
-            sum + ((i.targets.distance as { value: number } | null)?.value ?? 0),
+            sum +
+            ((i.targets.distance as { value: number } | null)?.value ?? 0),
           0,
         );
     expect(totalRunDistance(normal)).toBeGreaterThan(10);

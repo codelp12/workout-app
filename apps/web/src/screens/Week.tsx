@@ -10,6 +10,7 @@ import {
   formatAmount,
   type ClimbReview,
   type LiftReview,
+  type ReplanWeekResult,
   type ScheduleCandidate,
 } from "@workout-app/engine";
 import { useCallback, useId, useMemo, useState } from "react";
@@ -26,9 +27,11 @@ import {
 } from "../plan/lift-review";
 import { moveSession, samePlacement, type Placement } from "../plan/moves";
 import {
+  applyReplanForMove,
   applyScheduleOption,
   computeWeekSchedules,
   evaluateMove,
+  isRaceSession,
   type ScheduleSettings,
 } from "../plan/schedule-ui";
 import {
@@ -480,6 +483,7 @@ function MoveForm({
   settings,
   explanation,
   weekStart,
+  today,
   onDone,
 }: {
   view: SessionView;
@@ -489,6 +493,7 @@ function MoveForm({
   settings: ScheduleSettings;
   explanation?: string;
   weekStart: string;
+  today: string;
   onDone: () => void;
 }) {
   const navigate = useNavigate();
@@ -518,6 +523,26 @@ function MoveForm({
     setSaving(true);
     try {
       await moveSession(localDb, view.session, view.planned, placement);
+      syncSoon();
+      onDone();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const moveAndReplan = async (placement: Placement) => {
+    setSaving(true);
+    try {
+      await applyReplanForMove(
+        localDb,
+        allViews,
+        templates,
+        settings,
+        weekStart,
+        today,
+        view.session.id,
+        placement,
+      );
       syncSoon();
       onDone();
     } finally {
@@ -594,6 +619,14 @@ function MoveForm({
           >
             Move
           </button>
+          <button
+            type="button"
+            className={`${button} min-h-tap`}
+            disabled={saving || samePlacement(to, view.session)}
+            onClick={() => void moveAndReplan(to)}
+          >
+            Move &amp; replan remaining
+          </button>
           {isMoved(view) && (
             <button
               type="button"
@@ -624,19 +657,30 @@ function MoveForm({
 function AlternatePlansSheet({
   options,
   allViews,
+  settings,
   weekStart,
+  today,
   onDone,
 }: {
   options: readonly ScheduleCandidate[];
   allViews: readonly SessionView[];
+  settings: ScheduleSettings;
   weekStart: string;
+  today: string;
   onDone: () => void;
 }) {
   const [applying, setApplying] = useState(false);
   const apply = async (candidate: ScheduleCandidate) => {
     setApplying(true);
     try {
-      await applyScheduleOption(localDb, allViews, weekStart, candidate);
+      await applyScheduleOption(
+        localDb,
+        allViews,
+        settings,
+        weekStart,
+        today,
+        candidate,
+      );
       syncSoon();
       onDone();
     } finally {
@@ -646,8 +690,8 @@ function AlternatePlansSheet({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-fg-muted">
-        Completed sessions stay pinned. Pick a layout to rearrange remaining
-        sessions.
+        Completed, past, and race sessions stay pinned. Pick a layout for
+        remaining sessions.
       </p>
       <ul className="flex flex-col gap-2">
         {options.map((option, index) => (
@@ -680,6 +724,80 @@ function AlternatePlansSheet({
   );
 }
 
+function ReplanSheet({
+  replan,
+  allViews,
+  settings,
+  weekStart,
+  today,
+  onDone,
+}: {
+  replan: ReplanWeekResult;
+  allViews: readonly SessionView[];
+  settings: ScheduleSettings;
+  weekStart: string;
+  today: string;
+  onDone: () => void;
+}) {
+  const [applying, setApplying] = useState(false);
+  const titleOf = (id: string) =>
+    allViews.find((v) => v.session.id === id)?.title ?? id;
+  const apply = async () => {
+    setApplying(true);
+    try {
+      await applyScheduleOption(localDb, allViews, settings, weekStart, today, {
+        placements: replan.placements,
+        score: replan.evaluation.score,
+        penalties: replan.evaluation.penalties,
+      });
+      syncSoon();
+      onDone();
+    } finally {
+      setApplying(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-fg-muted">
+        Completed, past, and race sessions stay pinned. Missed sessions are
+        never stacked as make-up volume.
+      </p>
+      {replan.moved.length === 0 && replan.dropped.length === 0 ? (
+        <p className="text-sm text-fg-muted">
+          Remaining sessions are already in their best slots.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2 text-sm">
+          {replan.moved.map((m) => (
+            <li
+              key={`m-${m.key}`}
+              className="rounded-xl border border-border bg-surface p-2"
+            >
+              <span className="font-medium">{titleOf(m.key)}:</span> {m.reason}
+            </li>
+          ))}
+          {replan.dropped.map((d) => (
+            <li
+              key={`d-${d.key}`}
+              className="rounded-xl border border-border bg-surface p-2"
+            >
+              <span className="font-medium">{titleOf(d.key)}:</span> {d.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        className={`${button} min-h-tap`}
+        disabled={applying || replan.moved.length === 0}
+        onClick={() => void apply()}
+      >
+        Apply replan
+      </button>
+    </div>
+  );
+}
+
 const readTemplates = () => localDb.rows("template").toArray();
 
 function Plan({
@@ -700,6 +818,7 @@ function Plan({
   const [pendingDrop, setPendingDrop] = useState<Placement | null>(null);
   const [dragTarget, setDragTarget] = useState<Placement | null>(null);
   const [showAlternates, setShowAlternates] = useState(false);
+  const [showReplan, setShowReplan] = useState(false);
 
   const allViews = useMemo(
     () =>
@@ -709,8 +828,8 @@ function Plan({
     [plan],
   );
   const schedule = useMemo(
-    () => computeWeekSchedules(allViews, templates, settings),
-    [allViews, templates, settings],
+    () => computeWeekSchedules(allViews, templates, settings, weekStart, today),
+    [allViews, templates, settings, weekStart, today],
   );
 
   if (!plan) {
@@ -723,7 +842,11 @@ function Plan({
   }
   const empty = allViews.length === 0;
   const hasMovable = allViews.some(
-    (v) => v.session.status === "planned" && !v.inProgress,
+    (v) =>
+      v.session.status === "planned" &&
+      !v.inProgress &&
+      v.session.date >= today &&
+      !isRaceSession(v, settings),
   );
   const selected = allViews.find((view) => view.session.id === selectedId);
 
@@ -762,14 +885,29 @@ function Plan({
             </span>
           )}
         </p>
-        {hasMovable && schedule.options.length > 1 && (
-          <button
-            type="button"
-            className={`${button} min-h-tap text-sm`}
-            onClick={() => setShowAlternates(true)}
-          >
-            Alternate plans
-          </button>
+        {hasMovable && (
+          <div className="flex items-center gap-2">
+            {schedule.replan &&
+              (schedule.replan.moved.length > 0 ||
+                schedule.replan.dropped.length > 0) && (
+                <button
+                  type="button"
+                  className={`${button} min-h-tap text-sm`}
+                  onClick={() => setShowReplan(true)}
+                >
+                  Replan remaining
+                </button>
+              )}
+            {schedule.options.length > 1 && (
+              <button
+                type="button"
+                className={`${button} min-h-tap text-sm`}
+                onClick={() => setShowAlternates(true)}
+              >
+                Alternate plans
+              </button>
+            )}
+          </div>
         )}
       </div>
       <ChipGroup
@@ -842,6 +980,7 @@ function Plan({
             settings={settings}
             explanation={schedule.explanations.get(selected.session.id)}
             weekStart={weekStart}
+            today={today}
             onDone={() => {
               setSelectedId(null);
               setPendingDrop(null);
@@ -857,9 +996,27 @@ function Plan({
         <AlternatePlansSheet
           options={schedule.options}
           allViews={allViews}
+          settings={settings}
           weekStart={weekStart}
+          today={today}
           onDone={() => setShowAlternates(false)}
         />
+      </BottomSheet>
+      <BottomSheet
+        title="Replan remaining days"
+        open={showReplan && schedule.replan !== null}
+        onOpenChange={setShowReplan}
+      >
+        {schedule.replan && (
+          <ReplanSheet
+            replan={schedule.replan}
+            allViews={allViews}
+            settings={settings}
+            weekStart={weekStart}
+            today={today}
+            onDone={() => setShowReplan(false)}
+          />
+        )}
       </BottomSheet>
     </>
   );

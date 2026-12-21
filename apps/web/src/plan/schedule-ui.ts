@@ -1,8 +1,9 @@
 import {
   evaluateSchedule,
-  scheduleWeek,
+  replanWeek,
   type LiftKind,
   type PinnedPlacement,
+  type ReplanWeekResult,
   type ScheduleCandidate,
   type ScheduleEvaluation,
   type SchedulerSession,
@@ -16,12 +17,12 @@ import {
   type Template,
 } from "@workout-app/shared";
 import type { LocalDb } from "../sync/local-db";
-import { moveSession, type Placement } from "./moves";
+import { moveSession, samePlacement, type Placement } from "./moves";
 import type { SessionView } from "./sessions";
 
 export type ScheduleSettings = Pick<
   Settings,
-  "availability" | "longRunDay" | "liftFreeDay"
+  "availability" | "longRunDay" | "liftFreeDay" | "goals"
 > | null;
 
 const liftKindOf = (workoutType: string): LiftKind => {
@@ -29,6 +30,19 @@ const liftKindOf = (workoutType: string): LiftKind => {
   if (workoutType.startsWith("pull")) return "pull";
   return "legs";
 };
+
+export function isRaceSession(
+  view: SessionView,
+  settings: ScheduleSettings,
+): boolean {
+  const goal = settings?.goals?.race;
+  if (!goal || view.session.modality !== "run") return false;
+  return (
+    view.session.date === goal.date &&
+    (view.session.workoutType === "time_trial" ||
+      view.session.workoutType === "long")
+  );
+}
 
 export function toSchedulerSessions(
   views: readonly SessionView[],
@@ -87,6 +101,13 @@ function availabilityOf(
   return settings?.availability ?? DEFAULT_AVAILABILITY;
 }
 
+function fromWeekdayFor(weekStart: string, today: string): number {
+  const weekEnd = addDays(weekStart, 6);
+  if (today <= weekStart) return 1;
+  if (today > weekEnd) return 8;
+  return isoWeekday(today);
+}
+
 /** Evaluates moving `sessionId` to `to` against all hard and soft constraints (SPEC §5.4). */
 export function evaluateMove(
   views: readonly SessionView[],
@@ -111,62 +132,185 @@ export function evaluateMove(
 export type WeekScheduleContext = {
   explanations: Map<string, string>;
   options: ScheduleCandidate[];
+  replan: ReplanWeekResult | null;
 };
 
 /**
- * Computes the scheduler's best + up to 2 alternate plans for the current week
- * (with completed/in-progress sessions pinned) and per-session explanations.
+ * Computes the replanned schedule + up to 2 distinct alternates for the
+ * remaining days of `weekStart` via `replanWeek`:
+ * - Completed, in-progress, past-day, and scheduled race sessions stay pinned.
+ * - Upcoming sessions are never backdated before `today`.
+ * - Explicitly skipped sessions are excluded (never stacked as make-up volume).
  */
 export function computeWeekSchedules(
   views: readonly SessionView[],
   templates: readonly Template[],
   settings: ScheduleSettings,
+  weekStart: string,
+  today: string,
 ): WeekScheduleContext {
   if (views.length === 0) {
-    return { explanations: new Map(), options: [] };
+    return { explanations: new Map(), options: [], replan: null };
   }
   const sessions = toSchedulerSessions(views, templates);
-  const pinned: PinnedPlacement[] = views
-    .filter((v) => v.session.status !== "planned" || v.inProgress)
+  const current = views.map((v) => ({
+    key: v.session.id,
+    weekday: isoWeekday(v.session.date),
+    slot: v.session.slot,
+  }));
+  const fromWeekday = fromWeekdayFor(weekStart, today);
+  const missedKeys = views
+    .filter(
+      (v) =>
+        v.session.status === "skipped" ||
+        (v.session.status === "planned" &&
+          !v.inProgress &&
+          !isRaceSession(v, settings) &&
+          v.session.date < today),
+    )
+    .map((v) => v.session.id);
+  const missedSet = new Set(missedKeys);
+  const completedKeys = views
+    .filter(
+      (v) =>
+        !missedSet.has(v.session.id) &&
+        (v.session.status === "done" ||
+          v.inProgress ||
+          isRaceSession(v, settings) ||
+          v.session.date < today),
+    )
+    .map((v) => v.session.id);
+  const completedSet = new Set(completedKeys);
+  const moved: PinnedPlacement[] = views
+    .filter(
+      (v) =>
+        !missedSet.has(v.session.id) &&
+        !completedSet.has(v.session.id) &&
+        !samePlacement(v.session, v.planned),
+    )
     .map((v) => ({
       key: v.session.id,
       weekday: isoWeekday(v.session.date),
       slot: v.session.slot,
     }));
-  const result = scheduleWeek({
+
+  const replan = replanWeek({
     sessions,
+    current,
     availability: availabilityOf(settings),
+    completedKeys,
+    missedKeys,
+    moved,
+    fromWeekday: Math.min(fromWeekday, 7),
     longRunDay: settings?.longRunDay ?? null,
     liftFreeDay: settings?.liftFreeDay ?? null,
-    pinned,
   });
+
+  // For the alternate-plan picker, allow re-optimizing owner-moved upcoming sessions too
+  // (while keeping completed, in-progress, past-day, and race sessions pinned).
+  const altResult =
+    moved.length > 0
+      ? replanWeek({
+          sessions,
+          current,
+          availability: availabilityOf(settings),
+          completedKeys,
+          missedKeys,
+          fromWeekday: Math.min(fromWeekday, 7),
+          longRunDay: settings?.longRunDay ?? null,
+          liftFreeDay: settings?.liftFreeDay ?? null,
+        })
+      : replan;
+
   const explanations = new Map<string, string>();
-  for (const p of result.best.placements) {
+  for (const p of altResult.placements) {
     explanations.set(p.key, p.explanation);
   }
+  const bestCandidate: ScheduleCandidate = {
+    placements: altResult.placements,
+    score: altResult.evaluation.score,
+    penalties: altResult.evaluation.penalties,
+  };
   return {
     explanations,
-    options: [result.best, ...result.alternates],
+    options: [bestCandidate, ...altResult.alternates],
+    replan,
   };
 }
 
-/** Applies a chosen schedule candidate by writing `move` overrides for each movable session. */
+/**
+ * Re-optimizes remaining days around a specific owner move via `replanWeek`
+ * and persists the resulting `move` overrides.
+ */
+export async function applyReplanForMove(
+  db: LocalDb,
+  views: readonly SessionView[],
+  templates: readonly Template[],
+  settings: ScheduleSettings,
+  weekStart: string,
+  today: string,
+  movedSessionId: string,
+  to: Placement,
+  now = Date.now(),
+): Promise<ReplanWeekResult> {
+  const updatedViews = views.map((v) =>
+    v.session.id === movedSessionId
+      ? { ...v, session: { ...v.session, date: to.date, slot: to.slot } }
+      : v,
+  );
+  const { replan } = computeWeekSchedules(
+    updatedViews,
+    templates,
+    settings,
+    weekStart,
+    today,
+  );
+  if (!replan) {
+    throw new Error("Cannot replan an empty week");
+  }
+  await applyScheduleOption(
+    db,
+    views,
+    settings,
+    weekStart,
+    today,
+    {
+      placements: replan.placements,
+      score: replan.evaluation.score,
+      penalties: replan.evaluation.penalties,
+    },
+    now,
+  );
+  return replan;
+}
+
+/** Applies a chosen schedule candidate by writing `move` overrides for each movable upcoming session. */
 export async function applyScheduleOption(
   db: LocalDb,
   views: readonly SessionView[],
+  settings: ScheduleSettings,
   weekStart: string,
+  today: string,
   candidate: ScheduleCandidate,
   now = Date.now(),
 ): Promise<void> {
   const byKey = new Map(candidate.placements.map((p) => [p.key, p]));
   for (const v of views) {
-    if (v.session.status !== "planned" || v.inProgress) continue;
+    if (
+      v.session.status !== "planned" ||
+      v.inProgress ||
+      v.session.date < today ||
+      isRaceSession(v, settings)
+    ) {
+      continue;
+    }
     const target = byKey.get(v.session.id);
     if (!target) continue;
     const to: Placement = {
       date: addDays(weekStart, target.weekday - 1),
       slot: target.slot,
     };
+    if (to.date < today) continue;
     await moveSession(db, v.session, v.planned, to, now);
   }
 }

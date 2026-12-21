@@ -1528,7 +1528,8 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
             ? [{ code: "reactive_deload", text: block.position.deloadReason }]
             : []),
           ...reasons,
-          ...(repeatLoads && !reasons.some((r) => r.code === "repeat_week_loads")
+          ...(repeatLoads &&
+          !reasons.some((r) => r.code === "repeat_week_loads")
             ? [repeatReason]
             : []),
         ],

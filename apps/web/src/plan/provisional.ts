@@ -82,9 +82,9 @@ export function planProvisionalWeek(
           .map((l) => l.plannedSessionId!),
       );
       const prevWeekId = weekId(addDays(weekStart, -7));
-      const prevSessions = (
-        await db.rows("planned_session").toArray()
-      ).filter((s) => s.deletedAt === null && s.weekId === prevWeekId);
+      const prevSessions = (await db.rows("planned_session").toArray()).filter(
+        (s) => s.deletedAt === null && s.weekId === prevWeekId,
+      );
       const combinations = liftCombinations(
         await db.rows("plan_override").toArray(),
         prevSessions,
