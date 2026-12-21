@@ -2,6 +2,7 @@ export * from "./config.js";
 export * from "./deload.js";
 export * from "./grades.js";
 export * from "./readiness.js";
+export * from "./replan.js";
 export * from "./scheduler.js";
 export * from "./climb/state.js";
 export * from "./climb/engine.js";

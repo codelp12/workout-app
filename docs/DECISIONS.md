@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-21: Replan on miss or move and Week UI warnings (#245)
+
+- **Pure replanner (`packages/engine/src/replan.ts`, `replanWeek`):** pins completed and owner-moved sessions, drops explicitly missed sessions without ever stacking make-up volume, blocks days before `fromWeekday` for remaining sessions, and trims droppable sessions strictly in `recovery` → `support` → `key` order (lightest intensity first) when remaining capacity cannot satisfy hard constraints. Every moved or dropped session carries a stated reason. (§5.4)
+- **Repeat week's loads after 2+ misses (`ENGINE_CONFIG.scheduler.repeatLoadsMissedThreshold = 2`):** both server (`apps/server/src/plan.ts`) and offline (`apps/web/src/plan/provisional.ts`) count prior-week planned sessions without a completed log and pass `previousWeekMissed` into `planWeek`. On loading weeks at or above the threshold, lifting caps planned loads at the last logged top set (and holds band + disables ramp sets), climbing marks items held, and running/lifting/climbing attach a `repeat_week_loads` reason. (§5.4)
+- **Week UI drag-to-move, live constraint warnings, and alternate-plan picker (`apps/web/src/screens/Week.tsx`, `apps/web/src/plan/schedule-ui.ts`):** moving via the session sheet or HTML5 drag-and-drop evaluates the candidate layout live via `evaluateSchedule` and surfaces hard violations and soft penalties in a `role="alert"` banner; the owner can always override. Clean drag-and-drops apply immediately; conflicting drops open the sheet pre-filled with the warnings. The Week header exposes an "Alternate plans" sheet listing `Best plan` plus up to 2 distinct alternates (with completed/in-progress sessions pinned) that apply via existing synced `plan_override` move rows. (§5.4, §6.2)
+
 ## 2026-12-21: Weekly scheduler engine (#244)
 
 - **Pure, deterministic weekly scheduler (`packages/engine/src/scheduler.ts`, `scheduleWeek`) replaces fixed `DEFAULT_WEEK` placement in `planWeek`.** Lifting sessions derive their `intent` and `intensityClass` from the owner's templates; race week pins the long-run slot to race day and converts post-race runs to easy; trailing 72-hour logs feed `recentHistory` so Monday respects Sunday's Legs/Long Run/Pull/Key sessions. (§5.4)

@@ -5,7 +5,9 @@ import {
   type PlanExercise,
 } from "@workout-app/engine";
 import {
+  addDays,
   defaultSettings,
+  liftCombinations,
   localDateAt,
   normalizeEquipment,
   SETTINGS_ID,
@@ -45,6 +47,7 @@ export function planProvisionalWeek(
     "run_log",
     "ascent",
     "readiness_checkin",
+    "plan_override",
   ] as const;
   return db.transaction(
     "rw",
@@ -66,6 +69,36 @@ export function planProvisionalWeek(
         await db.rows("exercise").toArray()
       ).filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
       const checkins = await db.rows("readiness_checkin").toArray();
+      const allLogs = await db.rows("session_log").toArray();
+      const allSets = await db.rows("set_log").toArray();
+      const finishedIds = new Set(
+        allLogs
+          .filter(
+            (l) =>
+              l.deletedAt === null &&
+              l.endedAt !== null &&
+              l.plannedSessionId !== null,
+          )
+          .map((l) => l.plannedSessionId!),
+      );
+      const prevWeekId = weekId(addDays(weekStart, -7));
+      const prevSessions = (await db.rows("planned_session").toArray()).filter(
+        (s) => s.deletedAt === null && s.weekId === prevWeekId,
+      );
+      const combinations = liftCombinations(
+        await db.rows("plan_override").toArray(),
+        prevSessions,
+        allLogs,
+        allSets,
+      );
+      for (const [primary, others] of combinations) {
+        if (finishedIds.has(primary)) {
+          for (const other of others) finishedIds.add(other);
+        }
+      }
+      const previousWeekMissed = prevSessions.filter(
+        (s) => s.status !== "done" && !finishedIds.has(s.id),
+      ).length;
       const plan = planWeek({
         weekStart,
         now,
@@ -78,13 +111,14 @@ export function planProvisionalWeek(
         templates: await db.rows("template").toArray(),
         exercises,
         logs: groupLogs({
-          sessions: await db.rows("session_log").toArray(),
+          sessions: allLogs,
           sets: await db.rows("set_log").toArray(),
           runs: await db.rows("run_log").toArray(),
           ascents: await db.rows("ascent").toArray(),
           items: await db.rows("planned_item").toArray(),
         }),
         dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+        previousWeekMissed,
         checkins,
       });
       const local = <T>(row: T) => ({
@@ -146,12 +180,26 @@ export function replanLocalDay(
       const allLogs = await db.rows("session_log").toArray();
       const allItems = await db.rows("planned_item").toArray();
       const checkins = await db.rows("readiness_checkin").toArray();
-      const weekSessions = (await db.rows("planned_session").toArray()).filter(
+      const allSessions = await db.rows("planned_session").toArray();
+      const weekSessions = allSessions.filter(
         (s) => s.deletedAt === null && s.weekId === existingWeek.id,
       );
       const existingDates = Object.fromEntries(
         weekSessions.map((s) => [s.id, s.date]),
       );
+      const liveLogsForMissed = new Set(
+        allLogs
+          .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
+          .map((l) => l.plannedSessionId!),
+      );
+      const prevWeekId = weekId(addDays(weekStart, -7));
+      const previousWeekMissed = allSessions.filter(
+        (s) =>
+          s.deletedAt === null &&
+          s.weekId === prevWeekId &&
+          s.status !== "done" &&
+          !liveLogsForMissed.has(s.id),
+      ).length;
       const plan = planWeek({
         weekStart,
         now,
@@ -172,6 +220,7 @@ export function replanLocalDay(
         }),
         dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
         existingDates,
+        previousWeekMissed,
         checkins,
       });
       if (

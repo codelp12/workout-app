@@ -7,7 +7,9 @@ import {
   type WeekPlanInput,
 } from "@workout-app/engine";
 import {
+  addDays,
   defaultSettings,
+  liftCombinations,
   localDateAt,
   normalizeEquipment,
   SETTINGS_ID,
@@ -25,6 +27,7 @@ import {
   exercise,
   plannedItem,
   plannedSession,
+  planOverride,
   readinessCheckin,
   runLog,
   sessionLog,
@@ -120,6 +123,38 @@ function planInput(
     .all()
     .filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
   const checkins = tx.select().from(readinessCheckin).all();
+  const allLogs = tx.select().from(sessionLog).all();
+  const allSets = tx.select().from(setLog).all();
+  const finishedIds = new Set(
+    allLogs
+      .filter(
+        (l) =>
+          l.deletedAt === null &&
+          l.endedAt !== null &&
+          l.plannedSessionId !== null,
+      )
+      .map((l) => l.plannedSessionId!),
+  );
+  const prevSessions = tx
+    .select()
+    .from(plannedSession)
+    .where(eq(plannedSession.weekId, weekId(addDays(weekStart, -7))))
+    .all()
+    .filter((s) => s.deletedAt === null);
+  const combinations = liftCombinations(
+    tx.select().from(planOverride).all(),
+    prevSessions,
+    allLogs,
+    allSets,
+  );
+  for (const [primary, others] of combinations) {
+    if (finishedIds.has(primary)) {
+      for (const other of others) finishedIds.add(other);
+    }
+  }
+  const prevWeekMissed = prevSessions.filter(
+    (s) => s.status !== "done" && !finishedIds.has(s.id),
+  ).length;
   return {
     weekStart,
     now,
@@ -132,13 +167,14 @@ function planInput(
     templates: tx.select().from(template).all(),
     exercises,
     logs: groupLogs({
-      sessions: tx.select().from(sessionLog).all(),
+      sessions: allLogs,
       sets: tx.select().from(setLog).all(),
       runs: tx.select().from(runLog).all(),
       ascents: tx.select().from(ascent).all(),
       items: tx.select().from(plannedItem).all(),
     }),
     dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+    previousWeekMissed: prevWeekMissed,
     checkins,
   };
 }

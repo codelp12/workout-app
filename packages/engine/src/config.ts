@@ -77,6 +77,8 @@ export type EngineConfig = {
     maxNodes: number;
     /** Beam width for deterministic beam-search fallback. */
     beamWidth: number;
+    /** Missed sessions in the prior week that trigger repeating loads instead of progressing (§5.4). */
+    repeatLoadsMissedThreshold: number;
   };
   lift: {
     /** Smoothing weight for a session estimate above the current e1RM (§5.1). */
@@ -356,6 +358,7 @@ export const ENGINE_CONFIG: EngineConfig = {
     alternates: 2,
     maxNodes: 150_000,
     beamWidth: 64,
+    repeatLoadsMissedThreshold: 2,
   },
   lift: {
     alphaUp: 0.3,
