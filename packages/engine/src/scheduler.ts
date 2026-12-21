@@ -1123,8 +1123,7 @@ export function scheduleWeek(input: SchedulerInput): ScheduleResult {
         }
         return null;
       };
-      const picked =
-        tryPick(true, true, true) ??
+      const picked = tryPick(true, true, true) ??
         tryPick(true, true, false) ??
         tryPick(true, false, true) ??
         tryPick(true, false, false) ??
