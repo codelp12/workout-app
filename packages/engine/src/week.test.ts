@@ -1211,6 +1211,46 @@ describe("block calendar", () => {
     ).toBe(false);
   });
 
+  it("repeats last week's loads instead of progressing when 2+ sessions were missed", () => {
+    const prevLog = lifted(addDays(MONDAY, 6), "push_a", 12, {
+      load: 100,
+    });
+    const normal = planWeek(
+      input({
+        weekStart: addDays(MONDAY, 7),
+        blocks,
+        logs: logs(prevLog),
+        previousWeekMissed: 1,
+      }),
+    );
+    const repeated = planWeek(
+      input({
+        weekStart: addDays(MONDAY, 7),
+        blocks,
+        logs: logs(prevLog),
+        previousWeekMissed: 2,
+      }),
+    );
+    const normalLoad = (
+      item(normal, "push_a").targets.load as { value: number }
+    ).value;
+    const repeatedItem = item(repeated, "push_a");
+    const repeatedLoad = (repeatedItem.targets.load as { value: number }).value;
+    expect(normalLoad).toBeGreaterThan(100);
+    expect(repeatedLoad).toBe(100);
+    expect(repeatedItem.targets.rampSets).toBe(0);
+    expect(
+      repeatedItem.reasons.some((r) =>
+        r.includes("Repeating last week's loads"),
+      ),
+    ).toBe(true);
+    const climbSession = repeated.sessions.find((s) => s.modality === "climb")!;
+    const climbItem = repeated.items.find(
+      (i) => i.plannedSessionId === climbSession.id,
+    )!;
+    expect(climbItem.targets.held).toBe(true);
+  });
+
   it("starts the next block from e1RM after a logged deload", () => {
     const onboarding: Onboarding = {
       completedAt: Date.parse("2026-10-01T00:00:00Z"),

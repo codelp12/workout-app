@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   addDays,
@@ -715,6 +721,51 @@ describe("Week", () => {
       review.getByText("Manual Redpoint 5.9: 2 attempts over 1 session, sent"),
     ).toBeTruthy();
     expect(review.queryByText(/Discarded/)).toBeNull();
+  });
+
+  it("shows live constraint warnings when moving and allows owner override", async () => {
+    const user = userEvent.setup();
+    renderAt("/week");
+    await user.click(
+      await screen.findByRole("button", { name: "Limit climb, PM" }),
+    );
+    const sheet = within(
+      await screen.findByRole("dialog", { name: "Limit climb" }),
+    );
+    // Move Limit climb onto Monday AM where Push A already sits.
+    await user.click(radio("Day", formatShortDay(monday)));
+    await user.click(radio("Time", "AM"));
+    const alert = await sheet.findByRole("alert");
+    expect(alert.textContent).toContain("Constraint warnings");
+    // Owner can still override.
+    await user.click(sheet.getByRole("button", { name: "Move" }));
+    expect(
+      await (
+        await day(0)
+      ).findByRole("button", {
+        name: "Limit climb, AM, moved",
+      }),
+    ).toBeTruthy();
+  });
+
+  it("lets the owner pick and apply an alternate schedule", async () => {
+    const user = userEvent.setup();
+    renderAt("/week");
+    await user.click(
+      await screen.findByRole("button", { name: "Alternate plans" }),
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Alternate plans" }),
+    );
+    expect(dialog.getByText("Best plan")).toBeTruthy();
+    expect(dialog.getByText("Alternate 1")).toBeTruthy();
+    const applyButtons = dialog.getAllByRole("button", { name: "Apply" });
+    await user.click(applyButtons[1]!);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Alternate plans" }),
+      ).toBeNull();
+    });
   });
 });
 

@@ -7,6 +7,7 @@ import {
   type WeekPlanInput,
 } from "@workout-app/engine";
 import {
+  addDays,
   defaultSettings,
   localDateAt,
   normalizeEquipment,
@@ -120,6 +121,21 @@ function planInput(
     .all()
     .filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
   const checkins = tx.select().from(readinessCheckin).all();
+  const allLogs = tx.select().from(sessionLog).all();
+  const liveLoggedIds = new Set(
+    allLogs
+      .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
+      .map((l) => l.plannedSessionId!),
+  );
+  const prevWeekMissed = tx
+    .select()
+    .from(plannedSession)
+    .where(eq(plannedSession.weekId, weekId(addDays(weekStart, -7))))
+    .all()
+    .filter(
+      (s) =>
+        s.deletedAt === null && s.status !== "done" && !liveLoggedIds.has(s.id),
+    ).length;
   return {
     weekStart,
     now,
@@ -132,13 +148,14 @@ function planInput(
     templates: tx.select().from(template).all(),
     exercises,
     logs: groupLogs({
-      sessions: tx.select().from(sessionLog).all(),
+      sessions: allLogs,
       sets: tx.select().from(setLog).all(),
       runs: tx.select().from(runLog).all(),
       ascents: tx.select().from(ascent).all(),
       items: tx.select().from(plannedItem).all(),
     }),
     dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+    previousWeekMissed: prevWeekMissed,
     checkins,
   };
 }

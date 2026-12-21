@@ -5,6 +5,7 @@ import {
   type PlanExercise,
 } from "@workout-app/engine";
 import {
+  addDays,
   defaultSettings,
   localDateAt,
   normalizeEquipment,
@@ -66,6 +67,22 @@ export function planProvisionalWeek(
         await db.rows("exercise").toArray()
       ).filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
       const checkins = await db.rows("readiness_checkin").toArray();
+      const allLogs = await db.rows("session_log").toArray();
+      const liveLoggedIds = new Set(
+        allLogs
+          .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
+          .map((l) => l.plannedSessionId!),
+      );
+      const prevWeekId = weekId(addDays(weekStart, -7));
+      const previousWeekMissed = (
+        await db.rows("planned_session").toArray()
+      ).filter(
+        (s) =>
+          s.deletedAt === null &&
+          s.weekId === prevWeekId &&
+          s.status !== "done" &&
+          !liveLoggedIds.has(s.id),
+      ).length;
       const plan = planWeek({
         weekStart,
         now,
@@ -78,13 +95,14 @@ export function planProvisionalWeek(
         templates: await db.rows("template").toArray(),
         exercises,
         logs: groupLogs({
-          sessions: await db.rows("session_log").toArray(),
+          sessions: allLogs,
           sets: await db.rows("set_log").toArray(),
           runs: await db.rows("run_log").toArray(),
           ascents: await db.rows("ascent").toArray(),
           items: await db.rows("planned_item").toArray(),
         }),
         dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+        previousWeekMissed,
         checkins,
       });
       const local = <T>(row: T) => ({
@@ -146,12 +164,26 @@ export function replanLocalDay(
       const allLogs = await db.rows("session_log").toArray();
       const allItems = await db.rows("planned_item").toArray();
       const checkins = await db.rows("readiness_checkin").toArray();
-      const weekSessions = (await db.rows("planned_session").toArray()).filter(
+      const allSessions = await db.rows("planned_session").toArray();
+      const weekSessions = allSessions.filter(
         (s) => s.deletedAt === null && s.weekId === existingWeek.id,
       );
       const existingDates = Object.fromEntries(
         weekSessions.map((s) => [s.id, s.date]),
       );
+      const liveLogsForMissed = new Set(
+        allLogs
+          .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
+          .map((l) => l.plannedSessionId!),
+      );
+      const prevWeekId = weekId(addDays(weekStart, -7));
+      const previousWeekMissed = allSessions.filter(
+        (s) =>
+          s.deletedAt === null &&
+          s.weekId === prevWeekId &&
+          s.status !== "done" &&
+          !liveLogsForMissed.has(s.id),
+      ).length;
       const plan = planWeek({
         weekStart,
         now,
@@ -172,6 +204,7 @@ export function replanLocalDay(
         }),
         dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
         existingDates,
+        previousWeekMissed,
         checkins,
       });
       if (

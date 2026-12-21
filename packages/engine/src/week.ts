@@ -60,6 +60,7 @@ import {
   type LiftExercise,
   type LiftSessionLog,
   type LiftTarget,
+  topSet,
 } from "./stubs/lift.js";
 import { toDistanceUnit, toWeightUnit } from "./units.js";
 import {
@@ -426,6 +427,8 @@ export type WeekPlanInput = {
   dailyReadiness?: Readonly<Record<string, DailyReadiness>>;
   /** Saved calendar dates for an existing week's sessions, keyed by plannedSessionId. */
   existingDates?: Readonly<Record<string, string>>;
+  /** Number of missed planned sessions in the prior week (2+ repeats last week's loads, §5.4). */
+  previousWeekMissed?: number;
   /** Live readiness check-ins (for reactive deload signals across trailing 7–28 days). */
   checkins?: readonly (ReadinessEntry & Live)[];
   /** The owner's local date at onboarding, which dates the setup climbing grades. */
@@ -1233,6 +1236,14 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       pain: day?.pain ?? input.pain ?? [],
     };
   };
+  const repeatLoads =
+    type === "loading" &&
+    (input.previousWeekMissed ?? 0) >=
+      config.scheduler.repeatLoadsMissedThreshold;
+  const repeatReason: Reason = {
+    code: "repeat_week_loads",
+    text: `Repeating last week's loads (${input.previousWeekMissed ?? 0} sessions missed last week).`,
+  };
   const slots = planSlots(
     input,
     scheduledSpecs,
@@ -1379,16 +1390,40 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
               });
             }
           }
+          let band = dropped ? null : (progression?.band ?? null);
+          let rampSets = plannedSlot?.rampSets ?? 0;
+          if (repeatLoads && !dropped && !reentry && itemExercise) {
+            const exposures = liftState.exercises[itemExercise.id]?.exposures;
+            const last = exposures?.[exposures.length - 1];
+            const prevTop = last ? topSet(last.sets) : null;
+            if (prevTop?.load && load) {
+              const prevValue = toWeightUnit(prevTop.load, settings.weightUnit);
+              if (load.value > prevValue) {
+                load = { value: prevValue, unit: settings.weightUnit };
+              }
+            }
+            if (prevTop?.band && band) {
+              band = prevTop.band;
+            }
+            rampSets = 0;
+            extra.push(repeatReason);
+          }
           const targetValues = {
             load,
-            band: dropped ? null : (progression?.band ?? null),
-            sets: dropped ? 0 : (progression?.sets ?? scheme.sets),
+            band,
+            sets: dropped
+              ? 0
+              : Math.max(
+                  1,
+                  (progression?.sets ?? scheme.sets) -
+                    (repeatLoads ? (plannedSlot?.rampSets ?? 0) : 0),
+                ),
             repMin: progression?.repMin ?? scheme.repMin,
             repMax: progression?.repMax ?? scheme.repMax,
             targetRir: progression?.targetRir ?? scheme.targetRir,
             restSec: slot.restSec,
             ramp: slot.ramp,
-            ...(slot.ramp ? { rampSets: plannedSlot?.rampSets ?? 0 } : {}),
+            ...(slot.ramp ? { rampSets } : {}),
             ...(progression?.backOff ? { backOff: progression.backOff } : {}),
             ...(dropped ? { dropped: true } : {}),
           };
@@ -1454,12 +1489,13 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
         kind: "run_segment",
         exerciseId: null,
         targets: rest,
-        reasons: block.position.deloadReason
-          ? [
-              { code: "reactive_deload", text: block.position.deloadReason },
-              ...reasons,
-            ]
-          : reasons,
+        reasons: [
+          ...(block.position.deloadReason
+            ? [{ code: "reactive_deload", text: block.position.deloadReason }]
+            : []),
+          ...(repeatLoads ? [repeatReason] : []),
+          ...reasons,
+        ],
       });
     } else {
       version = climbEngine.version;
@@ -1480,13 +1516,17 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       targets.push({
         kind: "climb_block",
         exerciseId: null,
-        targets: ctx.readiness === "red" ? { ...rest, held: true } : rest,
-        reasons: block.position.deloadReason
-          ? [
-              { code: "reactive_deload", text: block.position.deloadReason },
-              ...reasons,
-            ]
-          : reasons,
+        targets:
+          ctx.readiness === "red" || repeatLoads
+            ? { ...rest, held: true }
+            : rest,
+        reasons: [
+          ...(block.position.deloadReason
+            ? [{ code: "reactive_deload", text: block.position.deloadReason }]
+            : []),
+          ...(repeatLoads ? [repeatReason] : []),
+          ...reasons,
+        ],
       });
     }
 
