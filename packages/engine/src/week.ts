@@ -814,22 +814,8 @@ const liftKindOf = (key: string): LiftKind => {
 function classifyLiftLog(
   log: PlanLogs["lift"][number],
   input: WeekPlanInput,
-  prevWeekStart: string,
 ): { liftKind?: LiftKind; intent: Intent } {
   const liftSpecs = DEFAULT_WEEK.filter((s) => s.modality === "lift");
-  if (log.session.plannedSessionId) {
-    const byPlan = liftSpecs.find(
-      (s) =>
-        plannedSessionId(prevWeekStart, s.key) === log.session.plannedSessionId,
-    );
-    if (byPlan) {
-      const template = templateFor(input, byPlan.template);
-      return {
-        liftKind: liftKindOf(byPlan.key),
-        intent: template?.intent ?? "support",
-      };
-    }
-  }
   const loggedExercises = new Set(
     log.sets.filter((s) => !s.isWarmup).map((s) => s.exerciseId),
   );
@@ -840,7 +826,9 @@ function classifyLiftLog(
     if (!template) continue;
     let overlap = 0;
     for (const slot of template.slots) {
-      if (loggedExercises.has(slot.exerciseId)) overlap++;
+      if (slot.exerciseId !== null && loggedExercises.has(slot.exerciseId)) {
+        overlap++;
+      }
     }
     if (overlap > bestOverlap) {
       bestOverlap = overlap;
@@ -860,7 +848,6 @@ function recentHistoryFor(
   weekStart: string,
 ): RecentSession[] {
   const { logs } = input;
-  const prevWeekStart = addDays(weekStart, -7);
   const recent: RecentSession[] = [];
   const toDays = (date: string): 1 | 2 | 3 | null => {
     const diff = daysBetween(date, weekStart);
@@ -898,7 +885,7 @@ function recentHistoryFor(
     const daysBeforeMonday = toDays(log.session.localDate);
     if (!daysBeforeMonday) continue;
     if (!log.sets.some((s) => !s.isWarmup)) continue;
-    const { liftKind, intent } = classifyLiftLog(log, input, prevWeekStart);
+    const { liftKind, intent } = classifyLiftLog(log, input);
     recent.push({
       daysBeforeMonday,
       modality: "lift",
