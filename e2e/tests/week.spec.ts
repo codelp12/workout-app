@@ -107,6 +107,12 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
   await expect(
     confirmation.getByRole("checkbox", { name: "Legs B" }),
   ).toBeChecked();
+  // Earlier tests on the shared server may have moved another lift into the same slot.
+  for (const other of await confirmation
+    .getByRole("checkbox", { name: /^(?!Legs B$).+/ })
+    .all()) {
+    if (await other.isChecked()) await other.uncheck();
+  }
   await confirmation
     .getByRole("button", { name: "Combine 2 workouts", exact: true })
     .click();
