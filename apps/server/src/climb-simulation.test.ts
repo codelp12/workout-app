@@ -9,6 +9,7 @@ import {
   daysBetween,
   isTemplateModality,
   libraryExerciseId,
+  plannedSessionId,
   type ClimbDiscipline,
   type Onboarding,
   type Template,
@@ -18,7 +19,6 @@ import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   CLIMB_ENGINE_VERSION,
-  DEFAULT_WEEK,
   ENGINE_CONFIG,
   gradeAt,
   gradeIndex,
@@ -79,6 +79,7 @@ type LoggedAscent = {
 };
 
 type SimClimbItem = {
+  plannedSessionId: string;
   week: number;
   weekType: WeekType;
   date: string;
@@ -96,12 +97,6 @@ const idx = (discipline: ClimbDiscipline, grade: string) =>
   gradeIndex(discipline, grade)!;
 
 const weekStart = (week: number) => addDays(START, 7 * week);
-const climbSpecs = DEFAULT_WEEK.filter((spec) => spec.modality === "climb");
-const dateFor = (week: number, key: "limit" | "volume") =>
-  addDays(
-    weekStart(week),
-    climbSpecs.find((spec) => spec.key === key)!.weekday - 1,
-  );
 
 const sendProbability = (
   level: number,
@@ -327,6 +322,7 @@ function simulate(climber: Climber, weeks: number): Sim {
         }
       }
       climbs.push({
+        plannedSessionId: session.id,
         week,
         weekType: plan.week.type,
         date: session.date,
@@ -403,20 +399,20 @@ const simulations = climbers.map(({ name, climber }) => ({
   sim: simulate(climber, climber.race ? 16 : 24),
 }));
 
+const isLimitSession = (session: SimClimbItem) =>
+  session.plannedSessionId ===
+  plannedSessionId(weekStart(session.week), "limit");
+const isVolumeSession = (session: SimClimbItem) =>
+  session.plannedSessionId ===
+  plannedSessionId(weekStart(session.week), "volume");
 const limitSession = (sim: Sim, week: number) =>
   sim.climbs.find(
-    (session) =>
-      session.week === week && session.date === dateFor(week, "limit"),
+    (session) => session.week === week && isLimitSession(session),
   )!;
 const volumeSession = (sim: Sim, week: number) =>
   sim.climbs.find(
-    (session) =>
-      session.week === week && session.date === dateFor(week, "volume"),
+    (session) => session.week === week && isVolumeSession(session),
   )!;
-const isLimitSession = (session: SimClimbItem) =>
-  session.date === dateFor(session.week, "limit");
-const isVolumeSession = (session: SimClimbItem) =>
-  session.date === dateFor(session.week, "volume");
 const isRestricted = (session: SimClimbItem) =>
   session.weekType === "deload" ||
   session.weekType === "taper" ||
@@ -453,18 +449,15 @@ const unrestrictedLimits = (sim: Sim) =>
     .sort((a, b) => a.week - b.week);
 
 describe("climbing simulation (SPEC §5.6)", () => {
-  it("plans two climb sessions on the default days and does not make up missed weeks", () => {
-    const expectedDays = climbSpecs
-      .map((spec) => spec.weekday)
-      .sort((a, b) => a - b);
+  it("plans two climb sessions on distinct days each week and does not make up missed weeks", () => {
     for (const { name, sim } of simulations) {
       for (const { week } of sim.weeks) {
         const sessions = sim.climbs.filter((session) => session.week === week);
         expect(sessions, `${name} week ${week}`).toHaveLength(2);
         expect(
-          sessions.map((session) => session.date),
-          `${name} week ${week} dates`,
-        ).toEqual(expectedDays.map((day) => addDays(weekStart(week), day - 1)));
+          new Set(sessions.map((session) => session.date)).size,
+          `${name} week ${week} distinct dates`,
+        ).toBe(2);
       }
     }
 

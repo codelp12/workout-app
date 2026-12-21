@@ -57,6 +57,27 @@ export type EngineConfig = {
     /** Minimum sore days in the lookback window for Signal 4. */
     minSoreDays: number;
   };
+  /** Weekly scheduler penalty weights and search budget (SPEC §5.4). */
+  scheduler: {
+    /** High soft penalty (quality/long run after Legs, Legs after long run, limit climb on/after Pull, 3 key days in a row). */
+    highPenalty: number;
+    /** Medium soft penalty (run + Legs same day, volume climb on Pull, 2 consecutive key days). */
+    mediumPenalty: number;
+    /** Low soft penalty (easy run AM + Legs PM on the same day). */
+    lowPenalty: number;
+    /** Penalty for placing two lifts of the same movement group (Push/Pull/Legs) on consecutive days. */
+    sameLiftGroupConsecutive: number;
+    /** Bonus subtracted for placing the long run on the preferred day (weekend by default). */
+    preferredLongRunBonus: number;
+    /** Bonus subtracted for keeping the preferred lift-free day free of lifts. */
+    preferredLiftFreeBonus: number;
+    /** Number of distinct alternate schedules returned alongside the best plan. */
+    alternates: number;
+    /** Deterministic node budget before falling back to beam search. */
+    maxNodes: number;
+    /** Beam width for deterministic beam-search fallback. */
+    beamWidth: number;
+  };
   lift: {
     /** Smoothing weight for a session estimate above the current e1RM (§5.1). */
     alphaUp: number;
@@ -324,6 +345,17 @@ export const ENGINE_CONFIG: EngineConfig = {
     minLowReadinessDays: 3,
     sorenessMinLevel: 2,
     minSoreDays: 4,
+  },
+  scheduler: {
+    highPenalty: 100,
+    mediumPenalty: 35,
+    lowPenalty: 10,
+    sameLiftGroupConsecutive: 40,
+    preferredLongRunBonus: 20,
+    preferredLiftFreeBonus: 45,
+    alternates: 2,
+    maxNodes: 150_000,
+    beamWidth: 64,
   },
   lift: {
     alphaUp: 0.3,

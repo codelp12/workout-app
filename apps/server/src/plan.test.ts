@@ -77,14 +77,14 @@ describe("planCurrentWeek", () => {
     seedExercises(db, 0);
     seedTemplates(db, 0);
     ownerIn("America/New_York");
-    const now = Date.UTC(2026, 10, 4, 15); // Wed
+    const now = Date.UTC(2026, 10, 2, 15); // Mon
     planCurrentWeek(db, now);
     const runItems = () =>
       db
         .select()
         .from(plannedSession)
         .all()
-        .filter((s) => s.modality === "run" && s.date >= "2026-11-04")
+        .filter((s) => s.modality === "run" && s.date >= "2026-11-02")
         .map(
           (s) =>
             db
@@ -94,15 +94,16 @@ describe("planCurrentWeek", () => {
               .get()!.targets,
         );
     expect(runItems().every((t) => t.pace === null)).toBe(true);
-    // As if an older plan had made Friday's quality run intervals.
-    const friday = db
+    // As if an older plan had made the quality run intervals.
+    const qualityId = plannedSessionId("2026-11-02", "quality");
+    const quality = db
       .select()
       .from(plannedSession)
-      .all()
-      .find((s) => s.modality === "run" && s.date === "2026-11-06")!;
+      .where(eq(plannedSession.id, qualityId))
+      .get()!;
     db.update(plannedSession)
       .set({ workoutType: "intervals" })
-      .where(eq(plannedSession.id, friday.id))
+      .where(eq(plannedSession.id, quality.id))
       .run();
 
     db.update(settings)
@@ -125,13 +126,13 @@ describe("planCurrentWeek", () => {
       .run();
     expect(db.transaction((tx) => replanUpcoming(tx, now))).toBeGreaterThan(0);
     const items = runItems();
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(3);
     for (const t of items) expect(t.pace).not.toBeNull();
     expect(
       db
         .select()
         .from(plannedSession)
-        .where(eq(plannedSession.id, friday.id))
+        .where(eq(plannedSession.id, quality.id))
         .get()!.workoutType,
     ).toBe("threshold");
   });
@@ -249,27 +250,28 @@ describe("rollover through sync", () => {
     seedExercises(db, 0);
     seedTemplates(db, 0);
     ownerIn("America/New_York");
-    const tuesdayNow = Date.UTC(2026, 10, 3, 15); // Tue 2026-11-03 (Pull A + Limit climb)
-    expect(planCurrentWeek(db, tuesdayNow)).toBe(true);
+    const mondayNow = Date.UTC(2026, 10, 2, 15); // Mon 2026-11-02
+    expect(planCurrentWeek(db, mondayNow)).toBe(true);
 
     const climbId = plannedSessionId("2026-11-02", "limit");
-    expect(
-      db
-        .select()
-        .from(plannedSession)
-        .where(eq(plannedSession.id, climbId))
-        .get()!.workoutType,
-    ).toBe("limit");
+    const climbSession = db
+      .select()
+      .from(plannedSession)
+      .where(eq(plannedSession.id, climbId))
+      .get()!;
+    expect(climbSession.workoutType).toBe("limit");
+    const climbDate = climbSession.date;
+    const climbNow = Date.parse(`${climbDate}T15:00:00Z`);
 
     db.insert(readinessCheckin)
       .values({
-        id: readinessCheckinId("2026-11-03"),
+        id: readinessCheckinId(climbDate),
         userId: OWNER_USER_ID,
-        createdAt: tuesdayNow,
-        updatedAt: tuesdayNow,
+        createdAt: climbNow,
+        updatedAt: climbNow,
         deletedAt: null,
         serverSeq: 99,
-        date: "2026-11-03",
+        date: climbDate,
         sleep: 2,
         energy: 2,
         soreness: { legs: 1, upperPush: 1, upperPull: 1, forearmsFingers: 1 },
@@ -283,7 +285,7 @@ describe("rollover through sync", () => {
       .run();
 
     expect(
-      db.transaction((tx) => replanUpcoming(tx, tuesdayNow)),
+      db.transaction((tx) => replanUpcoming(tx, climbNow)),
     ).toBeGreaterThan(0);
 
     const updatedClimb = db

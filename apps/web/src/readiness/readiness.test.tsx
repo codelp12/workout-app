@@ -254,21 +254,22 @@ describe("Today readiness check-in UI", () => {
   });
 
   it("updates today's planned climb locally when accepting red pain and reverts on override", async () => {
-    const tuesday = addDays(weekStartOf(today), 1);
-    const tuesdayMs = Date.parse(`${tuesday}T15:00:00Z`);
+    const monday = weekStartOf(today);
+    const mondayMs = Date.parse(`${monday}T15:00:00Z`);
     await localDb.rows("week").clear();
     await localDb.rows("planned_session").clear();
     await localDb.rows("planned_item").clear();
-    await planProvisionalWeek(localDb, tuesdayMs);
+    await planProvisionalWeek(localDb, mondayMs);
 
-    const climbId = plannedSessionId(weekStartOf(tuesday), "limit");
-    expect(
-      (await localDb.rows("planned_session").get(climbId))?.workoutType,
-    ).toBe("limit");
+    const climbId = plannedSessionId(monday, "limit");
+    const climbSession = await localDb.rows("planned_session").get(climbId);
+    expect(climbSession?.workoutType).toBe("limit");
+    const climbDate = climbSession!.date;
+    const climbMs = Date.parse(`${climbDate}T15:00:00Z`);
 
     await saveReadinessCheckin(
       {
-        date: tuesday,
+        date: climbDate,
         sleep: 3,
         energy: 3,
         soreness: { legs: 0, upperPush: 0, upperPull: 0, forearmsFingers: 0 },
@@ -279,14 +280,14 @@ describe("Today readiness check-in UI", () => {
         bodyweight: null,
       },
       localDb,
-      tuesdayMs,
+      climbMs,
     );
     // Advisory only until accepted.
     expect(
       (await localDb.rows("planned_session").get(climbId))?.workoutType,
     ).toBe("limit");
 
-    await recordSuggestionAction(tuesday, "accepted", localDb, tuesdayMs + 1);
+    await recordSuggestionAction(climbDate, "accepted", localDb, climbMs + 1);
     expect(
       (await localDb.rows("planned_session").get(climbId))?.workoutType,
     ).toBe("volume");
@@ -294,7 +295,7 @@ describe("Today readiness check-in UI", () => {
       "recovery",
     );
 
-    await recordSuggestionAction(tuesday, "overridden", localDb, tuesdayMs + 2);
+    await recordSuggestionAction(climbDate, "overridden", localDb, climbMs + 2);
     expect(
       (await localDb.rows("planned_session").get(climbId))?.workoutType,
     ).toBe("limit");

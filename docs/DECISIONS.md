@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-21: Weekly scheduler engine (#244)
+
+- **Pure, deterministic weekly scheduler (`packages/engine/src/scheduler.ts`, `scheduleWeek`) replaces fixed `DEFAULT_WEEK` placement in `planWeek`.** Lifting sessions derive their `intent` and `intensityClass` from the owner's templates; race week pins the long-run slot to race day and converts post-race runs to easy; trailing 72-hour logs feed `recentHistory` so Monday respects Sunday's Legs/Long Run/Pull/Key sessions. (§5.4)
+- **Weekday-first branch-and-bound with exact O(1) per-day slot pairing and deterministic beam fallback:** searching weekdays (`0..6`) and assigning AM/PM optimally per day eliminates `2^7` slot symmetry while keeping all hard constraints exact (`≤2/day`, `≤1/modality/day`, separate AM/PM slots, availability + `gym` for climbs, and `≥1` day/week with 0 sessions or 1 easy session). A deterministic `maxNodes` budget (`150,000`, no clock reads inside `packages/engine`) falls back to deterministic beam search (`beamWidth = 64`), returning `best` + 2 distinct alternates with a one-line explanation per session well under 300 ms. (§5.4)
+- **Default soft-constraint weights in `ENGINE_CONFIG.scheduler` (for owner sign-off):** `highPenalty = 100` (quality/long run within 24h after Legs, Legs day after long run, limit climb on/after Pull, 3 consecutive key days), `mediumPenalty = 35` (run + Legs same day, volume climb on Pull, 2 consecutive key days), `lowPenalty = 10` (easy AM run + Legs PM), `sameLiftGroupConsecutive = 40`, `preferredLongRunBonus = 20` (default weekend; explicit `longRunDay` uses `>= mediumPenalty + 5`), `preferredLiftFreeBonus = 45` (when `liftFreeDay` is set). (§5.4)
+
 ## 2026-12-20: Reactive deloads on the global calendar (#243)
 
 - **Four reactive-deload signals live in `packages/engine/src/deload.ts` (`assessReactiveDeload`), with all thresholds in `ENGINE_CONFIG.deload`:**
