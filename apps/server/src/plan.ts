@@ -9,6 +9,7 @@ import {
 import {
   addDays,
   defaultSettings,
+  liftCombinations,
   localDateAt,
   normalizeEquipment,
   SETTINGS_ID,
@@ -26,6 +27,7 @@ import {
   exercise,
   plannedItem,
   plannedSession,
+  planOverride,
   readinessCheckin,
   runLog,
   sessionLog,
@@ -122,20 +124,37 @@ function planInput(
     .filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
   const checkins = tx.select().from(readinessCheckin).all();
   const allLogs = tx.select().from(sessionLog).all();
-  const liveLoggedIds = new Set(
+  const allSets = tx.select().from(setLog).all();
+  const finishedIds = new Set(
     allLogs
-      .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
+      .filter(
+        (l) =>
+          l.deletedAt === null &&
+          l.endedAt !== null &&
+          l.plannedSessionId !== null,
+      )
       .map((l) => l.plannedSessionId!),
   );
-  const prevWeekMissed = tx
+  const prevSessions = tx
     .select()
     .from(plannedSession)
     .where(eq(plannedSession.weekId, weekId(addDays(weekStart, -7))))
     .all()
-    .filter(
-      (s) =>
-        s.deletedAt === null && s.status !== "done" && !liveLoggedIds.has(s.id),
-    ).length;
+    .filter((s) => s.deletedAt === null);
+  const combinations = liftCombinations(
+    tx.select().from(planOverride).all(),
+    prevSessions,
+    allLogs,
+    allSets,
+  );
+  for (const [primary, others] of combinations) {
+    if (finishedIds.has(primary)) {
+      for (const other of others) finishedIds.add(other);
+    }
+  }
+  const prevWeekMissed = prevSessions.filter(
+    (s) => s.status !== "done" && !finishedIds.has(s.id),
+  ).length;
   return {
     weekStart,
     now,

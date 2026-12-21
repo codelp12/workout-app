@@ -7,6 +7,7 @@ import {
 import {
   addDays,
   defaultSettings,
+  liftCombinations,
   localDateAt,
   normalizeEquipment,
   SETTINGS_ID,
@@ -46,6 +47,7 @@ export function planProvisionalWeek(
     "run_log",
     "ascent",
     "readiness_checkin",
+    "plan_override",
   ] as const;
   return db.transaction(
     "rw",
@@ -68,20 +70,34 @@ export function planProvisionalWeek(
       ).filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
       const checkins = await db.rows("readiness_checkin").toArray();
       const allLogs = await db.rows("session_log").toArray();
-      const liveLoggedIds = new Set(
+      const allSets = await db.rows("set_log").toArray();
+      const finishedIds = new Set(
         allLogs
-          .filter((l) => l.deletedAt === null && l.plannedSessionId !== null)
+          .filter(
+            (l) =>
+              l.deletedAt === null &&
+              l.endedAt !== null &&
+              l.plannedSessionId !== null,
+          )
           .map((l) => l.plannedSessionId!),
       );
       const prevWeekId = weekId(addDays(weekStart, -7));
-      const previousWeekMissed = (
+      const prevSessions = (
         await db.rows("planned_session").toArray()
-      ).filter(
-        (s) =>
-          s.deletedAt === null &&
-          s.weekId === prevWeekId &&
-          s.status !== "done" &&
-          !liveLoggedIds.has(s.id),
+      ).filter((s) => s.deletedAt === null && s.weekId === prevWeekId);
+      const combinations = liftCombinations(
+        await db.rows("plan_override").toArray(),
+        prevSessions,
+        allLogs,
+        allSets,
+      );
+      for (const [primary, others] of combinations) {
+        if (finishedIds.has(primary)) {
+          for (const other of others) finishedIds.add(other);
+        }
+      }
+      const previousWeekMissed = prevSessions.filter(
+        (s) => s.status !== "done" && !finishedIds.has(s.id),
       ).length;
       const plan = planWeek({
         weekStart,
