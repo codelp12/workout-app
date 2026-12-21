@@ -1171,6 +1171,29 @@ describe("block calendar", () => {
     );
   });
 
+  it("carries Sunday Pull and Legs lift history into Monday scheduling protections", () => {
+    const sunday = addDays(MONDAY, -1);
+    const afterPull = weekAt(0, {
+      logs: logs(lifted(sunday, "pull_a", 5, { load: 40 })),
+    });
+    const mondayAfterPull = afterPull.schedule.best.placements.filter(
+      (p) => p.weekday === 1,
+    );
+    expect(mondayAfterPull.some((p) => p.key === "limit")).toBe(false);
+    expect(mondayAfterPull.some((p) => p.key.startsWith("pull"))).toBe(false);
+
+    const afterLegs = weekAt(0, {
+      logs: logs(lifted(sunday, "legs_a", 5, { load: 60 })),
+    });
+    const mondayAfterLegs = afterLegs.schedule.best.placements.filter(
+      (p) => p.weekday === 1,
+    );
+    expect(
+      mondayAfterLegs.some((p) => p.key === "quality" || p.key === "long"),
+    ).toBe(false);
+    expect(mondayAfterLegs.some((p) => p.key.startsWith("legs"))).toBe(false);
+  });
+
   it("starts the next block from e1RM after a logged deload", () => {
     const onboarding: Onboarding = {
       completedAt: Date.parse("2026-10-01T00:00:00Z"),

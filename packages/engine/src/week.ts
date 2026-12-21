@@ -806,7 +806,56 @@ const liftKindOf = (key: string): LiftKind => {
   return "legs";
 };
 
-function recentHistoryFor(logs: PlanLogs, weekStart: string): RecentSession[] {
+function classifyLiftLog(
+  log: PlanLogs["lift"][number],
+  input: WeekPlanInput,
+  prevWeekStart: string,
+): { liftKind?: LiftKind; intent: Intent } {
+  const liftSpecs = DEFAULT_WEEK.filter((s) => s.modality === "lift");
+  if (log.session.plannedSessionId) {
+    const byPlan = liftSpecs.find(
+      (s) =>
+        plannedSessionId(prevWeekStart, s.key) === log.session.plannedSessionId,
+    );
+    if (byPlan) {
+      const template = templateFor(input, byPlan.template);
+      return {
+        liftKind: liftKindOf(byPlan.key),
+        intent: template?.intent ?? "support",
+      };
+    }
+  }
+  const loggedExercises = new Set(
+    log.sets.filter((s) => !s.isWarmup).map((s) => s.exerciseId),
+  );
+  let bestSpec: (typeof liftSpecs)[number] | null = null;
+  let bestOverlap = 0;
+  for (const spec of liftSpecs) {
+    const template = templateFor(input, spec.template);
+    if (!template) continue;
+    let overlap = 0;
+    for (const slot of template.slots) {
+      if (loggedExercises.has(slot.exerciseId)) overlap++;
+    }
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestSpec = spec;
+    }
+  }
+  if (!bestSpec) return { intent: "support" };
+  const template = templateFor(input, bestSpec.template);
+  return {
+    liftKind: liftKindOf(bestSpec.key),
+    intent: template?.intent ?? "support",
+  };
+}
+
+function recentHistoryFor(
+  input: WeekPlanInput,
+  weekStart: string,
+): RecentSession[] {
+  const { logs } = input;
+  const prevWeekStart = addDays(weekStart, -7);
   const recent: RecentSession[] = [];
   const toDays = (date: string): 1 | 2 | 3 | null => {
     const diff = daysBetween(date, weekStart);
@@ -844,10 +893,12 @@ function recentHistoryFor(logs: PlanLogs, weekStart: string): RecentSession[] {
     const daysBeforeMonday = toDays(log.session.localDate);
     if (!daysBeforeMonday) continue;
     if (!log.sets.some((s) => !s.isWarmup)) continue;
+    const { liftKind, intent } = classifyLiftLog(log, input, prevWeekStart);
     recent.push({
       daysBeforeMonday,
       modality: "lift",
-      intent: "support",
+      ...(liftKind ? { liftKind } : {}),
+      intent,
     });
   }
   return recent;
@@ -1124,7 +1175,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     availability: settings.availability,
     longRunDay: settings.longRunDay ?? null,
     liftFreeDay: settings.liftFreeDay ?? null,
-    recentHistory: recentHistoryFor(input.logs, weekStart),
+    recentHistory: recentHistoryFor(input, weekStart),
     pinned: raceDay !== null ? [{ key: "long", weekday: raceDay }] : [],
     config,
   });
