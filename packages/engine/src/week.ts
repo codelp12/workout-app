@@ -825,24 +825,31 @@ function classifyLiftLog(
   const loggedExercises = new Set(
     log.sets.filter((s) => !s.isWarmup).map((s) => s.exerciseId),
   );
-  const byKind = new Map<LiftKind, Intent>();
+  const byKind = new Map<LiftKind, { overlap: number; intent: Intent }>();
   for (const spec of liftSpecs) {
     const template = templateFor(input, spec.template);
     if (!template) continue;
-    const matched = template.slots.some(
-      (slot) =>
-        slot.exerciseId !== null && loggedExercises.has(slot.exerciseId),
-    );
-    if (!matched) continue;
+    let overlap = 0;
+    for (const slot of template.slots) {
+      if (slot.exerciseId !== null && loggedExercises.has(slot.exerciseId)) {
+        overlap++;
+      }
+    }
+    if (overlap === 0) continue;
     const kind = liftKindOf(spec.key);
     const intent = template.intent;
     const prev = byKind.get(kind);
-    if (!prev || INTENT_RANK[intent] > INTENT_RANK[prev]) {
-      byKind.set(kind, intent);
+    if (
+      !prev ||
+      overlap > prev.overlap ||
+      (overlap === prev.overlap &&
+        INTENT_RANK[intent] > INTENT_RANK[prev.intent])
+    ) {
+      byKind.set(kind, { overlap, intent });
     }
   }
   if (byKind.size === 0) return [{ intent: "support" }];
-  return Array.from(byKind, ([liftKind, intent]) => ({ liftKind, intent }));
+  return Array.from(byKind, ([liftKind, { intent }]) => ({ liftKind, intent }));
 }
 
 function recentHistoryFor(
