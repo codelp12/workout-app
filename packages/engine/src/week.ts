@@ -85,6 +85,13 @@ import {
   type Reason,
 } from "./types.js";
 import type { DailyReadiness, ReadinessEntry } from "./readiness.js";
+import {
+  scheduleWeek,
+  type LiftKind,
+  type RecentSession,
+  type ScheduleResult,
+  type SchedulerSession,
+} from "./scheduler.js";
 
 /** Stored as `engineVersion` on generated blocks and weeks. */
 export const PLAN_VERSION = "plan-7";
@@ -417,6 +424,8 @@ export type WeekPlanInput = {
   pain?: readonly PainFlag[];
   /** Per-date readiness and pain flags applied to that day's sessions (§5.5). */
   dailyReadiness?: Readonly<Record<string, DailyReadiness>>;
+  /** Saved calendar dates for an existing week's sessions, keyed by plannedSessionId. */
+  existingDates?: Readonly<Record<string, string>>;
   /** Live readiness check-ins (for reactive deload signals across trailing 7–28 days). */
   checkins?: readonly (ReadinessEntry & Live)[];
   /** The owner's local date at onboarding, which dates the setup climbing grades. */
@@ -429,7 +438,9 @@ export type WeekPlanInput = {
     Settings,
     "weightUnit" | "distanceUnit" | "equipment" | "availability" | "onboarding"
   > &
-    Partial<Pick<Settings, "dietPhase" | "goals">>;
+    Partial<
+      Pick<Settings, "dietPhase" | "goals" | "longRunDay" | "liftFreeDay">
+    >;
   templates: readonly Template[];
   exercises: readonly PlanExercise[];
   logs: PlanLogs;
@@ -448,6 +459,8 @@ export type WeekPlan = {
   sessions: UpsertData<"planned_session">[];
   items: UpsertData<"planned_item">[];
   decisions: EngineDecision[];
+  /** Best schedule plus alternates and one-line explanations (SPEC §5.4). */
+  schedule: ScheduleResult;
 };
 
 export type EngineDecision = {
@@ -726,6 +739,7 @@ type PlannedSlot = {
  */
 function planSlots(
   input: WeekPlanInput,
+  scheduledSpecs: readonly SessionSpec[],
   lift: LiftEngineState,
   position: BlockPosition,
   ctxFor: (date: string) => EngineContext,
@@ -735,11 +749,14 @@ function planSlots(
   const keys: string[] = [];
   const schemes: ReturnType<typeof weekScheme>[] = [];
   const requests: RampRequest[] = [];
-  for (const spec of DEFAULT_WEEK) {
+  for (const spec of scheduledSpecs) {
     if (spec.modality !== "lift") continue;
     const template = templateFor(input, spec.template);
     if (!template) continue;
-    const ctx = ctxFor(addDays(input.weekStart, spec.weekday - 1));
+    const date =
+      input.existingDates?.[plannedSessionId(input.weekStart, spec.key)] ??
+      addDays(input.weekStart, spec.weekday - 1);
+    const ctx = ctxFor(date);
     const resolved = resolveSlots(
       template.slots,
       input.exercises,
@@ -787,6 +804,162 @@ const templateFor = (input: WeekPlanInput, key: string) =>
   input.templates.find(
     (t) => t.id === defaultTemplateId(key) && t.deletedAt === null,
   );
+
+const liftKindOf = (key: string): LiftKind => {
+  if (key.startsWith("push")) return "push";
+  if (key.startsWith("pull")) return "pull";
+  return "legs";
+};
+
+const INTENT_RANK: Record<Intent, number> = {
+  recovery: 0,
+  support: 1,
+  key: 2,
+};
+
+function classifyLiftLog(
+  log: PlanLogs["lift"][number],
+  input: WeekPlanInput,
+): { liftKind?: LiftKind; intent: Intent }[] {
+  const liftSpecs = DEFAULT_WEEK.filter((s) => s.modality === "lift");
+  const loggedExercises = new Set(
+    log.sets.filter((s) => !s.isWarmup).map((s) => s.exerciseId),
+  );
+  const byKind = new Map<LiftKind, { overlap: number; intent: Intent }>();
+  for (const spec of liftSpecs) {
+    const template = templateFor(input, spec.template);
+    if (!template) continue;
+    let overlap = 0;
+    for (const slot of template.slots) {
+      if (slot.exerciseId !== null && loggedExercises.has(slot.exerciseId)) {
+        overlap++;
+      }
+    }
+    if (overlap === 0) continue;
+    const kind = liftKindOf(spec.key);
+    const intent = template.intent;
+    const prev = byKind.get(kind);
+    if (
+      !prev ||
+      overlap > prev.overlap ||
+      (overlap === prev.overlap &&
+        INTENT_RANK[intent] > INTENT_RANK[prev.intent])
+    ) {
+      byKind.set(kind, { overlap, intent });
+    }
+  }
+  if (byKind.size === 0) return [{ intent: "support" }];
+  return Array.from(byKind, ([liftKind, { intent }]) => ({ liftKind, intent }));
+}
+
+function recentHistoryFor(
+  input: WeekPlanInput,
+  weekStart: string,
+): RecentSession[] {
+  const { logs } = input;
+  const recent: RecentSession[] = [];
+  const toDays = (date: string): 1 | 2 | 3 | null => {
+    const diff = daysBetween(date, weekStart);
+    return diff === 1 || diff === 2 || diff === 3 ? diff : null;
+  };
+  for (const log of logs.run) {
+    const daysBeforeMonday = toDays(log.session.localDate);
+    if (!daysBeforeMonday) continue;
+    const type = log.run.workoutType;
+    const runKind =
+      type === "long"
+        ? "long"
+        : type === "threshold" || type === "intervals" || type === "time_trial"
+          ? "quality"
+          : "easy";
+    recent.push({
+      daysBeforeMonday,
+      modality: "run",
+      runKind,
+      intent: runKind === "easy" ? "support" : "key",
+    });
+  }
+  for (const log of logs.climb) {
+    const daysBeforeMonday = toDays(log.session.localDate);
+    if (!daysBeforeMonday) continue;
+    const climbKind = log.workoutType ?? "volume";
+    recent.push({
+      daysBeforeMonday,
+      modality: "climb",
+      climbKind,
+      intent: climbKind === "limit" ? "key" : "support",
+    });
+  }
+  for (const log of logs.lift) {
+    const daysBeforeMonday = toDays(log.session.localDate);
+    if (!daysBeforeMonday) continue;
+    if (!log.sets.some((s) => !s.isWarmup)) continue;
+    for (const { liftKind, intent } of classifyLiftLog(log, input)) {
+      recent.push({
+        daysBeforeMonday,
+        modality: "lift",
+        ...(liftKind ? { liftKind } : {}),
+        intent,
+      });
+    }
+  }
+  return recent;
+}
+
+function buildSchedulerSessions(
+  input: WeekPlanInput,
+  raceDay: number | null,
+): SchedulerSession[] {
+  return DEFAULT_WEEK.map((spec): SchedulerSession => {
+    if (spec.modality === "lift") {
+      const template = templateFor(input, spec.template);
+      return {
+        key: spec.key,
+        modality: "lift",
+        liftKind: liftKindOf(spec.key),
+        intent: template?.intent ?? "support",
+        intensityClass: template?.intensityClass ?? "moderate",
+        requiresGym: false,
+        label: template?.name ?? spec.key,
+      };
+    }
+    if (spec.modality === "run") {
+      const runKind =
+        spec.key === "long" && raceDay !== null
+          ? "race"
+          : spec.workoutType === "easy"
+            ? "easy"
+            : spec.workoutType === "long"
+              ? "long"
+              : "quality";
+      return {
+        key: spec.key,
+        modality: "run",
+        runKind,
+        intent: spec.intent,
+        intensityClass: runKind === "easy" ? "light" : "heavy",
+        requiresGym: false,
+        label:
+          runKind === "race"
+            ? "race"
+            : runKind === "long"
+              ? "long run"
+              : runKind === "quality"
+                ? "quality run"
+                : "easy run",
+      };
+    }
+    return {
+      key: spec.key,
+      modality: "climb",
+      climbKind: spec.workoutType,
+      intent: spec.intent,
+      intensityClass: spec.workoutType === "limit" ? "heavy" : "moderate",
+      requiresGym: true,
+      label: spec.workoutType === "limit" ? "limit climb" : "volume climb",
+    };
+  });
+}
 
 /** How many past weeks the run engine looks back over. */
 const RUN_HISTORY_WEEKS = 6;
@@ -999,26 +1172,44 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
   const runPlan = planRunsFor(input.readiness ?? "green", input.pain ?? []);
   const raceRun = runPlan.race;
   const raceDay = raceRun && race ? isoWeekday(race.race.date) : null;
-  const longDay =
-    DEFAULT_WEEK.find((s) => s.modality === "run" && s.key === "long")
-      ?.weekday ?? 7;
+  const schedule = scheduleWeek({
+    sessions: buildSchedulerSessions(input, raceDay),
+    availability: settings.availability,
+    longRunDay: settings.longRunDay ?? null,
+    liftFreeDay: settings.liftFreeDay ?? null,
+    recentHistory: recentHistoryFor(input, weekStart),
+    pinned: raceDay !== null ? [{ key: "long", weekday: raceDay }] : [],
+    config,
+  });
+  const specByKey = new Map(DEFAULT_WEEK.map((s) => [s.key, s]));
   /**
-   * In race week the race takes the long run's place on race day, a run
-   * already on that day moves to the long run's day, and runs after the race
-   * are easy.
+   * Maps the scheduler's placements back onto SessionSpecs; in race week the
+   * race takes the pinned long run's slot on race day and runs after race day
+   * become easy.
    */
-  const raceWeekSpec = (spec: SessionSpec): SessionSpec => {
-    if (raceDay === null || spec.modality !== "run") return spec;
-    if (spec.key === "long") return { ...spec, weekday: raceDay };
-    const weekday = spec.weekday === raceDay ? longDay : spec.weekday;
-    return {
-      ...spec,
-      weekday,
-      ...(weekday > raceDay
-        ? { workoutType: "easy" as const, intent: "support" as const }
-        : {}),
-    };
-  };
+  const scheduledSpecs: SessionSpec[] = schedule.best.placements.flatMap(
+    (p) => {
+      const base = specByKey.get(p.key);
+      if (!base) return [];
+      if (
+        raceDay !== null &&
+        base.modality === "run" &&
+        base.key !== "long" &&
+        p.weekday > raceDay
+      ) {
+        return [
+          {
+            ...base,
+            weekday: p.weekday,
+            slot: p.slot,
+            workoutType: "easy" as const,
+            intent: "support" as const,
+          },
+        ];
+      }
+      return [{ ...base, weekday: p.weekday, slot: p.slot }];
+    },
+  );
   let climb = climbEngine.initState(
     settings.onboarding,
     input.onboardingDate ?? null,
@@ -1042,21 +1233,27 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       pain: day?.pain ?? input.pain ?? [],
     };
   };
-  const slots = planSlots(input, liftState, position, ctxFor, config);
+  const slots = planSlots(
+    input,
+    scheduledSpecs,
+    liftState,
+    position,
+    ctxFor,
+    config,
+  );
   const byId = new Map(input.exercises.map((e) => [e.id, e]));
   const liftDates = input.logs.lift
     .filter((l) => l.sets.some((s) => !s.isWarmup))
     .map((l) => l.session.localDate);
 
-  const taken = new Set<string>();
   const sessions: UpsertData<"planned_session">[] = [];
   const items: UpsertData<"planned_item">[] = [];
   const decisions: EngineDecision[] = [];
 
-  for (const defaultSpec of DEFAULT_WEEK) {
-    const spec = raceWeekSpec(defaultSpec);
-    const date = addDays(weekStart, spec.weekday - 1);
+  for (const spec of scheduledSpecs) {
     const id = plannedSessionId(weekStart, spec.key);
+    const date =
+      input.existingDates?.[id] ?? addDays(weekStart, spec.weekday - 1);
     const ctx = ctxFor(date);
     const targets: {
       kind: PlannedItemKind;
@@ -1300,7 +1497,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       deletedAt: null,
       weekId: week.id,
       date,
-      slot: place(spec, date, settings.availability, taken),
+      slot: spec.slot,
       modality: spec.modality,
       workoutType,
       templateId,
@@ -1335,21 +1532,6 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
     sessions,
     items,
     decisions,
+    schedule,
   };
-}
-
-/** The spec's slot, or the day's other slot if only that one is free and available. */
-function place(
-  spec: SessionSpec,
-  date: string,
-  availability: Settings["availability"],
-  taken: Set<string>,
-): DaySlot {
-  const day = availability.find((d) => d.weekday === spec.weekday);
-  const free = (slot: DaySlot) =>
-    !taken.has(`${date}:${slot}`) && (day ? day[slot] : true);
-  const other: DaySlot = spec.slot === "am" ? "pm" : "am";
-  const slot = !free(spec.slot) && free(other) ? other : spec.slot;
-  taken.add(`${date}:${slot}`);
-  return slot;
 }

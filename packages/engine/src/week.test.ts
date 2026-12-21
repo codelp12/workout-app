@@ -120,14 +120,28 @@ describe("planWeek", () => {
     const counts = (modality: string) =>
       plan.sessions.filter((s) => s.modality === modality).length;
     expect([counts("lift"), counts("run"), counts("climb")]).toEqual([6, 3, 2]);
+    let easyOrRestDays = 0;
     for (let day = 0; day < 7; day++) {
       const date = addDays(MONDAY, day);
       const today = plan.sessions.filter((s) => s.date === date);
       expect(today.length).toBeLessThanOrEqual(2);
       expect(new Set(today.map((s) => s.modality)).size).toBe(today.length);
       expect(new Set(today.map((s) => s.slot)).size).toBe(today.length);
+      if (
+        today.length === 0 ||
+        (today.length === 1 &&
+          (today[0]!.workoutType === "easy" ||
+            today[0]!.workoutType === "legs_b"))
+      ) {
+        easyOrRestDays++;
+      }
     }
-    expect(plan.sessions.map((s) => isoWeekday(s.date))).not.toContain(4);
+    expect(easyOrRestDays).toBeGreaterThanOrEqual(1);
+    expect(plan.schedule.best.placements).toHaveLength(11);
+    expect(plan.schedule.alternates).toHaveLength(2);
+    expect(
+      plan.schedule.best.placements.every((p) => p.explanation.length > 0),
+    ).toBe(true);
   });
 
   it("starts a block and gives every item targets and a reason", () => {
@@ -381,11 +395,7 @@ describe("planWeek", () => {
     ]);
     const quality = (p: typeof plan) =>
       p.sessions.find(
-        (s) =>
-          s.id.length &&
-          s.modality === "run" &&
-          s.intent === "key" &&
-          isoWeekday(s.date) === 5,
+        (s) => s.id === plannedSessionId(p.week.startDate, "quality"),
       )?.workoutType;
     // No race or time trial yet, so the quality slot is a fitness check.
     expect([plan, ...weeks.slice(0, 1)].map(quality)).toEqual([
@@ -719,16 +729,12 @@ describe("planWeek", () => {
     );
     expect(
       after.sessions.find(
-        (s) =>
-          s.modality === "run" &&
-          s.intent === "key" &&
-          isoWeekday(s.date) === 5,
+        (s) => s.id === plannedSessionId(after.week.startDate, "quality"),
       )?.workoutType,
     ).toBe("threshold");
     const next = planWeek(input({ logs, settings: withSetup(datedSetup()) }));
     const quality = next.sessions.find(
-      (s) =>
-        s.modality === "run" && s.intent === "key" && isoWeekday(s.date) === 5,
+      (s) => s.id === plannedSessionId(next.week.startDate, "quality"),
     );
     expect(quality?.workoutType).toBe("intervals");
   });
@@ -789,10 +795,7 @@ describe("planWeek", () => {
     };
     const quality = (week: ReturnType<typeof planWeek>) =>
       week.sessions.find(
-        (s) =>
-          s.modality === "run" &&
-          s.intent === "key" &&
-          isoWeekday(s.date) === 5,
+        (s) => s.id === plannedSessionId(week.week.startDate, "quality"),
       )?.workoutType;
     const easyPace = (p: ReturnType<typeof planFrom>) =>
       (p.targetsOf("easy")?.pace as { min: number }).min;
@@ -1166,6 +1169,46 @@ describe("block calendar", () => {
     expect(planned.reasons[0]).toContain(
       `${variation.name} in place of ${exercisesWithVariation.find((exercise) => exercise.id === exerciseId)!.name}`,
     );
+  });
+
+  it("carries Sunday Pull and Legs lift history into Monday scheduling protections", () => {
+    const sunday = addDays(MONDAY, -1);
+    const afterPull = weekAt(0, {
+      logs: logs(lifted(sunday, "pull_a", 5, { load: 40 })),
+    });
+    const mondayAfterPull = afterPull.schedule.best.placements.filter(
+      (p) => p.weekday === 1,
+    );
+    expect(mondayAfterPull.some((p) => p.key === "limit")).toBe(false);
+    expect(mondayAfterPull.some((p) => p.key.startsWith("pull"))).toBe(false);
+
+    const afterLegs = weekAt(0, {
+      logs: logs(lifted(sunday, "legs_a", 5, { load: 60 })),
+    });
+    const mondayAfterLegs = afterLegs.schedule.best.placements.filter(
+      (p) => p.weekday === 1,
+    );
+    expect(
+      mondayAfterLegs.some((p) => p.key === "quality" || p.key === "long"),
+    ).toBe(false);
+    expect(mondayAfterLegs.some((p) => p.key.startsWith("legs"))).toBe(false);
+
+    const pushLog = lifted(sunday, "push_b", 5, { load: 30 });
+    const pullLog = lifted(sunday, "pull_a", 5, { load: 40 });
+    const combinedSunday = {
+      session: pushLog.session,
+      sets: [...pushLog.sets, ...pullLog.sets],
+    };
+    const afterCombined = weekAt(0, { logs: logs(combinedSunday) });
+    const mondayAfterCombined = afterCombined.schedule.best.placements.filter(
+      (p) => p.weekday === 1,
+    );
+    expect(mondayAfterCombined.some((p) => p.key === "limit")).toBe(false);
+    expect(
+      mondayAfterCombined.some(
+        (p) => p.key.startsWith("push") || p.key.startsWith("pull"),
+      ),
+    ).toBe(false);
   });
 
   it("starts the next block from e1RM after a logged deload", () => {
@@ -1648,17 +1691,26 @@ describe("block calendar", () => {
   });
 
   it("lightens the first session back after a layoff", () => {
+    const firstLiftKey = planWeek(input())
+      .sessions.filter((s) => s.modality === "lift")
+      .sort((a, b) => a.date.localeCompare(b.date))[0]!.workoutType;
+    const secondLiftKey = planWeek(input())
+      .sessions.filter((s) => s.modality === "lift")
+      .sort((a, b) => a.date.localeCompare(b.date))[1]!.workoutType;
+    const firstLiftDate = planWeek(input()).sessions.find(
+      (s) => s.workoutType === firstLiftKey,
+    )!.date;
     const after = (days: number) =>
       planWeek(
         input({
           logs: logs(
-            lifted(addDays(MONDAY, -days), "push_a", 10),
-            lifted(addDays(MONDAY, -days), "legs_b", 10),
+            lifted(addDays(firstLiftDate, -days), firstLiftKey, 10),
+            lifted(addDays(firstLiftDate, -days), secondLiftKey, 10),
           ),
         }),
       );
     const loads = (plan: WeekPlan) =>
-      ["push_a", "legs_b"].map(
+      [firstLiftKey, secondLiftKey].map(
         (key) => (item(plan, key).targets.load as { value: number }).value,
       );
     expect(loads(after(6))).toEqual([50, 50]);
@@ -1666,7 +1718,7 @@ describe("block calendar", () => {
     expect(loads(after(13))).toEqual([45, 50]);
     expect(loads(after(14))).toEqual([45, 50]);
     expect(loads(after(20))).toEqual([45, 50]);
-    expect(item(after(20), "push_a").reasons).toContain(
+    expect(item(after(20), firstLiftKey).reasons).toContain(
       "20 days since your last lift: 10% lighter for your first session back.",
     );
   });
@@ -1674,9 +1726,13 @@ describe("block calendar", () => {
   it.each([10, 20])(
     "holds accessory progression and explains a %s-day layoff",
     (gap) => {
-      const date = addDays(MONDAY, -gap);
-      const mainLog = lifted(date, "push_a", 10);
-      const accessoryId = slotId("push_a", 1);
+      const firstLiftSession = planWeek(input())
+        .sessions.filter((s) => s.modality === "lift")
+        .sort((a, b) => a.date.localeCompare(b.date))[0]!;
+      const firstLiftKey = firstLiftSession.workoutType;
+      const date = addDays(firstLiftSession.date, -gap);
+      const mainLog = lifted(date, firstLiftKey, 10);
+      const accessoryId = slotId(firstLiftKey, 1);
       const accessorySets = Array.from({ length: 3 }, (_, index) => ({
         exerciseId: accessoryId,
         index,
@@ -1704,8 +1760,8 @@ describe("block calendar", () => {
         },
       };
       const plan = planWeek(input({ logs: logs(log) }));
-      const main = item(plan, "push_a");
-      const accessory = item(plan, "push_a", 1);
+      const main = item(plan, firstLiftKey);
+      const accessory = item(plan, firstLiftKey, 1);
 
       expect(main.targets.load).toEqual({ value: 45, unit: "lb" });
       expect(accessory.targets.load).toEqual({ value: 50, unit: "lb" });
@@ -1911,59 +1967,67 @@ describe("race mode (SPEC §5.2)", () => {
   });
 
   it("scopes dailyReadiness adjustments to the flagged date across lift, run and climb", () => {
-    const tuesday = addDays(MONDAY, 1); // Pull A (lift) + Limit (climb)
-    const friday = addDays(MONDAY, 4); // Quality (run) + Push B (lift)
     const baseline = planWeek(input());
+    const limitSession = baseline.sessions.find(
+      (s) => s.id === plannedSessionId(MONDAY, "limit"),
+    )!;
+    const qualitySession = baseline.sessions.find(
+      (s) => s.id === plannedSessionId(MONDAY, "quality"),
+    )!;
+    const flaggedLift = baseline.sessions.find(
+      (s) =>
+        s.modality === "lift" &&
+        s.date !== limitSession.date &&
+        s.date !== qualitySession.date,
+    )!;
+    const greenLift = baseline.sessions.find(
+      (s) =>
+        s.modality === "lift" &&
+        s.date !== limitSession.date &&
+        s.date !== qualitySession.date &&
+        s.date !== flaggedLift.date,
+    )!;
     const adjusted = planWeek(
       input({
         dailyReadiness: {
-          [tuesday]: { readiness: "yellow", pain: [] },
-          [friday]: { readiness: "yellow", pain: [] },
+          [limitSession.date]: { readiness: "yellow", pain: [] },
+          [qualitySession.date]: { readiness: "yellow", pain: [] },
+          [flaggedLift.date]: { readiness: "yellow", pain: [] },
         },
       }),
     );
 
-    const climbBefore = baseline.sessions.find(
-      (s) => s.date === tuesday && s.modality === "climb",
-    )!;
-    const climbAfter = adjusted.sessions.find(
-      (s) => s.date === tuesday && s.modality === "climb",
-    )!;
-    expect(climbBefore.workoutType).toBe("limit");
+    const climbAfter = adjusted.sessions.find((s) => s.id === limitSession.id)!;
+    expect(limitSession.workoutType).toBe("limit");
     expect(climbAfter.workoutType).toBe("volume");
 
-    const qualityBefore = baseline.sessions.find(
-      (s) => s.date === friday && s.modality === "run",
-    )!;
     const qualityAfter = adjusted.sessions.find(
-      (s) => s.date === friday && s.modality === "run",
+      (s) => s.id === qualitySession.id,
     )!;
-    expect(qualityBefore.workoutType).toBe("time_trial");
+    expect(qualitySession.workoutType).toBe("time_trial");
     expect(qualityAfter.workoutType).toBe("easy");
 
-    // Monday's lift stays untouched (green).
-    const mondayLiftId = plannedSessionId(MONDAY, "push_a");
-    const mondaySetsBefore = baseline.items
-      .filter((i) => i.plannedSessionId === mondayLiftId)
+    // Unflagged lift stays untouched (green).
+    const greenSetsBefore = baseline.items
+      .filter((i) => i.plannedSessionId === greenLift.id)
       .map((i) => i.targets.sets);
-    const mondaySetsAfter = adjusted.items
-      .filter((i) => i.plannedSessionId === mondayLiftId)
+    const greenSetsAfter = adjusted.items
+      .filter((i) => i.plannedSessionId === greenLift.id)
       .map((i) => i.targets.sets);
-    expect(mondaySetsAfter).toEqual(mondaySetsBefore);
+    expect(greenSetsAfter).toEqual(greenSetsBefore);
 
-    // Friday's lift gets yellow adjustments (+1 RIR, ~20% fewer sets).
-    const fridayLiftId = plannedSessionId(MONDAY, "push_b");
-    const fridayFirstBefore = baseline.items.find(
-      (i) => i.plannedSessionId === fridayLiftId && i.position === 0,
+    // Flagged lift gets yellow adjustments (+1 RIR, ~20% fewer sets).
+    const liftFirstBefore = baseline.items.find(
+      (i) => i.plannedSessionId === flaggedLift.id && i.position === 0,
     )!;
-    const fridayFirstAfter = adjusted.items.find(
-      (i) => i.plannedSessionId === fridayLiftId && i.position === 0,
+    const liftFirstAfter = adjusted.items.find(
+      (i) => i.plannedSessionId === flaggedLift.id && i.position === 0,
     )!;
     expect(
-      fridayFirstAfter.reasons.some((r) => r.includes("Yellow readiness")),
+      liftFirstAfter.reasons.some((r) => r.includes("Yellow readiness")),
     ).toBe(true);
-    expect(fridayFirstAfter.targets.targetRir).toBe(
-      (fridayFirstBefore.targets.targetRir as number) + 1,
+    expect(liftFirstAfter.targets.targetRir).toBe(
+      (liftFirstBefore.targets.targetRir as number) + 1,
     );
   });
 
@@ -2023,16 +2087,18 @@ describe("race mode (SPEC §5.2)", () => {
   });
 
   it("marks red-readiness recovery climbs without pain as held so they do not advance progression", () => {
-    const tuesday = addDays(MONDAY, 1);
+    const limitDate = planWeek(input()).sessions.find(
+      (s) => s.id === plannedSessionId(MONDAY, "limit"),
+    )!.date;
     const plan = planWeek(
       input({
         dailyReadiness: {
-          [tuesday]: { readiness: "red", pain: [] },
+          [limitDate]: { readiness: "red", pain: [] },
         },
       }),
     );
     const climbSession = plan.sessions.find(
-      (s) => s.date === tuesday && s.modality === "climb",
+      (s) => s.id === plannedSessionId(MONDAY, "limit"),
     )!;
     const climbItem = plan.items.find(
       (i) => i.plannedSessionId === climbSession.id,
@@ -2046,7 +2112,7 @@ describe("race mode (SPEC §5.2)", () => {
           id: "log-red-climb",
           plannedSessionId: climbSession.id,
           modality: "climb",
-          localDate: tuesday,
+          localDate: limitDate,
           startedAt: 1,
           deletedAt: null,
         },

@@ -75,13 +75,29 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
   await signIn(page);
   // Both projects share the same server and planned lifts.
   await context.setOffline(true);
+  const legsAButton = page.getByRole("button", { name: /^Legs A, / });
+  const legsALabel =
+    (await legsAButton.getAttribute("aria-label")) ??
+    (await legsAButton.innerText());
+  const legsASlot = legsALabel.includes("PM") ? "PM" : "AM";
+  const legsADayItem = page
+    .getByRole("listitem")
+    .filter({ has: legsAButton })
+    .first();
+  const legsADayLabel = (await legsADayItem.getAttribute("aria-label")) ?? "";
+  const legsADayShort = legsADayLabel.slice(0, 3);
+
   await page.getByRole("button", { name: /^Legs B, / }).click();
   const move = page.getByRole("dialog", { name: "Legs B" });
-  await move.getByRole("radio", { name: /^Wed/ }).click();
-  await move.getByRole("radio", { name: "PM" }).click();
+  await move
+    .getByRole("radio", { name: new RegExp(`^${legsADayShort}`) })
+    .click();
+  await move.getByRole("radio", { name: legsASlot }).click();
   await move.getByRole("button", { name: "Move", exact: true }).click();
 
-  await page.getByRole("button", { name: "Legs A, PM, can combine" }).click();
+  await page
+    .getByRole("button", { name: `Legs A, ${legsASlot}, can combine` })
+    .click();
   await page.getByRole("button", { name: "Open session" }).click();
   await page.getByRole("button", { name: "Combine workouts" }).click();
   const confirmation = page.getByRole("dialog", { name: "Combine workouts?" });
@@ -91,6 +107,12 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
   await expect(
     confirmation.getByRole("checkbox", { name: "Legs B" }),
   ).toBeChecked();
+  // Earlier tests on the shared server may have moved another lift into the same slot.
+  for (const other of await confirmation
+    .getByRole("checkbox", { name: /^(?!Legs B$).+/ })
+    .all()) {
+    if (await other.isChecked()) await other.uncheck();
+  }
   await confirmation
     .getByRole("button", { name: "Combine 2 workouts", exact: true })
     .click();
@@ -103,7 +125,7 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
   await expect(page.getByRole("region", { name: "Lift player" })).toBeVisible();
   await page.getByRole("link", { name: "Week", exact: true }).click();
   await page
-    .getByRole("button", { name: "Legs A + Legs B, PM, In progress" })
+    .getByRole("button", { name: `Legs A + Legs B, ${legsASlot}, In progress` })
     .click();
   await page.getByRole("button", { name: "Resume session" }).click();
   await expect(preview).toHaveCount(0);
@@ -120,7 +142,7 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
   ).toBeVisible();
   await page.getByRole("link", { name: "Week", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Legs A + Legs B, PM, Done" }),
+    page.getByRole("button", { name: `Legs A + Legs B, ${legsASlot}, Done` }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /^Legs B, / })).toHaveCount(0);
   await page.getByRole("link", { name: "Log", exact: true }).click();
