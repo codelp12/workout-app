@@ -36,7 +36,10 @@ import {
 
 export type GradeRange = { min: string; max: string };
 
-export type ClimbIntent = { workoutType: ClimbWorkoutType };
+export type ClimbIntent = {
+  workoutType: ClimbWorkoutType;
+  hold?: Reason | null;
+};
 
 export type ClimbPrescription = {
   workoutType: ClimbWorkoutType;
@@ -177,6 +180,7 @@ function prescribeLimit(
   state: ClimbEngineState,
   ctx: EngineContext,
   pain: PainFlag | null,
+  hold: Reason | null = null,
 ): ClimbPrescription {
   const climb = ctx.config.climb;
   const { warmupProblems, warmupBelowLimit, warmupSpan, restSec } = climb.limit;
@@ -215,19 +219,22 @@ function prescribeLimit(
         ? scaledRange(warmupProblems, climb.deload.problemShare)
         : warmupProblems,
     };
+    const effectiveCentre = hold ? limit.limit : limit.centre;
     grades = restricted
       ? band(
           discipline,
           Math.max(0, limit.limit - gradeOffset! - 1),
           Math.max(0, limit.limit - gradeOffset!),
         )
-      : band(discipline, limit.centre - 1, limit.centre + 1);
+      : band(discipline, effectiveCentre - 1, effectiveCentre + 1);
     reasons.push(gradeReason("limit", level.limit, climb.level), {
       code: "warmup",
       text: `Warm up with ${warmup.problems.min}–${warmup.problems.max} problems at ${warmup.grades.min}–${warmup.grades.max}, easy to harder.`,
     });
     if (!restricted) {
-      if (limit.centre > limit.limit) {
+      if (hold) {
+        reasons.push(hold);
+      } else if (limit.centre > limit.limit) {
         reasons.push({
           code: "band_raised",
           text: `Band up a grade to ${grades.min}–${grades.max}: ${climb.limit.sessionsToRaise} limit sessions in a row sent at the top of the band or the middle within ${climb.limit.sendWithin} attempts${limit.raisedOn ? ` (last on ${limit.raisedOn})` : ""}.`,
@@ -334,6 +341,7 @@ function prescribeVolume(
   state: ClimbEngineState,
   ctx: EngineContext,
   pain: PainFlag | null,
+  hold: Reason | null = null,
 ): ClimbPrescription {
   const climb = ctx.config.climb;
   const discipline = sessionScale(state, "volume");
@@ -378,15 +386,19 @@ function prescribeVolume(
   if (!volume || !step) {
     reasons.push(noHistory("volume"));
   } else {
+    const heldProblems = hold
+      ? Math.min(step.problems, climb.problems.volume.min)
+      : step.problems;
+    const heldShifts = hold ? 0 : step.shifts;
     const targetProblems =
-      format === "pyramid" ? step.problems : fourByFour.problems;
+      format === "pyramid" ? heldProblems : fourByFour.problems;
     const layoutProblems =
       reduced && format === "pyramid"
-        ? Math.round(step.problems * climb.deload.problemShare)
+        ? Math.round(heldProblems * climb.deload.problemShare)
         : targetProblems;
     const plannedLayout = volumeLayout(
       step.volume,
-      step.shifts,
+      heldShifts,
       layoutProblems,
       discipline,
     );
@@ -406,6 +418,7 @@ function prescribeVolume(
       problems = { min: layoutProblems, max: layoutProblems };
     }
     reasons.push(gradeReason("volume", volume, climb.level));
+    if (hold) reasons.push(hold);
   }
 
   reasons.push({
@@ -527,10 +540,10 @@ export const climbEngine: ModalityEngine<
   version: CLIMB_ENGINE_VERSION,
   initState: initClimbState,
   update: updateClimbState,
-  prescribe: (state, { workoutType }, ctx) => {
+  prescribe: (state, { workoutType, hold = null }, ctx) => {
     const pain = climbPain(ctx.pain ?? [], ctx.config.climb.pain);
     if (pain && pain.severity >= ctx.config.climb.pain.swapFrom) {
-      const volume = prescribeVolume(state, ctx, pain);
+      const volume = prescribeVolume(state, ctx, pain, hold);
       const level = climbLevel(
         state,
         volume.discipline,
@@ -555,6 +568,7 @@ export const climbEngine: ModalityEngine<
         state,
         { ...ctx, weekType: "deload" },
         pain,
+        hold,
       );
       return {
         ...volume,
@@ -568,7 +582,7 @@ export const climbEngine: ModalityEngine<
       };
     }
     if (workoutType === "limit" && ctx.readiness === "yellow") {
-      const volume = prescribeVolume(state, ctx, pain);
+      const volume = prescribeVolume(state, ctx, pain, hold);
       return {
         ...volume,
         reasons: [
@@ -581,8 +595,8 @@ export const climbEngine: ModalityEngine<
       };
     }
     return workoutType === "limit"
-      ? prescribeLimit(state, ctx, pain)
-      : prescribeVolume(state, ctx, pain);
+      ? prescribeLimit(state, ctx, pain, hold)
+      : prescribeVolume(state, ctx, pain, hold);
   },
   reviewWeek: (_state, logs) => ({
     reasons: [

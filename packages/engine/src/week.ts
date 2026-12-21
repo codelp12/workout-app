@@ -1161,6 +1161,14 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
           config.run,
         )
       : [];
+  const repeatLoads =
+    type === "loading" &&
+    (input.previousWeekMissed ?? 0) >=
+      config.scheduler.repeatLoadsMissedThreshold;
+  const repeatReason: Reason = {
+    code: "repeat_week_loads",
+    text: `Repeating last week's loads (${input.previousWeekMissed ?? 0} sessions missed last week).`,
+  };
   const planRunsFor = (readiness: Readiness, pain: readonly PainFlag[]) =>
     planRunWeek({
       history,
@@ -1171,6 +1179,7 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       pain,
       race,
       raceWarnings: runRaceWarnings,
+      hold: repeatLoads ? repeatReason : null,
     });
   const runPlan = planRunsFor(input.readiness ?? "green", input.pain ?? []);
   const raceRun = runPlan.race;
@@ -1235,14 +1244,6 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       config,
       pain: day?.pain ?? input.pain ?? [],
     };
-  };
-  const repeatLoads =
-    type === "loading" &&
-    (input.previousWeekMissed ?? 0) >=
-      config.scheduler.repeatLoadsMissedThreshold;
-  const repeatReason: Reason = {
-    code: "repeat_week_loads",
-    text: `Repeating last week's loads (${input.previousWeekMissed ?? 0} sessions missed last week).`,
   };
   const slots = planSlots(
     input,
@@ -1493,7 +1494,6 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
           ...(block.position.deloadReason
             ? [{ code: "reactive_deload", text: block.position.deloadReason }]
             : []),
-          ...(repeatLoads ? [repeatReason] : []),
           ...reasons,
         ],
       });
@@ -1501,7 +1501,10 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
       version = climbEngine.version;
       const { reasons, ...rest } = climbEngine.prescribe(
         climb,
-        { workoutType: spec.workoutType },
+        {
+          workoutType: spec.workoutType,
+          hold: repeatLoads ? repeatReason : null,
+        },
         ctx,
       );
       const painSwap =
@@ -1524,8 +1527,10 @@ export function planWeek(input: WeekPlanInput): WeekPlan {
           ...(block.position.deloadReason
             ? [{ code: "reactive_deload", text: block.position.deloadReason }]
             : []),
-          ...(repeatLoads ? [repeatReason] : []),
           ...reasons,
+          ...(repeatLoads && !reasons.some((r) => r.code === "repeat_week_loads")
+            ? [repeatReason]
+            : []),
         ],
       });
     }
