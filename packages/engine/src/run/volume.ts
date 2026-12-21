@@ -105,6 +105,10 @@ export function weeklyVolume(input: VolumeInput): WeeklyVolume {
     };
   }
   let distance = base * (1 + rise);
+  const lastActual = loading.at(-1)?.actual ?? 0;
+  if (input.hold?.code === "repeat_week_loads" && lastActual > 0) {
+    distance = Math.min(distance, lastActual);
+  }
   // Never more than a rise on the last loading week's plan, even after a
   // bigger week than planned.
   if (capped) {
