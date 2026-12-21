@@ -288,4 +288,36 @@ describe("scheduleWeek", () => {
     expect(second.best).toEqual(first.best);
     expect(second.alternates).toEqual(first.alternates);
   });
+
+  it("keeps availability and gym constraints intact in the last-resort fallback when no easy day is possible", () => {
+    // 11 non-easy sessions across 11 available slots (1-2 per day) so no rest/easy day is possible,
+    // with gym only on Wed (3) and Sat (6) and specific AM/PM slots blocked.
+    const hardSessions: SchedulerSession[] = FULL_WEEK_SESSIONS.map((s) => ({
+      ...s,
+      intensityClass: "heavy",
+    }));
+    const tightAvailability: DayAvailability[] = [
+      { weekday: 1, am: true, pm: false, gym: false },
+      { weekday: 2, am: false, pm: true, gym: false },
+      { weekday: 3, am: true, pm: true, gym: true },
+      { weekday: 4, am: true, pm: false, gym: false },
+      { weekday: 5, am: true, pm: true, gym: false },
+      { weekday: 6, am: true, pm: true, gym: true },
+      { weekday: 7, am: true, pm: true, gym: false },
+    ];
+
+    const result = scheduleWeek({
+      sessions: hardSessions,
+      availability: tightAvailability,
+    });
+
+    expect(result.best.placements).toHaveLength(11);
+    for (const p of result.best.placements) {
+      const day = tightAvailability.find((d) => d.weekday === p.weekday)!;
+      expect(day[p.slot]).toBe(true);
+      if (p.key === "limit" || p.key === "volume") {
+        expect(day.gym).toBe(true);
+      }
+    }
+  });
 });

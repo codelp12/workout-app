@@ -1096,7 +1096,8 @@ export function scheduleWeek(input: SchedulerInput): ScheduleResult {
     );
   }
 
-  // Last-resort graceful fallback if availability makes strict hard constraints impossible
+  // Last-resort graceful fallback if tight availability prevents satisfying all hard constraints
+  // (e.g. no day can remain rest/single-easy): still respect availability, gym, and modality limits first.
   if (pool.length === 0) {
     const fallbackDays: number[] = [];
     const fallbackSlots: DaySlot[] = [];
@@ -1105,26 +1106,37 @@ export function scheduleWeek(input: SchedulerInput): ScheduleResult {
     for (let i = 0; i < n; i++) {
       const s = ordered[i]!;
       const pin = pinMap.get(s.key);
-      let chosenDay = pin ? pin.weekday - 1 : i % 7;
-      let chosenSlot: DaySlot = pin?.slot ?? "am";
-      let found = false;
-      for (let d = 0; d < 7 && !found; d++) {
-        if (pin && pin.weekday !== d + 1) continue;
-        if (modUsed[d]!.has(s.modality)) continue;
-        for (const sl of ["am", "pm"] as const) {
-          if (pin?.slot && pin.slot !== sl) continue;
-          if (!used.has(`${d}:${sl}`)) {
-            chosenDay = d;
-            chosenSlot = sl;
-            found = true;
-            break;
+      const tryPick = (
+        requireAvail: boolean,
+        requireGym: boolean,
+        requireDistinctMod: boolean,
+      ): { d: number; sl: DaySlot } | null => {
+        for (let d = 0; d < 7; d++) {
+          if (pin && pin.weekday !== d + 1) continue;
+          if (requireDistinctMod && modUsed[d]!.has(s.modality)) continue;
+          if (requireGym && requiresGym(s) && !avail[d]!.gym) continue;
+          for (const sl of ["am", "pm"] as const) {
+            if (pin?.slot && pin.slot !== sl) continue;
+            if (requireAvail && !avail[d]![sl]) continue;
+            if (!used.has(`${d}:${sl}`)) return { d, sl };
           }
         }
-      }
-      used.add(`${chosenDay}:${chosenSlot}`);
-      modUsed[chosenDay]!.add(s.modality);
-      fallbackDays.push(chosenDay);
-      fallbackSlots.push(chosenSlot);
+        return null;
+      };
+      const picked =
+        tryPick(true, true, true) ??
+        tryPick(true, true, false) ??
+        tryPick(true, false, true) ??
+        tryPick(true, false, false) ??
+        tryPick(false, false, true) ??
+        tryPick(false, false, false) ?? {
+          d: pin ? pin.weekday - 1 : i % 7,
+          sl: pin?.slot ?? ("am" as DaySlot),
+        };
+      used.add(`${picked.d}:${picked.sl}`);
+      modUsed[picked.d]!.add(s.modality);
+      fallbackDays.push(picked.d);
+      fallbackSlots.push(picked.sl);
     }
     pool.push({
       weekdays: fallbackDays,
