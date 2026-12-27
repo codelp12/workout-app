@@ -60,7 +60,7 @@ export function toSchedulerSessions(
         key: s.id,
         modality: "lift",
         liftKind: liftKindOf(s.workoutType),
-        intent: s.intent,
+        intent: v.combinedIntent ?? s.intent,
         intensityClass: tpl?.intensityClass ?? "moderate",
         requiresGym: false,
         label: v.title,

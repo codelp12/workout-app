@@ -41,6 +41,7 @@ export type SessionView = {
   /** Names of the items' exercises, by id. */
   exerciseNames: Map<string, string>;
   combinedWith?: string[];
+  combinedIntent?: PlannedSession["intent"];
   combineCandidates: { id: string; title: string }[];
 };
 
@@ -354,17 +355,27 @@ async function views(placed: Placed[]): Promise<SessionView[]> {
           )
         : [];
       const otherIds = combinedWith ?? [];
+      const otherSessions = otherIds
+        .map((id) => sessions.find((s) => s.id === id))
+        .filter((s): s is PlannedSession => s !== undefined);
+      const intentRank = { key: 2, support: 1, recovery: 0 } as const;
+      const combinedIntent =
+        otherSessions.length > 0
+          ? [session, ...otherSessions].reduce(
+              (best, next) =>
+                intentRank[next.intent] > intentRank[best] ? next.intent : best,
+              session.intent,
+            )
+          : undefined;
       const titles = [
         titleOf(session),
-        ...otherIds.map((id) => {
-          const other = sessions.find((s) => s.id === id);
-          return other ? titleOf(other) : null;
-        }),
-      ].filter((title): title is string => title !== null);
+        ...otherSessions.map((other) => titleOf(other)),
+      ];
       return {
         session,
         planned,
         combinedWith,
+        combinedIntent,
         inProgress,
         combineCandidates: candidates.map(({ session: candidate }) => ({
           id: candidate.id,
