@@ -637,6 +637,49 @@ export async function logSet(
   );
 }
 
+/**
+ * Deletes a logged set — working or warm-up — and renumbers the rest of its
+ * kind on the card so indexes stay 0..n-1 for the next set logged. The delete
+ * and the reindexing go through the outbox in one transaction.
+ */
+export async function deleteSet(
+  db: LocalDb,
+  card: LiftCard,
+  set: SetLog,
+  now = Date.now(),
+): Promise<void> {
+  const siblings = (set.isWarmup ? card.warmups : card.sets).filter(
+    (s) => s.id !== set.id,
+  );
+  await db.transaction("rw", db.rows("set_log"), db.outbox, async () => {
+    await deleteRow(db, "set_log", set.id, now);
+    for (const [index, sibling] of siblings.entries()) {
+      if (sibling.index === index) continue;
+      await saveRow(
+        db,
+        "set_log",
+        {
+          id: sibling.id,
+          createdAt: sibling.createdAt,
+          updatedAt: now,
+          deletedAt: sibling.deletedAt,
+          sessionLogId: sibling.sessionLogId,
+          exerciseId: sibling.exerciseId,
+          index,
+          loadValue: sibling.loadValue,
+          loadUnit: sibling.loadUnit,
+          band: sibling.band,
+          reps: sibling.reps,
+          rir: sibling.rir,
+          isWarmup: sibling.isWarmup,
+          completedAt: sibling.completedAt,
+        },
+        now,
+      );
+    }
+  });
+}
+
 /** What the owner says about the session when finishing it. */
 export type Finish = { rpe: number; notes: string | null };
 

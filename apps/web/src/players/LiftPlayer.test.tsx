@@ -1355,6 +1355,139 @@ describe("swap, skip, add set and warm-ups", () => {
   });
 });
 
+describe("deleting sets", () => {
+  const thisSession: SessionLog = {
+    ...lastWeek,
+    id: sessionLogId(legs.id),
+    plannedSessionId: legs.id,
+    localDate: today,
+    timezone: deviceTimezone(),
+    startedAt: Date.now(),
+    endedAt: null,
+  };
+  const loggedSet = (
+    index: number,
+    reps: number,
+    isWarmup = false,
+  ): SetLog => ({
+    id: newId(),
+    ...sync,
+    sessionLogId: thisSession.id,
+    exerciseId: squat.id,
+    index,
+    loadValue: 50,
+    loadUnit: "lb",
+    band: null,
+    reps,
+    rir: 2,
+    isWarmup,
+    completedAt: index + 1,
+  });
+
+  it("deletes a middle set and renumbers the rest", async () => {
+    const user = userEvent.setup();
+    const sets = [loggedSet(0, 10), loggedSet(1, 9), loggedSet(2, 8)];
+    await localDb.rows("session_log").put(thisSession);
+    await localDb.rows("set_log").bulkPut(sets);
+    renderPlayer();
+    const card = await screen.findByRole("article", {
+      name: "Dumbbell Squat",
+    });
+    await user.click(
+      within(card).getByRole("button", { name: "Delete set 2" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Delete set 2?",
+    });
+    await user.click(
+      within(sheet).getByRole("button", { name: "Delete set 2" }),
+    );
+
+    const list = within(card).getByRole("list", { name: "Sets" });
+    await vi.waitFor(() => expect(list.querySelectorAll("li")).toHaveLength(2));
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows[0]!.textContent).toContain("Set 1");
+    expect(rows[0]!.textContent).toContain("50 lb × 10");
+    expect(rows[1]!.textContent).toContain("Set 2");
+    expect(rows[1]!.textContent).toContain("50 lb × 8");
+
+    const remaining = (await localDb.rows("set_log").toArray())
+      .filter((s) => s.sessionLogId === thisSession.id && s.deletedAt === null)
+      .sort((a, b) => a.index - b.index);
+    expect(remaining.map((s) => [s.index, s.reps])).toEqual([
+      [0, 10],
+      [1, 8],
+    ]);
+    const ops = await localDb.outbox.toArray();
+    expect(ops.map((o) => [o.action, o.rowId])).toEqual(
+      expect.arrayContaining([
+        ["delete", sets[1]!.id],
+        ["upsert", sets[2]!.id],
+      ]),
+    );
+  });
+
+  it("deletes a logged warm-up", async () => {
+    const user = userEvent.setup();
+    const warmup = loggedSet(0, 8, true);
+    await localDb.rows("session_log").put(thisSession);
+    await localDb.rows("set_log").put(warmup);
+    renderPlayer();
+    const card = await screen.findByRole("article", {
+      name: "Dumbbell Squat",
+    });
+    await user.click(
+      within(card).getByRole("button", { name: "Delete warm-up 1" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Delete warm-up 1?",
+    });
+    await user.click(
+      within(sheet).getByRole("button", { name: "Delete warm-up 1" }),
+    );
+    await vi.waitFor(async () => {
+      expect(
+        (await localDb.rows("set_log").get(warmup.id))?.deletedAt,
+      ).not.toBeNull();
+    });
+    expect(
+      within(card).queryByRole("button", { name: /Delete warm-up/ }),
+    ).toBeNull();
+  });
+
+  it("leaves a loggable row after the only set is deleted", async () => {
+    const user = userEvent.setup();
+    await localDb.rows("session_log").put(thisSession);
+    await localDb.rows("set_log").put(loggedSet(0, 10));
+    renderPlayer();
+    const card = await screen.findByRole("article", {
+      name: "Dumbbell Squat",
+    });
+    await user.click(
+      within(card).getByRole("button", { name: "Delete set 1" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Delete set 1?",
+    });
+    await user.click(
+      within(sheet).getByRole("button", { name: "Delete set 1" }),
+    );
+    const row = await within(card).findByRole("region", { name: "Set 1" });
+    expect(within(row).getByRole("button", { name: "Log set" })).toBeTruthy();
+  });
+
+  it("keeps a finished workout read-only", async () => {
+    await localDb.rows("session_log").put({
+      ...thisSession,
+      endedAt: Date.now(),
+    });
+    await localDb.rows("set_log").put(loggedSet(0, 10));
+    renderPlayer();
+    await screen.findByRole("region", { name: "Workout finished" });
+    expect(screen.queryByRole("button", { name: /Delete/ })).toBeNull();
+  });
+});
+
 describe("discarding", () => {
   it("deletes the sets and log after confirming, so the session starts over", async () => {
     const user = userEvent.setup();

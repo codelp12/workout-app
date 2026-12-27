@@ -17,6 +17,7 @@ import { openLocalDb } from "../sync/local-db";
 import {
   bandChoices,
   cardDone,
+  deleteSet,
   describeSet,
   isBanded,
   isBodyweight,
@@ -472,5 +473,80 @@ describe("targets after a swap", () => {
     expect(c.targets.load).toBeNull();
     expect(isWeighted(c)).toBe(true);
     expect(isBanded(c)).toBe(false);
+  });
+});
+
+describe("deleteSet", () => {
+  const db = openLocalDb(`lift-log-delete-${newId()}`);
+
+  const loggedSet = (index: number, fields: Partial<SetLog> = {}): SetLog => ({
+    id: newId(),
+    userId: 1,
+    createdAt: 0,
+    updatedAt: 0,
+    deletedAt: null,
+    serverSeq: 1,
+    sessionLogId: "log",
+    exerciseId: "exercise",
+    index,
+    loadValue: 50,
+    loadUnit: "lb",
+    band: null,
+    reps: 8,
+    rir: 2,
+    isWarmup: false,
+    completedAt: 1,
+    ...fields,
+  });
+
+  const live = async () =>
+    (await db.rows("set_log").toArray())
+      .filter((s) => s.deletedAt === null)
+      .sort((a, b) => a.index - b.index);
+
+  it("deletes a middle set, renumbers the rest and queues delete and upsert", async () => {
+    await Promise.all(db.tables.map((t) => t.clear()));
+    const sets = [loggedSet(0), loggedSet(1), loggedSet(2)];
+    await db.rows("set_log").bulkPut(sets);
+    await deleteSet(db, { ...card(["dumbbell"]), sets }, sets[1]!, 100);
+
+    const remaining = await live();
+    expect(remaining.map((s) => s.id)).toEqual([sets[0]!.id, sets[2]!.id]);
+    expect(remaining.map((s) => s.index)).toEqual([0, 1]);
+    expect((await db.rows("set_log").get(sets[1]!.id))?.deletedAt).toBe(100);
+    const ops = await db.outbox.toArray();
+    expect(ops.map((o) => [o.action, o.rowId])).toEqual([
+      ["delete", sets[1]!.id],
+      ["upsert", sets[2]!.id],
+    ]);
+    expect(ops[1]!.data).toMatchObject({ index: 1 });
+  });
+
+  it("renumbers warm-ups separately from working sets", async () => {
+    await Promise.all(db.tables.map((t) => t.clear()));
+    const warmups = [
+      loggedSet(0, { isWarmup: true }),
+      loggedSet(1, { isWarmup: true }),
+    ];
+    const sets = [loggedSet(0)];
+    await db.rows("set_log").bulkPut([...warmups, ...sets]);
+    await deleteSet(
+      db,
+      { ...card(["dumbbell"]), sets, warmups },
+      warmups[0]!,
+      100,
+    );
+
+    const remaining = await live();
+    expect(remaining.map((s) => s.id).sort()).toEqual(
+      [warmups[1]!.id, sets[0]!.id].sort(),
+    );
+    expect(remaining.find((s) => s.isWarmup)?.index).toBe(0);
+    expect(remaining.find((s) => !s.isWarmup)?.index).toBe(0);
+    const ops = await db.outbox.toArray();
+    expect(ops.map((o) => [o.action, o.rowId])).toEqual([
+      ["delete", warmups[0]!.id],
+      ["upsert", warmups[1]!.id],
+    ]);
   });
 });
