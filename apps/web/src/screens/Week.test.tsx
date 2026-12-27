@@ -26,7 +26,15 @@ import {
   type Template,
 } from "@workout-app/shared";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { Navigation } from "../Navigation";
 import { testExercise } from "../library/test-exercise";
 import { readWeeklyClimbReview } from "../plan/climb-review";
@@ -749,23 +757,29 @@ describe("Week", () => {
   });
 
   it("lets the owner pick and apply an alternate schedule", async () => {
-    const user = userEvent.setup();
-    renderAt("/week");
-    await user.click(
-      await screen.findByRole("button", { name: "Alternate plans" }),
-    );
-    const dialog = within(
-      await screen.findByRole("dialog", { name: "Alternate plans" }),
-    );
-    expect(dialog.getByText("Best plan")).toBeTruthy();
-    expect(dialog.getByText("Alternate 1")).toBeTruthy();
-    const applyButtons = dialog.getAllByRole("button", { name: "Apply" });
-    await user.click(applyButtons[1]!);
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("dialog", { name: "Alternate plans" }),
-      ).toBeNull();
-    });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(`${monday}T12:00:00`));
+    try {
+      const user = userEvent.setup();
+      renderAt("/week");
+      await user.click(
+        await screen.findByRole("button", { name: "Alternate plans" }),
+      );
+      const dialog = within(
+        await screen.findByRole("dialog", { name: "Alternate plans" }),
+      );
+      expect(dialog.getByText("Best plan")).toBeTruthy();
+      expect(dialog.getByText("Alternate 1")).toBeTruthy();
+      const applyButtons = dialog.getAllByRole("button", { name: "Apply" });
+      await user.click(applyButtons[1]!);
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("dialog", { name: "Alternate plans" }),
+        ).toBeNull();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

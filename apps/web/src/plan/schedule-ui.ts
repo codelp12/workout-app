@@ -17,6 +17,7 @@ import {
   type Template,
 } from "@workout-app/shared";
 import type { LocalDb } from "../sync/local-db";
+import { saveRow } from "../sync/writes";
 import { moveSession, samePlacement, type Placement } from "./moves";
 import type { SessionView } from "./sessions";
 
@@ -148,6 +149,7 @@ export function computeWeekSchedules(
   settings: ScheduleSettings,
   weekStart: string,
   today: string,
+  extraPinned: readonly PinnedPlacement[] = [],
 ): WeekScheduleContext {
   if (views.length === 0) {
     return { explanations: new Map(), options: [], replan: null };
@@ -181,18 +183,23 @@ export function computeWeekSchedules(
     )
     .map((v) => v.session.id);
   const completedSet = new Set(completedKeys);
-  const moved: PinnedPlacement[] = views
-    .filter(
-      (v) =>
-        !missedSet.has(v.session.id) &&
-        !completedSet.has(v.session.id) &&
-        !samePlacement(v.session, v.planned),
-    )
-    .map((v) => ({
-      key: v.session.id,
-      weekday: isoWeekday(v.session.date),
-      slot: v.session.slot,
-    }));
+  const extraPinnedMap = new Map(extraPinned.map((p) => [p.key, p]));
+  const moved: PinnedPlacement[] = [
+    ...extraPinned,
+    ...views
+      .filter(
+        (v) =>
+          !extraPinnedMap.has(v.session.id) &&
+          !missedSet.has(v.session.id) &&
+          !completedSet.has(v.session.id) &&
+          !samePlacement(v.session, v.planned),
+      )
+      .map((v) => ({
+        key: v.session.id,
+        weekday: isoWeekday(v.session.date),
+        slot: v.session.slot,
+      })),
+  ];
 
   const replan = replanWeek({
     sessions,
@@ -240,7 +247,7 @@ export function computeWeekSchedules(
 
 /**
  * Re-optimizes remaining days around a specific owner move via `replanWeek`
- * and persists the resulting `move` overrides.
+ * and persists the resulting `move` overrides (and any dropped sessions).
  */
 export async function applyReplanForMove(
   db: LocalDb,
@@ -253,6 +260,7 @@ export async function applyReplanForMove(
   to: Placement,
   now = Date.now(),
 ): Promise<ReplanWeekResult> {
+  const movedView = views.find((v) => v.session.id === movedSessionId);
   const updatedViews = views.map((v) =>
     v.session.id === movedSessionId
       ? { ...v, session: { ...v.session, date: to.date, slot: to.slot } }
@@ -264,10 +272,40 @@ export async function applyReplanForMove(
     settings,
     weekStart,
     today,
+    [{ key: movedSessionId, weekday: isoWeekday(to.date), slot: to.slot }],
   );
   if (!replan) {
     throw new Error("Cannot replan an empty week");
   }
+  if (movedView) {
+    await moveSession(db, movedView.session, movedView.planned, to, now);
+  }
+  await applyReplanResult(
+    db,
+    views.filter((v) => v.session.id !== movedSessionId),
+    settings,
+    weekStart,
+    today,
+    replan,
+    now,
+  );
+  return replan;
+}
+
+/**
+ * Applies a full `replanWeek` result: writes `move` overrides for placed
+ * upcoming sessions and marks any newly dropped (non-missed) upcoming sessions
+ * as `"skipped"`.
+ */
+export async function applyReplanResult(
+  db: LocalDb,
+  views: readonly SessionView[],
+  settings: ScheduleSettings,
+  weekStart: string,
+  today: string,
+  replan: ReplanWeekResult,
+  now = Date.now(),
+): Promise<void> {
   await applyScheduleOption(
     db,
     views,
@@ -281,7 +319,30 @@ export async function applyReplanForMove(
     },
     now,
   );
-  return replan;
+  for (const dropped of replan.dropped) {
+    if (dropped.missed) continue;
+    const view = views.find((v) => v.session.id === dropped.key);
+    if (
+      !view ||
+      view.session.status !== "planned" ||
+      view.inProgress ||
+      view.session.date < today ||
+      isRaceSession(view, settings)
+    ) {
+      continue;
+    }
+    const existing = await db.rows("planned_session").get(dropped.key);
+    if (!existing || existing.deletedAt !== null) continue;
+    const { userId, serverSeq, ...data } = existing;
+    void userId;
+    void serverSeq;
+    await saveRow(
+      db,
+      "planned_session",
+      { ...data, status: "skipped", updatedAt: now },
+      now,
+    );
+  }
 }
 
 /** Applies a chosen schedule candidate by writing `move` overrides for each movable upcoming session. */

@@ -28,6 +28,7 @@ import {
 import { moveSession, samePlacement, type Placement } from "../plan/moves";
 import {
   applyReplanForMove,
+  applyReplanResult,
   applyScheduleOption,
   computeWeekSchedules,
   evaluateMove,
@@ -625,7 +626,7 @@ function MoveForm({
             disabled={saving || samePlacement(to, view.session)}
             onClick={() => void moveAndReplan(to)}
           >
-            Move &amp; replan remaining
+            Replan around this slot
           </button>
           {isMoved(view) && (
             <button
@@ -745,17 +746,22 @@ function ReplanSheet({
   const apply = async () => {
     setApplying(true);
     try {
-      await applyScheduleOption(localDb, allViews, settings, weekStart, today, {
-        placements: replan.placements,
-        score: replan.evaluation.score,
-        penalties: replan.evaluation.penalties,
-      });
+      await applyReplanResult(
+        localDb,
+        allViews,
+        settings,
+        weekStart,
+        today,
+        replan,
+      );
       syncSoon();
       onDone();
     } finally {
       setApplying(false);
     }
   };
+  const hasActionableChanges =
+    replan.moved.length > 0 || replan.dropped.some((d) => !d.missed);
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-fg-muted">
@@ -789,7 +795,7 @@ function ReplanSheet({
       <button
         type="button"
         className={`${button} min-h-tap`}
-        disabled={applying || replan.moved.length === 0}
+        disabled={applying || !hasActionableChanges}
         onClick={() => void apply()}
       >
         Apply replan
