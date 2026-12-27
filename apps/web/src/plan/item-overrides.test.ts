@@ -129,6 +129,15 @@ describe("added exercises", () => {
     const ops = await db.outbox.toArray();
     expect(ops.map((o) => o.opId)).toEqual([row!.opId]);
   });
+
+  it("caps added rep targets at 15, timed holds exempt", () => {
+    expect(
+      addedTargets({ repMin: 12, repMax: 20, sourceId: "Side_Lateral_Raise" }),
+    ).toMatchObject({ repMin: 12, repMax: 15 });
+    expect(
+      addedTargets({ repMin: 30, repMax: 60, sourceId: "Plank" }),
+    ).toMatchObject({ repMin: 30, repMax: 60 });
+  });
 });
 
 describe("swapExercise and skipItem", () => {

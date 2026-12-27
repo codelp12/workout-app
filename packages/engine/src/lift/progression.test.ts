@@ -156,6 +156,10 @@ describe("judgeExposure", () => {
     ["top", sets(3, 25, 12, 4), 0],
     [null, sets(3, 20, 6), 0],
     ["top", sets(3, 30, 12), 0],
+    // Short reps heavier than the load leave the exposure unjudged (§5.1).
+    [null, sets(3, 30, 6), 0],
+    // A short set at the load still misses when the others were heavier.
+    ["missed", sets(1, 25, 6).concat(sets(2, 30, 10)), 0],
   ] as const)("%s for %j with %i reps of slack", (outcome, s, slack) => {
     const logged = s.map(([load, reps, rir]) => ({
       load:
@@ -407,9 +411,9 @@ describe("double_progression", () => {
     }
     expect(steps).toEqual([
       [15, 14, 3, "progress_reps"],
-      [15, 16, 3, "progress_reps"],
-      [15, 16, 4, "progress_sets"],
-      [20, 12, 3, "increase"],
+      [15, 15, 3, "progress_reps"],
+      [15, 15, 4, "progress_sets"],
+      [15, 15, 4, "jump_too_big"],
     ]);
   });
 
@@ -737,6 +741,271 @@ describe("plateau handler", () => {
       ctx(DEFAULT_EQUIPMENT, "2026-12-18"),
     );
     expect(item.backOff).toBeNull();
+  });
+});
+
+describe("the rep cap and building from the lifted load", () => {
+  const topRange: SlotScheme = {
+    sets: 3,
+    repMin: 12,
+    repMax: 15,
+    targetRir: 2,
+  };
+
+  it("caps a counted-rep slot at 15", () => {
+    const item = progressExercise(
+      undefined,
+      curl,
+      { ...topRange, repMax: 20 },
+      ctx(),
+    );
+    expect(item.repMax).toBe(15);
+  });
+
+  it("steps up from the lifted load, not the lighter plan", () => {
+    const state = history("curl", {
+      target: target(50, topRange),
+      sets: sets(3, 60, 15),
+    });
+    const item = progressExercise(state, curl, topRange, ctx());
+    expect(item.load).toEqual({ value: 65, unit: "lb" });
+    expect(item.reasons).toContainEqual({
+      code: "from_logged",
+      text: "You lifted 60 lb last time, more than planned, so this builds from there.",
+    });
+    expect(item.reasons.map((r) => r.code)).toContain("increase");
+  });
+
+  it("builds reps from the lifted load inside the range", () => {
+    const state = history("curl", {
+      target: target(50, topRange),
+      sets: sets(3, 60, 13),
+    });
+    const item = progressExercise(state, curl, topRange, ctx());
+    expect(item.load).toEqual({ value: 60, unit: "lb" });
+    expect(item.reasons.map((r) => r.code)).toContain("from_logged");
+  });
+
+  it("uses the load more than half the working sets reached", () => {
+    const mixed = (loads: number[]): Session => ({
+      target: target(50, topRange),
+      sets: loads.map((load) => [load, 13, 2] as [number, number, number]),
+    });
+    expect(
+      progressExercise(
+        history("curl", mixed([50, 60, 60])),
+        curl,
+        topRange,
+        ctx(),
+      ).load,
+    ).toEqual({ value: 60, unit: "lb" });
+    expect(
+      progressExercise(
+        history("curl", mixed([50, 50, 60])),
+        curl,
+        topRange,
+        ctx(),
+      ).load,
+    ).toEqual({ value: 50, unit: "lb" });
+  });
+
+  it("is not a miss when the short reps were heavier than planned", () => {
+    const state = history("curl", {
+      target: target(50, topRange),
+      sets: sets(3, 60, 8, 0),
+    });
+    expect(state.lastOutcome).toBeNull();
+    const item = progressExercise(state, curl, topRange, ctx());
+    expect(item.load).toEqual({ value: 60, unit: "lb" });
+    expect(item.reasons.map((r) => r.code)).toContain("from_logged");
+    expect(item.reasons.map((r) => r.code)).not.toContain("hold_after_miss");
+  });
+
+  it("still misses short reps at the planned load", () => {
+    const state = history("curl", {
+      target: target(50, topRange),
+      sets: sets(3, 50, 8, 0),
+    });
+    const item = progressExercise(state, curl, topRange, ctx());
+    expect(item.load).toEqual({ value: 50, unit: "lb" });
+    expect(item.reasons.map((r) => r.code)).toContain("hold_after_miss");
+    expect(item.reasons.map((r) => r.code)).not.toContain("from_logged");
+  });
+
+  it("keeps the planned load under a mild pain flag", () => {
+    const press: ProgressionExercise = { ...curl, stressTags: ["shoulder"] };
+    const state = history("curl", {
+      target: target(50, topRange),
+      sets: sets(3, 60, 15),
+    });
+    const item = progressExercise(state, press, topRange, {
+      ...ctx(),
+      pain: [{ region: "shoulder", severity: 2 }],
+    });
+    expect(item.load).toEqual({ value: 50, unit: "lb" });
+    expect(item.reasons.map((r) => r.code)).toContain("pain_hold");
+    expect(item.reasons.map((r) => r.code)).not.toContain("from_logged");
+  });
+
+  it("adds a set at the rep cap, then holds for a too-big jump", () => {
+    // 15 → 20 lb is +33%, over the 25% limit; a 12–15 slot is already at the cap.
+    const first = progressExercise(
+      history("curl", met(15, topRange)),
+      curl,
+      topRange,
+      ctx(),
+    );
+    expect(first).toMatchObject({ sets: 4, repMax: 15 });
+    expect(first.reasons.map((r) => r.code)).toContain("progress_sets");
+
+    const second = progressExercise(
+      history("curl", met(15, topRange), met(15, { ...topRange, sets: 4 })),
+      curl,
+      topRange,
+      ctx(),
+    );
+    expect(second).toMatchObject({
+      load: { value: 15, unit: "lb" },
+      sets: 4,
+      repMax: 15,
+    });
+    expect(second.reasons).toContainEqual({
+      code: "jump_too_big",
+      text: "The next weight, 20 lb, is more than 25% heavier, so stay at 15 lb. Use it when you're ready and the plan builds from there.",
+    });
+  });
+
+  it("steps on from the heavier weight once he tops it", () => {
+    // Held at 15 lb by the too-big jump, he tops 4 sets of 15 at 20 lb;
+    // 20 → 25 lb is +25%, inside the limit.
+    const state = history("curl", {
+      target: target(15, { ...topRange, sets: 4 }),
+      sets: sets(4, 20, 15),
+    });
+    const item = progressExercise(state, curl, topRange, ctx());
+    expect(item).toMatchObject({
+      load: { value: 25, unit: "lb" },
+      sets: 3,
+      repMin: 12,
+      repMax: 15,
+    });
+    expect(item.reasons.map((r) => r.code)).toContain("from_logged");
+    expect(item.reasons.map((r) => r.code)).toContain("increase");
+  });
+
+  it("plans the heavier weight after a short session at it", () => {
+    // 3×9 at 20 lb against a 10–15 plan of 15 lb: unjudged, not a miss —
+    // he went up, so the plan builds from 20 lb.
+    const wide = { ...topRange, repMin: 10 };
+    const state = history("curl", {
+      target: target(15, wide),
+      sets: sets(3, 20, 9),
+    });
+    expect(state.lastOutcome).toBeNull();
+    const item = progressExercise(state, curl, wide, ctx());
+    expect(item).toMatchObject({
+      load: { value: 20, unit: "lb" },
+      sets: 3,
+      repMin: 10,
+      repMax: 15,
+    });
+    expect(item.reasons.map((r) => r.code)).toContain("from_logged");
+  });
+
+  it("cuts back after two misses at the heavier weight", () => {
+    const heavy = target(20, { ...topRange, repMin: 10 });
+    const state = history(
+      "curl",
+      { target: heavy, sets: sets(3, 20, 6, 0) },
+      { target: heavy, sets: sets(3, 20, 6, 0) },
+    );
+    const item = progressExercise(
+      state,
+      curl,
+      { ...topRange, repMin: 10 },
+      ctx(),
+    );
+    expect(item.reasons.map((r) => r.code)).toContain("cut_after_stall");
+    expect(item.load).toEqual({ value: 15, unit: "lb" });
+  });
+
+  it("judges a stored target above the cap at the cap", () => {
+    const logged = sets(3, 25, 15).map(([load, reps, rir]) => ({
+      load: { value: load as number, unit: "lb" as const },
+      band: null,
+      reps,
+      rir,
+    }));
+    expect(
+      judgeExposure(logged, target(25, { repMin: 12, repMax: 17 }), 0, config),
+    ).toBe("top");
+  });
+
+  it("keeps timed holds exempt from the cap", () => {
+    const plank: ProgressionExercise = {
+      id: "plank",
+      name: "Plank",
+      equipment: ["bodyweight"],
+      substitutionGroup: "core",
+      progressionModel: "double_progression",
+      increment: null,
+      sourceId: "Plank",
+    };
+    const hold: SlotScheme = {
+      sets: 3,
+      repMin: 20,
+      repMax: 30,
+      targetRir: null,
+    };
+    const state = history("plank", {
+      target: target(null, hold),
+      sets: sets(3, null, 30, null),
+    });
+    const item = progressExercise(state, plank, hold, ctx());
+    expect(item.repMin).toBe(20);
+    expect(item.repMax).toBe(32);
+  });
+
+  it("floors an e1RM prescription at the lifted load", () => {
+    const state = history(
+      "bench",
+      { target: target(50, main), sets: sets(3, 50, 8) },
+      { target: target(50, main), sets: sets(3, 60, 8) },
+    );
+    const item = progressExercise(state, bench, main, ctx());
+    expect(item.load).toEqual({ value: 60, unit: "lb" });
+    expect(item.reasons.map((r) => r.code)).toContain("from_logged");
+  });
+
+  it.each([
+    { weekType: "deload" as const },
+    { readiness: "yellow" as const },
+    { readiness: "red" as const },
+  ])("does not floor an e1RM prescription in %j", (overrides) => {
+    const state = history(
+      "bench",
+      { target: target(50, main), sets: sets(3, 50, 8) },
+      { target: target(50, main), sets: sets(3, 60, 8) },
+    );
+    const item = progressExercise(state, bench, main, {
+      ...ctx(),
+      ...overrides,
+    });
+    expect(item.load?.value ?? 0).toBeLessThan(60);
+    expect(item.reasons.map((r) => r.code)).not.toContain("from_logged");
+  });
+
+  it("does not floor an e1RM prescription on short heavy sets", () => {
+    // 4 reps at 60 lb misses repMin 6, so the heavier attempt can't floor it.
+    const state = history(
+      "bench",
+      { target: target(50, main), sets: sets(3, 50, 8) },
+      { target: target(50, main), sets: sets(3, 60, 4, 0) },
+    );
+    expect(state.lastOutcome).toBeNull();
+    const item = progressExercise(state, bench, main, ctx());
+    expect(item.load?.value ?? 0).toBeLessThan(60);
+    expect(item.reasons.map((r) => r.code)).not.toContain("from_logged");
   });
 });
 

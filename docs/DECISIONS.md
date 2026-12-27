@@ -2,6 +2,12 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-27: 15-rep cap and progression from the lifted weight (#261)
+
+- **Rep targets are capped at 15 (`ENGINE_CONFIG.lift.maxTargetReps`), owner-approved on #261; timed holds (`Plank`, `Side_Bridge`, `Kneeling_Hip_Flexor`, now in `@workout-app/shared` as `isTimedHold`) are exempt because their reps are seconds.** The cap applies in `progressExercise` before the slot is used, in `judgeExposure` for stored targets planned above it, and in `addedTargets` for exercises added in the app. A too-big jump at the cap adds a set, then holds (`jump_too_big`) — the owner chose "wait for my lead" on #261: the plan never forces a jump over `maxJump` (25%); once reps and sets are used up it holds and builds from the heavier weight once logged. (§5.1)
+- **"Heavier than planned" is the weight more than half the loaded working sets reached** (`liftedLoad` in `progression.ts`): `double_progression` builds from it instead of the plan — extended reps and sets reset to the base scheme, and topping the lifted weight steps up from it — and `e1rm_rir` floors its derived load at it, counting only sets that reached repMin so a short heavy attempt can't raise a main lift — never after a miss or stall or under a mild pain flag, and for `e1rm_rir` not in a deload week or on yellow/red readiness. Sets heavier than prescribed that fall short of the range leave the exposure unjudged — neither a miss nor met, so no ramp set is earned. The `from_logged` reason states it in plain English. (§5.1)
+- **Engine version is `lift-6`,** with a regenerated golden plan (unchanged by the "wait for my lead" rework: the scripted athlete lifts what's planned, and no too-big jump fell inside the golden's 12 weeks).
+
 ## 2026-12-27: Typing the weight in the lift player (#259)
 
 - **The load control is a field, not a grid** (owner-approved on #259). Tapping the weight selects it for typing; each change snaps to the nearest weight the equipment can make, and − / + still step through it. (§6.3)

@@ -1,5 +1,7 @@
+import { ENGINE_CONFIG } from "@workout-app/engine";
 import {
   addOverrideDataSchema,
+  isTimedHold,
   newId,
   skipOverrideId,
   swapOverrideDataSchema,
@@ -172,14 +174,19 @@ export async function skipItem(
 
 /** What an added exercise asks for: the template editor's defaults for a new slot. */
 export function addedTargets(
-  exercise: Pick<Exercise, "repMin" | "repMax">,
+  exercise: Pick<Exercise, "repMin" | "repMax"> & {
+    sourceId?: Exercise["sourceId"];
+  },
 ): LiftTargets {
+  const cap = isTimedHold(exercise)
+    ? Infinity
+    : ENGINE_CONFIG.lift.maxTargetReps;
   return {
     sets: 3,
     load: null,
     band: null,
-    repMin: exercise.repMin ?? 8,
-    repMax: exercise.repMax ?? 12,
+    repMin: Math.min(exercise.repMin ?? 8, cap),
+    repMax: Math.min(exercise.repMax ?? 12, cap),
     targetRir: 2,
     restSec: 90,
     ramp: false,
@@ -193,7 +200,9 @@ export function addedTargets(
 export async function addExercise(
   db: LocalDb,
   session: Pick<PlannedSession, "id" | "weekId">,
-  exercise: Pick<Exercise, "id" | "repMin" | "repMax">,
+  exercise: Pick<Exercise, "id" | "repMin" | "repMax"> & {
+    sourceId?: Exercise["sourceId"];
+  },
   now = Date.now(),
 ): Promise<string> {
   const itemId = newId();

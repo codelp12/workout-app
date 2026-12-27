@@ -19,7 +19,7 @@ import type {
 import { toWeightUnit } from "../units.js";
 
 /** Stored with every `fitness_state` row the lift engine writes. */
-export const LIFT_ENGINE_VERSION = "lift-5";
+export const LIFT_ENGINE_VERSION = "lift-6";
 
 /** One exercise's engine state (SPEC §5.1). */
 export type ExerciseState = {
@@ -216,8 +216,10 @@ const EPSILON = 1e-6;
 
 /**
  * Judges an exposure's working sets against what was planned, ignoring sets
- * lighter than the prescribed load. Null when no set was at the target, as
- * when the owner went lighter. A set without RIR counts as RIR 0.
+ * lighter than the prescribed load; a miss is short reps at that load, so a
+ * heavier set that falls short leaves the exposure unjudged, not missed.
+ * Null when no set was at the target, as when the owner went lighter. A set
+ * without RIR counts as RIR 0.
  */
 export function judgeExposure(
   sets: readonly LiftSet[],
@@ -235,8 +237,24 @@ export function judgeExposure(
     return set.band === target.band;
   });
   if (atTarget.length === 0) return null;
-  if (atTarget.some((s) => s.reps < target.repMin - missToleranceReps)) {
-    return "missed";
+  // A miss is short reps AT the prescribed load; a heavier set that falls
+  // short is neither a miss nor targets met, so the exposure is unjudged.
+  // Band targets compare band levels, unchanged.
+  const short = atTarget.filter(
+    (s) => s.reps < target.repMin - missToleranceReps,
+  );
+  if (short.length > 0) {
+    const atLoad =
+      target.load === null
+        ? short
+        : short.filter(
+            (s) =>
+              s.load !== null &&
+              Math.abs(
+                toWeightUnit(s.load, target.load!.unit) - target.load!.value,
+              ) <= EPSILON,
+          );
+    return atLoad.length > 0 ? "missed" : null;
   }
   const rirOf = (set: LiftSet) => loggedRir(set, config);
   // A target above the top chip reads as 3+, which the logger can reach.
@@ -244,19 +262,21 @@ export function judgeExposure(
     target.targetRir === null
       ? null
       : Math.min(target.targetRir, config.maxRir);
+  // RepMin over the cap means a timed hold; counted reps are judged at the cap.
+  const repMax =
+    target.repMin > config.maxTargetReps
+      ? target.repMax
+      : Math.min(target.repMax, config.maxTargetReps);
   const top =
     atTarget.length >= target.sets &&
     atTarget.every(
-      (s) =>
-        s.reps >= target.repMax &&
-        (targetRir === null || rirOf(s) >= targetRir),
+      (s) => s.reps >= repMax && (targetRir === null || rirOf(s) >= targetRir),
     );
   if (!top) return "done";
   const margin = config.progression.beatRirMargin;
   const beat = atTarget.every(
     (s) =>
-      s.reps > target.repMax ||
-      (targetRir !== null && rirOf(s) >= targetRir + margin),
+      s.reps > repMax || (targetRir !== null && rirOf(s) >= targetRir + margin),
   );
   return beat ? "beat" : "top";
 }

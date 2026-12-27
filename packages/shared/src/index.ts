@@ -5,4 +5,5 @@ export * from "./entities.js";
 export * from "./export.js";
 export * from "./ids.js";
 export * from "./main-lifts.js";
+export * from "./timed-holds.js";
 export * from "./sync.js";

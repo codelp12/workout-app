@@ -11,6 +11,7 @@ import {
   localDateAt,
   newId,
   sessionLogId,
+  isTimedHold,
   type Exercise,
   type PlannedItem,
   type SessionLog,
@@ -290,10 +291,7 @@ function swappedTargets(
   return { ...targets, load, band };
 }
 
-const TIMED_HOLDS = new Set(["Plank", "Side_Bridge", "Kneeling_Hip_Flexor"]);
-
-export const isTimedHold = (exercise: Exercise | null) =>
-  exercise?.sourceId != null && TIMED_HOLDS.has(exercise.sourceId);
+export { isTimedHold };
 
 /** The implement an exercise is loaded on, if it's loaded by weight. */
 export function implementOf(exercise: Exercise | null): WeightImplement | null {

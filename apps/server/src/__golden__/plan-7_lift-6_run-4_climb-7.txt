@@ -47,7 +47,7 @@
 ## 2026-01-12 am lift legs_a key
 - Split Squat with Dumbbells: 40lb - 3×8–10 @2 [from_e1rm, calibrating, block_rir, ramp_set]
 - Kettlebell One-Legged Deadlift: 25lb - 3×8–12 @2 [progress_reps, calibrating, block_rir, ramp_set]
-- Butt Lift (Bridge): - - 2×10–17 @2 [progress_reps, calibrating]
+- Butt Lift (Bridge): - - 3×10–15 @2 [progress_sets, calibrating]
 - Standing Dumbbell Calf Raise: 30lb - 2×12–15 @2 [increase, calibrating]
 - Side Bridge: - - 2×20–34 @2 [progress_reps, calibrating]
 - Single Leg Glute Bridge: - - 2×8–14 @2 [progress_reps, calibrating]
@@ -92,10 +92,10 @@
 ## 2026-01-19 am lift legs_a key
 - Split Squat with Dumbbells: 40lb - 4×8–10 @1 [from_e1rm, block_rir, ramp_set]
 - Kettlebell One-Legged Deadlift: 25lb - 4×8–14 @1 [progress_reps, block_rir, ramp_set]
-- Butt Lift (Bridge): - - 2×10–19 @2 [progress_reps]
+- Butt Lift (Bridge): - - 3×10–15 @2 [harder_variation]
 - Standing Dumbbell Calf Raise: 35lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Single Leg Glute Bridge: - - 2×8–16 @2 [progress_reps]
+- Single Leg Glute Bridge: - - 2×8–15 @2 [progress_reps]
 ## 2026-01-19 pm climb limit key
 - {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12,"hardFrom":null,"pain":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-01-20 am run easy support
@@ -112,10 +112,10 @@
 - Side Lateral Raise: 45lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 45lb - 2×10–15 @2 [increase]
 ## 2026-01-22 am lift legs_b recovery
-- Glute Kickback: - - 4×8–16 @2 [progress_reps, ramp_set]
+- Glute Kickback: - - 4×8–15 @2 [progress_reps, ramp_set]
 - Monster Walk: - - 2×8–12 @2 [build_reps]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Standing Hip Circles: - - 2×8–16 @2 [progress_reps]
+- Standing Hip Circles: - - 2×8–15 @2 [progress_reps]
 - Kneeling Hip Flexor: - - 2×20–34 @2 [progress_reps]
 ## 2026-01-22 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
@@ -130,17 +130,17 @@
 - Seated Dumbbell Press: 40lb - 4×8–12 @1 [from_e1rm, block_rir, ramp_set]
 - Side Lateral Raise: 50lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 50lb - 2×10–15 @2 [increase]
-- Hip Circles (prone): - - 2×8–16 @2 [progress_reps]
-- Rear Leg Raises: - - 2×8–16 @2 [progress_reps]
+- Hip Circles (prone): - - 2×8–15 @2 [progress_reps]
+- Rear Leg Raises: - - 2×8–15 @2 [progress_reps]
 - Hip Flexion with Band: - - 2×8–12 @2 [build_reps]
 # week 3 2026-01-26 block f7969084 #3 deload
 ## 2026-01-26 am lift legs_a key
 - Split Squat with Dumbbells: 30lb - 1×8–10 @3 [from_e1rm, deload, deload_load]
 - Kettlebell One-Legged Deadlift: 23lb - 2×8–14 @3 [harder_variation, deload, deload_load]
-- Butt Lift (Bridge): - - 2×10–19 @3 [harder_variation, deload]
+- Butt Lift (Bridge): - - 2×10–15 @3 [harder_variation, deload]
 - Standing Dumbbell Calf Raise: 20lb - 1×12–15 @3 [increase, deload, deload_load]
 - Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
-- Single Leg Glute Bridge: - - 2×8–16 @3 [harder_variation, deload]
+- Single Leg Glute Bridge: - - 2×8–15 @3 [harder_variation, deload]
 ## 2026-01-26 pm climb limit key
 - {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":2,"max":3},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Deload week: no attempts above limit−2 and about a third fewer problems.
 ## 2026-01-27 am run easy support
@@ -157,10 +157,10 @@
 - Side Lateral Raise: 20lb - 1×12–15 @3 [increase, deload, deload_load]
 - Standing Dumbbell Triceps Extension: 20lb - 1×10–15 @3 [increase, deload, deload_load]
 ## 2026-01-29 am lift legs_b recovery
-- Glute Kickback: - - 2×8–16 @3 [harder_variation, deload]
+- Glute Kickback: - - 2×8–15 @3 [harder_variation, deload]
 - Monster Walk: - - 2×8–12 @3 [build_reps, deload]
 - Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
-- Standing Hip Circles: - - 2×8–16 @3 [harder_variation, deload]
+- Standing Hip Circles: - - 2×8–15 @3 [harder_variation, deload]
 - Kneeling Hip Flexor: - - 2×20–34 @3 [harder_variation, deload]
 ## 2026-01-29 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":8,"max":11},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Deload week: no attempts above limit−2, about a third fewer problems, and this week does not count toward progression. Rest 1–2 minutes between problems.
@@ -175,17 +175,17 @@
 - Seated Dumbbell Press: 30lb - 1×8–12 @3 [from_e1rm, deload, deload_load]
 - Side Lateral Raise: 25lb - 1×12–15 @3 [increase, deload, deload_load]
 - Standing Dumbbell Triceps Extension: 25lb - 1×10–15 @3 [increase, deload, deload_load]
-- Hip Circles (prone): - - 2×8–16 @3 [harder_variation, deload]
-- Rear Leg Raises: - - 2×8–16 @3 [harder_variation, deload]
+- Hip Circles (prone): - - 2×8–15 @3 [harder_variation, deload]
+- Rear Leg Raises: - - 2×8–15 @3 [harder_variation, deload]
 - Hip Flexion with Band: - - 2×8–12 @3 [build_reps, deload]
 # week 4 2026-02-02 block 3deda4d5 #0 loading
 ## 2026-02-02 am lift legs_a key
 - Split Squat with Dumbbells: 40lb - 2×8–10 @3 [from_e1rm, block_rir]
 - Kettlebell One-Legged Deadlift: 25lb - 3×8–14 @3 [harder_variation, block_rir]
-- Butt Lift (Bridge): - - 3×10–19 @2 [progress_sets]
+- Butt Lift (Bridge): - - 3×10–15 @2 [block_stall, harder_variation]
 - Standing Dumbbell Calf Raise: 40lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Single Leg Glute Bridge: - - 3×8–16 @2 [progress_sets]
+- Single Leg Glute Bridge: - - 3×8–15 @2 [progress_sets]
 ## 2026-02-02 pm climb limit key
 - {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12,"hardFrom":null,"pain":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-02-03 am run easy support
@@ -202,10 +202,10 @@
 - Side Lateral Raise: 55lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 55lb - 2×10–15 @2 [increase]
 ## 2026-02-05 am lift legs_b recovery
-- Glute Kickback: - - 3×8–16 @2 [harder_variation]
+- Glute Kickback: - - 3×8–15 @2 [harder_variation]
 - Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Standing Hip Circles: - - 3×8–16 @2 [progress_sets]
+- Standing Hip Circles: - - 3×8–15 @2 [progress_sets]
 - Kneeling Hip Flexor: - - 3×20–34 @2 [progress_sets]
 ## 2026-02-05 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
@@ -220,17 +220,17 @@
 - Seated Dumbbell Press: 40lb - 2×8–12 @3 [from_e1rm, block_rir]
 - Side Lateral Raise: 60lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 60lb - 2×10–15 @2 [increase]
-- Hip Circles (prone): - - 3×8–16 @2 [progress_sets]
-- Rear Leg Raises: - - 3×8–16 @2 [progress_sets]
+- Hip Circles (prone): - - 3×8–15 @2 [progress_sets]
+- Rear Leg Raises: - - 3×8–15 @2 [progress_sets]
 - Hip Flexion with Band: - - 2×8–12 @2 [block_stall, build_reps]
 # week 5 2026-02-09 block 3deda4d5 #1 loading
 ## 2026-02-09 am lift legs_a key
 - Split Squat with Dumbbells: 40lb - 3×8–10 @2 [from_e1rm, block_rir, ramp_set]
 - Kettlebell One-Legged Deadlift: 25lb - 4×8–14 @2 [progress_sets, block_rir, ramp_set]
-- Butt Lift (Bridge): - - 3×10–19 @2 [harder_variation]
+- Butt Lift (Bridge): - - 3×10–15 @2 [harder_variation]
 - Standing Dumbbell Calf Raise: 45lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Single Leg Glute Bridge: - - 3×8–16 @2 [harder_variation]
+- Single Leg Glute Bridge: - - 3×8–15 @2 [harder_variation]
 ## 2026-02-09 pm climb limit key
 - {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12,"hardFrom":null,"pain":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-02-10 am run easy support
@@ -247,10 +247,10 @@
 - Side Lateral Raise: 65lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 65lb - 2×10–15 @2 [increase]
 ## 2026-02-12 am lift legs_b recovery
-- Glute Kickback: - - 4×8–16 @2 [progress_sets, ramp_set]
+- Glute Kickback: - - 4×8–15 @2 [progress_sets, ramp_set]
 - Monster Walk: - - 2×8–12 @2 [build_reps]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Standing Hip Circles: - - 3×8–16 @2 [harder_variation]
+- Standing Hip Circles: - - 3×8–15 @2 [harder_variation]
 - Kneeling Hip Flexor: - - 3×20–34 @2 [harder_variation]
 ## 2026-02-12 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
@@ -265,17 +265,17 @@
 - Seated Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, block_rir, ramp_set]
 - Side Lateral Raise: 70lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 70lb - 2×10–15 @2 [increase]
-- Hip Circles (prone): - - 3×8–16 @2 [harder_variation]
-- Rear Leg Raises: - - 3×8–16 @2 [harder_variation]
+- Hip Circles (prone): - - 3×8–15 @2 [harder_variation]
+- Rear Leg Raises: - - 3×8–15 @2 [harder_variation]
 - Hip Flexion with Band: - - 2×8–12 @2 [build_reps]
 # week 6 2026-02-16 block 3deda4d5 #2 loading
 ## 2026-02-16 am lift legs_a key
 - Split Squat with Dumbbells: 40lb - 3×8–10 @2 [hold_after_miss, block_rir, ramp_hold]
 - Kettlebell One-Legged Deadlift: 25lb - 3×8–10 @2 [hold_after_miss, block_rir, ramp_hold]
-- Butt Lift (Bridge): - - 3×10–19 @2 [harder_variation]
+- Butt Lift (Bridge): - - 3×10–15 @2 [harder_variation]
 - Standing Dumbbell Calf Raise: 50lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Single Leg Glute Bridge: - - 3×8–16 @2 [harder_variation]
+- Single Leg Glute Bridge: - - 3×8–15 @2 [harder_variation]
 ## 2026-02-16 pm climb limit key
 - {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12,"hardFrom":null,"pain":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-02-17 am run easy support
@@ -292,10 +292,10 @@
 - Side Lateral Raise: 75lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 75lb - 2×10–15 @2 [increase]
 ## 2026-02-19 am lift legs_b recovery
-- Glute Kickback: - - 5×8–16 @2 [progress_sets, ramp_set]
+- Glute Kickback: - - 5×8–15 @2 [progress_sets, ramp_set]
 - Monster Walk: - - 2×8–12 @2 [build_reps]
 - Side Bridge: - - 3×20–34 @2 [harder_variation]
-- Standing Hip Circles: - - 3×8–16 @2 [harder_variation]
+- Standing Hip Circles: - - 3×8–15 @2 [harder_variation]
 - Kneeling Hip Flexor: - - 3×20–34 @2 [harder_variation]
 ## 2026-02-19 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
@@ -310,17 +310,17 @@
 - Seated Dumbbell Press: 40lb - 3×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
 - Side Lateral Raise: 80lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 80lb - 2×10–15 @2 [increase]
-- Hip Circles (prone): - - 3×8–16 @2 [harder_variation]
-- Rear Leg Raises: - - 3×8–16 @2 [harder_variation]
+- Hip Circles (prone): - - 3×8–15 @2 [harder_variation]
+- Rear Leg Raises: - - 3×8–15 @2 [harder_variation]
 - Hip Flexion with Band: - - 2×8–12 @2 [build_reps]
 # week 7 2026-02-23 block 3deda4d5 #3 deload
 ## 2026-02-23 am lift legs_a key
 - Split Squat with Dumbbells: 35lb - 1×8–10 @3 [from_e1rm, stall, deload, deload_load]
 - Kettlebell One-Legged Deadlift: 23lb - 1×8–10 @3 [cut_after_stall, deload, deload_load]
-- Butt Lift (Bridge): - - 2×10–19 @3 [harder_variation, deload]
+- Butt Lift (Bridge): - - 2×10–15 @3 [harder_variation, deload]
 - Standing Dumbbell Calf Raise: 35lb - 1×12–15 @3 [increase, deload, deload_load]
 - Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
-- Single Leg Glute Bridge: - - 2×8–16 @3 [harder_variation, deload]
+- Single Leg Glute Bridge: - - 2×8–15 @3 [harder_variation, deload]
 ## 2026-02-23 pm climb limit key
 - {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":2,"max":3},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Deload week: no attempts above limit−2 and about a third fewer problems.
 ## 2026-02-24 am run easy support
@@ -337,10 +337,10 @@
 - Side Lateral Raise: 50lb - 1×12–15 @3 [increase, deload, deload_load]
 - Standing Dumbbell Triceps Extension: 50lb - 1×10–15 @3 [increase, deload, deload_load]
 ## 2026-02-26 am lift legs_b recovery
-- Glute Kickback: - - 2×8–16 @3 [harder_variation, deload]
+- Glute Kickback: - - 2×8–15 @3 [harder_variation, deload]
 - Monster Walk: - - 2×8–12 @3 [build_reps, deload]
 - Side Bridge: - - 2×20–34 @3 [harder_variation, deload]
-- Standing Hip Circles: - - 2×8–16 @3 [harder_variation, deload]
+- Standing Hip Circles: - - 2×8–15 @3 [harder_variation, deload]
 - Kneeling Hip Flexor: - - 2×20–34 @3 [harder_variation, deload]
 ## 2026-02-26 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":8,"max":11},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Deload week: no attempts above limit−2, about a third fewer problems, and this week does not count toward progression. Rest 1–2 minutes between problems.
@@ -355,17 +355,17 @@
 - Seated Dumbbell Press: 35lb - 1×8–12 @3 [from_e1rm, stall, deload, deload_load]
 - Side Lateral Raise: 55lb - 1×12–15 @3 [increase, deload, deload_load]
 - Standing Dumbbell Triceps Extension: 55lb - 1×10–15 @3 [increase, deload, deload_load]
-- Hip Circles (prone): - - 2×8–16 @3 [harder_variation, deload]
-- Rear Leg Raises: - - 2×8–16 @3 [harder_variation, deload]
+- Hip Circles (prone): - - 2×8–15 @3 [harder_variation, deload]
+- Rear Leg Raises: - - 2×8–15 @3 [harder_variation, deload]
 - Hip Flexion with Band: - - 2×8–12 @3 [build_reps, deload]
 # week 8 2026-03-02 block f9075b92 #0 loading
 ## 2026-03-02 am lift legs_a key
 - Split Squat with Dumbbells: 35lb - 2×8–10 @3 [from_e1rm, stall, block_rir]
 - Kettlebell One-Legged Deadlift: 25lb - 2×8–10 @3 [cut_after_stall, block_rir]
-- Butt Lift (Bridge): - - 3×10–19 @2 [block_stall, harder_variation]
+- Butt Lift (Bridge): - - 3×10–15 @2 [block_stall, harder_variation]
 - Standing Dumbbell Calf Raise: 55lb - 2×12–15 @2 [increase]
 - Side Bridge: - - 3×20–34 @2 [block_stall, harder_variation]
-- Single Leg Glute Bridge: - - 3×8–16 @2 [block_stall, harder_variation]
+- Single Leg Glute Bridge: - - 3×8–15 @2 [block_stall, harder_variation]
 ## 2026-03-02 pm climb limit key
 - {"workoutType":"limit","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":3,"max":5},"restSec":{"min":180,"max":300},"format":null,"layout":null,"rounds":null,"backoff":null,"maxHardAttempts":12,"hardFrom":null,"pain":null} No limit grade yet: climb by feel and log your sends. Rest 3–5 minutes between attempts. Stop at 12 hard attempts, or from 10 once quality drops.
 ## 2026-03-03 am run easy support
@@ -382,10 +382,10 @@
 - Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
 ## 2026-03-05 am lift legs_b recovery
-- Glute Kickback: - - 3×8–16 @2 [block_stall, harder_variation]
+- Glute Kickback: - - 3×8–15 @2 [block_stall, harder_variation]
 - Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
 - Side Bridge: - - 3×20–34 @2 [block_stall, harder_variation]
-- Standing Hip Circles: - - 3×8–16 @2 [block_stall, harder_variation]
+- Standing Hip Circles: - - 3×8–15 @2 [block_stall, harder_variation]
 - Kneeling Hip Flexor: - - 3×20–34 @2 [block_stall, harder_variation]
 ## 2026-03-05 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":4,"max":4},"restSec":{"min":180,"max":240},"format":"4x4","layout":null,"rounds":4,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's 4×4 alternates weekly with a pyramid. Rest 3–4 minutes between rounds.
@@ -400,8 +400,8 @@
 - Seated Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, block_rir]
 - Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
-- Hip Circles (prone): - - 3×8–16 @2 [block_stall, harder_variation]
-- Rear Leg Raises: - - 3×8–16 @2 [block_stall, harder_variation]
+- Hip Circles (prone): - - 3×8–15 @2 [block_stall, harder_variation]
+- Rear Leg Raises: - - 3×8–15 @2 [block_stall, harder_variation]
 - Hip Flexion with Band: - - 2×8–12 @2 [block_stall, build_reps]
 # week 9 2026-03-09 block f9075b92 #1 loading
 ## 2026-03-09 am lift legs_a key
@@ -427,10 +427,10 @@
 - Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
 ## 2026-03-12 am lift legs_b recovery
-- Glute Kickback: - - 3×8–16 @2 [block_stall, harder_variation]
+- Glute Kickback: - - 3×8–15 @2 [block_stall, harder_variation]
 - Monster Walk: - - 2×8–12 @2 [block_stall, build_reps]
 - Side Bridge: - - 2×20–32 @2 [progress_reps]
-- Standing Hip Circles: - - 3×8–16 @2 [block_stall, harder_variation]
+- Standing Hip Circles: - - 3×8–15 @2 [block_stall, harder_variation]
 - Kneeling Hip Flexor: - - 3×20–34 @2 [block_stall, harder_variation]
 ## 2026-03-12 pm climb volume support
 - {"workoutType":"volume","discipline":"boulder","warmup":null,"grades":null,"problems":{"min":12,"max":16},"restSec":{"min":60,"max":120},"format":"pyramid","layout":null,"rounds":null,"backoff":null,"maxHardAttempts":null,"hardFrom":null,"pain":null} No volume grade yet: climb by feel and log your sends. This week's pyramid alternates weekly with 4×4. Rest 1–2 minutes between problems.
@@ -445,6 +445,6 @@
 - Seated Dumbbell Press: 35lb - 2×8–12 @2 [from_e1rm, stall, block_rir]
 - Side Lateral Raise: 90lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 90lb - 2×10–15 @2 [increase]
-- Hip Circles (prone): - - 3×8–16 @2 [block_stall, harder_variation]
-- Rear Leg Raises: - - 3×8–16 @2 [block_stall, harder_variation]
+- Hip Circles (prone): - - 3×8–15 @2 [block_stall, harder_variation]
+- Rear Leg Raises: - - 3×8–15 @2 [block_stall, harder_variation]
 - Hip Flexion with Band: - - 2×8–12 @2 [block_stall, build_reps]
