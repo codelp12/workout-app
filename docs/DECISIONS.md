@@ -2,6 +2,10 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-27: Typing the weight in the lift player (#259)
+
+- **The load control is a field, not a grid** (owner-approved on #259). Tapping the weight selects it for typing; each change snaps to the nearest weight the equipment can make, and − / + still step through it. (§6.3)
+
 ## 2026-12-21: Weekly scheduler engine (#244)
 
 - **Pure, deterministic weekly scheduler (`packages/engine/src/scheduler.ts`, `scheduleWeek`) replaces fixed `DEFAULT_WEEK` placement in `planWeek`.** Lifting sessions derive their `intent` and `intensityClass` from the owner's templates; race week pins the long-run slot to race day and converts post-race runs to easy; trailing 72-hour logs feed `recentHistory` so Monday respects Sunday's Legs/Long Run/Pull/Key sessions. (§5.4)

@@ -205,10 +205,10 @@ describe("LiftPlayer", () => {
       "BraceKnees out",
     );
     expect(
-      within(card).getByRole("button", {
-        name: "Weight per dumbbell: 50 lb",
-      }),
-    ).toBeTruthy();
+      within(card).getByRole<HTMLInputElement>("spinbutton", {
+        name: "Weight per dumbbell",
+      }).value,
+    ).toBe("50");
     expect(
       within(card)
         .getByRole("spinbutton", { name: "Reps" })
@@ -525,7 +525,7 @@ describe("LiftPlayer", () => {
       load: { value: load, unit: "lb" },
     });
 
-    it("never shows a weight the rack can't make", async () => {
+    it("snaps a typed weight to the rack when the set is logged", async () => {
       const user = userEvent.setup();
       await localDb
         .rows("planned_item")
@@ -534,26 +534,11 @@ describe("LiftPlayer", () => {
       const card = await screen.findByRole("article", {
         name: "Dumbbell Squat",
       });
-      // 52 lb isn't on a 5 lb rack: the nearest is offered.
-      await user.click(
-        within(card).getByRole("button", {
-          name: "Weight per dumbbell: 50 lb",
-        }),
-      );
-      const sheet = await screen.findByRole("dialog", {
-        name: "Pick a weight per dumbbell",
+      // 52 lb isn't on a 5 lb rack: it snaps to 50 on the way in.
+      const weight = within(card).getByRole<HTMLInputElement>("spinbutton", {
+        name: "Weight per dumbbell",
       });
-      const offered = within(
-        within(sheet).getByRole("list", {
-          name: "Weight per dumbbell options",
-        }),
-      )
-        .getAllByRole("button")
-        .map((b) => Number.parseFloat(b.textContent));
-      expect(offered).toEqual(
-        Array.from({ length: 24 }, (_, i) => 5 * (i + 1)),
-      );
-      await user.click(within(sheet).getByRole("button", { name: "55 lb" }));
+      expect(weight.value).toBe("50");
       await user.click(
         within(card).getByRole("button", {
           name: "Increase Weight per dumbbell",
@@ -561,7 +546,54 @@ describe("LiftPlayer", () => {
       );
       await user.click(within(card).getByRole("radio", { name: "2" }));
       await user.click(within(card).getByRole("button", { name: "Log set" }));
-      expect(await within(card).findByText("60 lb × 10 · RIR 2")).toBeTruthy();
+      expect(await within(card).findByText("55 lb × 10 · RIR 2")).toBeTruthy();
+    });
+
+    it("logs the snapped weight typed without ever blurring", async () => {
+      const user = userEvent.setup();
+      renderPlayer();
+      const card = await screen.findByRole("article", {
+        name: "Dumbbell Squat",
+      });
+      const weight = within(card).getByRole<HTMLInputElement>("spinbutton", {
+        name: "Weight per dumbbell",
+      });
+      await user.click(weight);
+      await user.keyboard("57");
+      await user.click(within(card).getByRole("radio", { name: "2" }));
+      await user.click(within(card).getByRole("button", { name: "Log set" }));
+      expect(await within(card).findByText("55 lb × 10 · RIR 2")).toBeTruthy();
+    });
+
+    it("takes a typed barbell weight outside the window around the target", async () => {
+      const user = userEvent.setup();
+      const barbell = testExercise({
+        name: "Barbell Squat",
+        equipment: ["barbell"],
+      });
+      await localDb.rows("exercise").put(barbell);
+      await localDb.rows("planned_item").put({
+        ...items[0]!,
+        exerciseId: barbell.id,
+        targets: squatTargets(100),
+      });
+      renderPlayer();
+      const card = await screen.findByRole("article", {
+        name: "Barbell Squat",
+      });
+      const weight = within(card).getByRole<HTMLInputElement>("spinbutton", {
+        name: "Total weight",
+      });
+      expect(weight.value).toBe("100");
+      await user.click(weight);
+      await user.keyboard("400");
+      await user.click(within(card).getByRole("radio", { name: "2" }));
+      await user.click(within(card).getByRole("button", { name: "Log set" }));
+      expect(await within(card).findByText("400 lb × 10 · RIR 2")).toBeTruthy();
+      const set = (await localDb.rows("set_log").toArray()).find(
+        (s) => s.exerciseId === barbell.id,
+      );
+      expect(set).toMatchObject({ loadValue: 400 });
     });
 
     it("snaps a saved weight to the rack after the equipment changes", async () => {
@@ -586,10 +618,12 @@ describe("LiftPlayer", () => {
         name: "Dumbbell Squat",
       });
       expect(
-        await within(card).findByRole("button", {
-          name: "Weight per dumbbell: 40 lb",
-        }),
-      ).toBeTruthy();
+        (
+          await within(card).findByRole<HTMLInputElement>("spinbutton", {
+            name: "Weight per dumbbell",
+          })
+        ).value,
+      ).toBe("40");
     });
 
     it("keeps the remaining draft's load when dumbbells are disabled and re-enabled", async () => {
@@ -618,10 +652,12 @@ describe("LiftPlayer", () => {
       await user.click(card.getByRole("button", { name: "Remove set 2" }));
       await localDb.rows("settings").put(settings);
       expect(
-        await card.findByRole("button", {
-          name: "Weight per dumbbell: 45 lb",
-        }),
-      ).toBeTruthy();
+        (
+          await card.findByRole<HTMLInputElement>("spinbutton", {
+            name: "Weight per dumbbell",
+          })
+        ).value,
+      ).toBe("45");
       await user.click(card.getByRole("button", { name: "Log set" }));
       expect(await card.findByText("45 lb × 8 · RIR 2")).toBeTruthy();
     });
@@ -638,8 +674,8 @@ describe("LiftPlayer", () => {
         name: "Dumbbell Squat",
       });
       const card = within(squat);
-      await card.findByRole("button", {
-        name: "Weight per dumbbell: 50 lb",
+      await card.findByRole("spinbutton", {
+        name: "Weight per dumbbell",
       });
       await user.click(
         card.getByRole("button", { name: "Increase Weight per dumbbell" }),
@@ -654,11 +690,14 @@ describe("LiftPlayer", () => {
       await card.findByText(/No dumbbells in your equipment/);
       await localDb.rows("settings").put(settings);
       expect(
-        await within(card.getByRole("region", { name: "Set 2" })).findByRole(
-          "button",
-          { name: "Weight per dumbbell: 55 lb" },
-        ),
-      ).toBeTruthy();
+        (
+          await within(
+            card.getByRole("region", { name: "Set 2" }),
+          ).findByRole<HTMLInputElement>("spinbutton", {
+            name: "Weight per dumbbell",
+          })
+        ).value,
+      ).toBe("55");
     });
 
     it("says so and won't log when the equipment has no dumbbells", async () => {
@@ -719,13 +758,18 @@ describe("LiftPlayer", () => {
         await screen.findByRole("article", { name: "Barbell Squat" }),
       );
       expect(
-        bar.getByRole("button", { name: "Total weight: 50 lb" }),
-      ).toBeTruthy();
+        bar.getByRole<HTMLInputElement>("spinbutton", {
+          name: "Total weight",
+        }).value,
+      ).toBe("50");
       await user.click(screen.getByRole("button", { name: "Next" }));
       const cable = within(
         await screen.findByRole("article", { name: "Cable Row" }),
       );
-      expect(cable.getByRole("button", { name: "Weight: 50 lb" })).toBeTruthy();
+      expect(
+        cable.getByRole<HTMLInputElement>("spinbutton", { name: "Weight" })
+          .value,
+      ).toBe("50");
     });
 
     it("offers the inventory's bands and logs the one picked", async () => {
@@ -1234,10 +1278,10 @@ describe("swap, skip, add set and warm-ups", () => {
 
     const nextSet = within(card).getByRole("region", { name: "Set 2" });
     expect(
-      within(nextSet).getByRole("button", {
-        name: "Weight per dumbbell: 50 lb",
-      }),
-    ).toBeTruthy();
+      within(nextSet).getByRole<HTMLInputElement>("spinbutton", {
+        name: "Weight per dumbbell",
+      }).value,
+    ).toBe("50");
     expect(
       within(nextSet)
         .getByRole("spinbutton", { name: "Reps" })

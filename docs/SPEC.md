@@ -243,7 +243,7 @@ Mobile-first (390×844 baseline), one-handed, dark by default (gym lighting), la
 
 1. Today: today’s sessions (AM/PM), readiness check-in, coach note, sync chip.
 2. Week: one combined 7-day grid for all modalities, color-coded, with filters to drill into lifting, running or climbing alone; drag to move with constraint warnings, last-week versus this-week strip, deload indicator.
-3. Lift player: swipeable exercise cards with photos, cue chips and a how-to sheet; target and “last time” lines; weight and rep steppers prefilled from the target; RIR picker (0–4); rest timer; load picker that only offers available weights (dumbbell rack, barbell range, bands); swap (same-group substitutes first, or any exercise from a search), skip, add set, add exercise; collapsed warm-ups; “Why this target?” sheet.
+3. Lift player: swipeable exercise cards with photos, cue chips and a how-to sheet; target and “last time” lines; weight and rep steppers prefilled from the target; RIR picker (0–4); rest timer; a weight field you type into, which snaps to the nearest weight the equipment can make (dumbbell rack, barbell range), with − / + to step; band picker; swap (same-group substitutes first, or any exercise from a search), skip, add set, add exercise; collapsed warm-ups; “Why this target?” sheet.
 4. Run: structured workout bars (warm-up, reps with paces, cool-down), manual entry now and file import later, RPE.
 5. Climb: grade chips, project tracker, session timer, live pyramid.
 6. Progress: e1RM chart and PR list per lift; weekly hard sets per muscle group; running volume, pace and VDOT; climbing pyramid and hardest sends; consistency calendar.

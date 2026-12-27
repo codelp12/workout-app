@@ -48,6 +48,7 @@ import {
   prefill,
   readLiftSession,
   savePosition,
+  snapLoad,
   takesAddedLoad,
   unitOf,
   warmupCards,
@@ -432,6 +433,7 @@ function SetRow({
           value={values.load}
           options={loads}
           unit={unit}
+          snap={(load) => snapLoad(card, settings, load)}
           onValueChange={(load) => onValues({ ...values, load })}
         />
       )}
