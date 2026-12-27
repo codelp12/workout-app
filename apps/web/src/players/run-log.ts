@@ -49,12 +49,17 @@ export async function readRunSession(
   };
 }
 
-/** The planned session's week: its runs' planned distance and what was logged. */
-async function readRunWeek(
+/**
+ * The planned session's week: its runs' planned distance and what was logged.
+ * `through` counts only runs logged up to and including that log, so a debrief
+ * describes the week as it stood when the run finished.
+ */
+export async function readRunWeek(
   db: LocalDb,
   sessionId: string,
   unit: DistanceUnit,
   runs: readonly RunLog[],
+  through?: Pick<SessionLog, "localDate" | "startedAt">,
 ): Promise<WeekVolume | null> {
   const session = await db.rows("planned_session").get(sessionId);
   if (!session?.weekId) return null;
@@ -81,7 +86,11 @@ async function readRunWeek(
           l.deletedAt === null &&
           l.modality === "run" &&
           l.localDate >= weekRow.startDate &&
-          l.localDate < end,
+          l.localDate < end &&
+          (through === undefined ||
+            l.localDate < through.localDate ||
+            (l.localDate === through.localDate &&
+              l.startedAt <= through.startedAt)),
       )
       .map((l) => l.id),
   );

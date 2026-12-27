@@ -2,6 +2,14 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-27: Post-session debriefs (#247)
+
+- **Built on the device from the logs (`packages/engine/src/debrief.ts`), five lines at most,** shown after finishing and on `/log/:id`; a past session is compared only with what came before it. Nothing is stored. (§5.5)
+- **Lifting records:** an e1RM record is Epley on the reps actually done (no RIR bonus, sets of 12 reps or fewer), not for timed holds or bodyweight moves; a rep record is a weight heavier than any before, or more reps than ever at that weight or heavier on a weight used before. The first session of an exercise has no records. Onboarding sets don't count. (§5.5)
+- **Next-time targets run the progression rules on this session's result** and show load and reps only; block RIR steps, deloads and readiness are applied when the next session is planned, so the planned target can differ. Deload sessions show none. (§5.1, §5.5)
+- **Week standing counts planned sessions of all modalities:** "behind" if one from an earlier day isn't done, else "ahead" if one from a later day already is, else "on track". Sessions the planner dropped (skipped) and unplanned extras don't count; a week with nothing planned has no standing line. (§5.5)
+- **A run's debrief replaces its separate feedback list,** merging the same sentences and adding an effort verdict (session RPE against the planned RPE range). (§5.2, §5.5)
+
 ## 2026-12-27: Session load and spike warnings (#246)
 
 - **Load is session RPE × minutes (`assessTrainingLoad`, `packages/engine/src/training-load.ts`),** from finished sessions that have an RPE. A run counts its logged duration; lifting, climbing and mobility count start to finish, capped at 240 minutes (`ENGINE_CONFIG.load.maxSessionMinutes`) so a session left open can't fake a spike. Weeks run Monday to Sunday by the log's `localDate`. (§5.5)

@@ -1,5 +1,6 @@
 import { useCallback, useId } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
+import { Debrief } from "../components/Debrief";
 import { Loading, Skeleton } from "../components/Skeleton";
 import {
   readHistoryDetail,
@@ -176,6 +177,7 @@ export function LoggedSession() {
       >
         <p className="tabular-nums">{sessionFacts(log)}</p>
         {log.notes && <p className="whitespace-pre-wrap">{log.notes}</p>}
+        <Debrief logId={log.id} />
       </section>
       <Detail detail={detail} />
     </Screen>

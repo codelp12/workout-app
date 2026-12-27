@@ -1789,4 +1789,47 @@ describe("finishing", () => {
       await screen.findByRole("region", { name: "Workout finished" }),
     ).toBeTruthy();
   });
+
+  it("shows the debrief on the finished screen", async () => {
+    const doneLog: SessionLog = {
+      ...lastWeek,
+      id: sessionLogId(legs.id),
+      plannedSessionId: legs.id,
+      localDate: today,
+      timezone: deviceTimezone(),
+      startedAt: Date.now() - 45 * 60_000,
+      endedAt: Date.now(),
+      rpe: 7,
+    };
+    const doneSet = (index: number): SetLog => ({
+      id: newId(),
+      ...sync,
+      sessionLogId: doneLog.id,
+      exerciseId: squat.id,
+      index,
+      loadValue: 50,
+      loadUnit: "lb",
+      band: null,
+      reps: 10,
+      rir: 2,
+      isWarmup: false,
+      completedAt: index + 1,
+    });
+    await localDb.rows("session_log").put(doneLog);
+    await localDb.rows("set_log").bulkPut([doneSet(0), doneSet(1)]);
+    renderPlayer();
+    const done = await screen.findByRole("region", {
+      name: "Workout finished",
+    });
+    const debrief = await within(done).findByRole("list", {
+      name: "Debrief",
+    });
+    expect(
+      within(debrief).getByText("PRs: Dumbbell Squat e1RM 67 lb."),
+    ).toBeTruthy();
+    expect(within(debrief).getByText("Targets: all 1 met.")).toBeTruthy();
+    expect(
+      within(debrief).getByText("Week: on track · 1 of 1 sessions done."),
+    ).toBeTruthy();
+  });
 });

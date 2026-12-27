@@ -11,6 +11,7 @@ import {
 import { Link } from "react-router";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChipGroup } from "../components/ChipGroup";
+import { Debrief } from "../components/Debrief";
 import { ExercisePicker } from "../components/ExercisePicker";
 import { LoadPicker } from "../components/LoadPicker";
 import { Stepper } from "../components/Stepper";
@@ -106,6 +107,7 @@ function Finished({ data }: { data: LiftSession }) {
         {sets} working set{sets === 1 ? "" : "s"} · {minutes} min
         {log.rpe === null ? "" : ` · RPE ${log.rpe}`}
       </p>
+      <Debrief logId={log.id} />
       {log.notes && <p className="whitespace-pre-wrap">{log.notes}</p>}
       <Link to="/" className={`${button} min-h-tap self-start`}>
         Back to Today

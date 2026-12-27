@@ -122,10 +122,11 @@ describe("RunPlayer", () => {
     expect(within(done).getByText("148 bpm · 120 ft gain")).toBeTruthy();
     expect(within(done).getByText("1. 1 mi in 8:45 (8:45 /mi)")).toBeTruthy();
     expect(within(done).getByText("Felt easy")).toBeTruthy();
+    const debrief = await within(done).findByRole("list", {
+      name: "Debrief",
+    });
     expect(
-      within(
-        within(done).getByRole("list", { name: "Run feedback" }),
-      ).getByText("Distance: 3.1 mi of 3 mi planned."),
+      within(debrief).getByText("Distance: 3.1 mi of 3 mi planned."),
     ).toBeTruthy();
 
     const { log, run } = await readRunSession(localDb, easy.id);

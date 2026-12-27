@@ -218,7 +218,7 @@ export function formatLongDate(date: string): string {
   }).format(Date.UTC(y!, m! - 1, d));
 }
 
-type Placed = Pick<
+export type Placed = Pick<
   SessionView,
   "session" | "planned" | "combinedWith" | "inProgress"
 > & {
@@ -230,7 +230,7 @@ type Placed = Pick<
  * Marks a planned session `done` once its log is finished. The server owns
  * plan rows, so the client works this out from the log instead of writing it.
  */
-async function placedSessions(includeMoved = false): Promise<Placed[]> {
+export async function placedSessions(includeMoved = false): Promise<Placed[]> {
   const overrides = await localDb.rows("plan_override").toArray();
   const logs = await localDb.rows("session_log").toArray();
   const moves = latestMoves(overrides);

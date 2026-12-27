@@ -14,6 +14,7 @@ import { useCallback, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChipGroup } from "../components/ChipGroup";
+import { Debrief } from "../components/Debrief";
 import { Stepper } from "../components/Stepper";
 import { WhyThisSheet } from "../components/WhyThisSheet";
 import {
@@ -752,6 +753,7 @@ function ClimbFinished({ data }: { data: ClimbSession }) {
     >
       <h2 className="text-xl font-semibold text-climb">Session finished</h2>
       <p className="tabular-nums">{facts.join(" · ")}</p>
+      <Debrief logId={log.id} />
       {log.notes && <p className="whitespace-pre-wrap">{log.notes}</p>}
       <AscentList data={data} />
       <Link to="/" className={`${button} min-h-tap self-start`}>

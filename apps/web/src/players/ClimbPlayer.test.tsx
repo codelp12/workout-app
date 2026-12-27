@@ -668,4 +668,54 @@ describe("ClimbPlayer", () => {
       "session_log",
     ]);
   });
+
+  it("shows the debrief on the finished screen", async () => {
+    const doneLog = {
+      id: sessionLogId(limit.id),
+      userId: 1,
+      createdAt: 0,
+      updatedAt: 0,
+      deletedAt: null,
+      serverSeq: 1,
+      plannedSessionId: limit.id,
+      modality: "climb" as const,
+      startedAt: Date.now() - 45 * 60_000,
+      endedAt: Date.now(),
+      localDate: today,
+      timezone: deviceTimezone(),
+      rpe: 6,
+      notes: null,
+      checked: [],
+    };
+    const ascent = (grade: string) => ({
+      id: newId(),
+      userId: 1,
+      createdAt: 0,
+      updatedAt: 0,
+      deletedAt: null,
+      serverSeq: 1,
+      sessionLogId: doneLog.id,
+      projectId: null,
+      grade,
+      style: "send" as const,
+      attempts: 1,
+      tags: [],
+    });
+    await localDb.rows("session_log").put(doneLog);
+    await localDb
+      .rows("ascent")
+      .bulkPut([ascent("V4"), ascent("V4"), ascent("V3")]);
+    renderPlayer();
+    const done = await screen.findByRole("region", {
+      name: "Session finished",
+    });
+    const debrief = await within(done).findByRole("list", {
+      name: "Debrief",
+    });
+    expect(within(debrief).getByText("Pyramid: 2×V4 · 1×V3.")).toBeTruthy();
+    expect(within(debrief).getByText("Hardest send: V4.")).toBeTruthy();
+    expect(
+      within(debrief).getByText("Week: on track · 1 of 1 sessions done."),
+    ).toBeTruthy();
+  });
 });
