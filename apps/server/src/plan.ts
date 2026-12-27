@@ -7,8 +7,11 @@ import {
   type WeekPlanInput,
 } from "@workout-app/engine";
 import {
+  addDays,
   defaultSettings,
+  liftCombinations,
   localDateAt,
+  moveOverrideDataSchema,
   normalizeEquipment,
   SETTINGS_ID,
   weekId,
@@ -25,6 +28,7 @@ import {
   exercise,
   plannedItem,
   plannedSession,
+  planOverride,
   readinessCheckin,
   runLog,
   sessionLog,
@@ -120,6 +124,38 @@ function planInput(
     .all()
     .filter((e) => e.deletedAt === null && isTemplateModality(e.modality));
   const checkins = tx.select().from(readinessCheckin).all();
+  const allLogs = tx.select().from(sessionLog).all();
+  const allSets = tx.select().from(setLog).all();
+  const finishedIds = new Set(
+    allLogs
+      .filter(
+        (l) =>
+          l.deletedAt === null &&
+          l.endedAt !== null &&
+          l.plannedSessionId !== null,
+      )
+      .map((l) => l.plannedSessionId!),
+  );
+  const prevSessions = tx
+    .select()
+    .from(plannedSession)
+    .where(eq(plannedSession.weekId, weekId(addDays(weekStart, -7))))
+    .all()
+    .filter((s) => s.deletedAt === null);
+  const combinations = liftCombinations(
+    tx.select().from(planOverride).all(),
+    prevSessions,
+    allLogs,
+    allSets,
+  );
+  for (const [primary, others] of combinations) {
+    if (finishedIds.has(primary)) {
+      for (const other of others) finishedIds.add(other);
+    }
+  }
+  const prevWeekMissed = prevSessions.filter(
+    (s) => s.status !== "done" && !finishedIds.has(s.id),
+  ).length;
   return {
     weekStart,
     now,
@@ -132,13 +168,14 @@ function planInput(
     templates: tx.select().from(template).all(),
     exercises,
     logs: groupLogs({
-      sessions: tx.select().from(sessionLog).all(),
+      sessions: allLogs,
       sets: tx.select().from(setLog).all(),
       runs: tx.select().from(runLog).all(),
       ascents: tx.select().from(ascent).all(),
       items: tx.select().from(plannedItem).all(),
     }),
     dailyReadiness: acceptedDailyReadiness(checkins, weekStart),
+    previousWeekMissed: prevWeekMissed,
     checkins,
   };
 }
@@ -188,6 +225,28 @@ export function replanUpcoming(tx: Tx, now: number): number {
     .where(eq(plannedSession.weekId, existingWeek.id))
     .all()
     .filter((session) => session.deletedAt === null);
+  const latestMove = new Map<string, { date: string; updatedAt: number }>();
+  for (const override of tx.select().from(planOverride).all()) {
+    if (
+      override.deletedAt !== null ||
+      override.supersededAt !== null ||
+      override.kind !== "move" ||
+      !override.plannedSessionId
+    ) {
+      continue;
+    }
+    const parsed = moveOverrideDataSchema.safeParse(override.data);
+    if (!parsed.success) continue;
+    const prev = latestMove.get(override.plannedSessionId);
+    if (!prev || override.updatedAt > prev.updatedAt) {
+      latestMove.set(override.plannedSessionId, {
+        date: parsed.data.date,
+        updatedAt: override.updatedAt,
+      });
+    }
+  }
+  const effectiveDate = (session: typeof plannedSession.$inferSelect) =>
+    latestMove.get(session.id)?.date ?? session.date;
   const existingDates = Object.fromEntries(
     existingSessions.map((session) => [session.id, session.date]),
   );
@@ -218,7 +277,7 @@ export function replanUpcoming(tx: Tx, now: number): number {
         session.modality === "run" ||
         session.modality === "climb") &&
       session.status === "planned" &&
-      session.date >= today &&
+      effectiveDate(session) >= today &&
       !liveLogs.has(session.id),
   );
   if (sessions.length === 0) return 0;

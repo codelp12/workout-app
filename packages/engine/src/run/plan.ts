@@ -129,6 +129,8 @@ function planRuns(input: {
   raceWarnings?: Reason[];
   /** Today's pain flags, from the check-in (§5.5). */
   pain?: readonly PainFlag[];
+  /** Optional volume hold reason (e.g. repeating last week's loads after 2+ misses). */
+  hold?: Reason | null;
 }): {
   plan: RunPlan;
   qualityType: QualityType | "time_trial";
@@ -260,7 +262,7 @@ function planRuns(input: {
           code: "pain_hold",
           text: `${painText(pain)}: no increases this week.`,
         }
-      : null,
+      : (input.hold ?? null),
   });
   const noPace: Reason[] = paces
     ? []
