@@ -167,6 +167,9 @@ test("lift target reasons are available from Today and the player offline", asyn
   await move.getByRole("radio", { name: new RegExp(`^${today}`) }).click();
   await move.getByRole("radio", { name: "AM" }).click();
   await move.getByRole("button", { name: "Move", exact: true }).click();
+  // Navigating away while the move's IndexedDB write is still in flight rolls
+  // it back — the dialog only closes once the write has committed.
+  await expect(move).toBeHidden();
   await expect(page.getByTestId("sync-chip")).toHaveText("Synced");
 
   await page.goto("/");
