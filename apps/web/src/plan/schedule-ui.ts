@@ -261,28 +261,37 @@ export async function applyReplanForMove(
   now = Date.now(),
 ): Promise<ReplanWeekResult> {
   const movedView = views.find((v) => v.session.id === movedSessionId);
-  const updatedViews = views.map((v) =>
-    v.session.id === movedSessionId
-      ? { ...v, session: { ...v.session, date: to.date, slot: to.slot } }
-      : v,
-  );
+  const canMove =
+    movedView != null &&
+    movedView.session.status === "planned" &&
+    !movedView.inProgress &&
+    !isRaceSession(movedView, settings);
+  const updatedViews = canMove
+    ? views.map((v) =>
+        v.session.id === movedSessionId
+          ? { ...v, session: { ...v.session, date: to.date, slot: to.slot } }
+          : v,
+      )
+    : views;
   const { replan } = computeWeekSchedules(
     updatedViews,
     templates,
     settings,
     weekStart,
     today,
-    [{ key: movedSessionId, weekday: isoWeekday(to.date), slot: to.slot }],
+    canMove
+      ? [{ key: movedSessionId, weekday: isoWeekday(to.date), slot: to.slot }]
+      : [],
   );
   if (!replan) {
     throw new Error("Cannot replan an empty week");
   }
-  if (movedView) {
+  if (canMove) {
     await moveSession(db, movedView.session, movedView.planned, to, now);
   }
   await applyReplanResult(
     db,
-    views.filter((v) => v.session.id !== movedSessionId),
+    canMove ? views.filter((v) => v.session.id !== movedSessionId) : views,
     settings,
     weekStart,
     today,
