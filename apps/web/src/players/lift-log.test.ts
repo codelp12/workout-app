@@ -1,22 +1,31 @@
+import "fake-indexeddb/auto";
 import { isLoadable, type WeightImplement } from "@workout-app/engine";
 import {
   DEFAULT_EQUIPMENT,
+  newId,
   type Equipment,
+  type PlannedItem,
+  type PlannedSession,
   type SetLog,
   type WeightUnit,
 } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
 import { testExercise } from "../library/test-exercise";
-import type { LiftTargets } from "../plan/sessions";
+import { swapExercise } from "../plan/item-overrides";
+import type { LiftTargets, SessionView } from "../plan/sessions";
+import { openLocalDb } from "../sync/local-db";
 import {
   bandChoices,
   cardDone,
   describeSet,
+  isBanded,
   isBodyweight,
+  isWeighted,
   loadBasis,
   loadChoices,
   openRows,
   prefill,
+  readLiftSession,
   settle,
   takesAddedLoad,
   warmupCards,
@@ -352,5 +361,116 @@ describe("warm-ups", () => {
       withPattern("no exercise", null, { exercise: null }),
     ];
     expect([...warmupCards(cards)]).toEqual(["squat", "hinge", "unpatterned"]);
+  });
+});
+
+describe("targets after a swap", () => {
+  const db = openLocalDb(`lift-log-swap-${newId()}`);
+  const session: PlannedSession = {
+    id: newId(),
+    userId: 1,
+    createdAt: 0,
+    updatedAt: 0,
+    deletedAt: null,
+    serverSeq: 1,
+    weekId: null,
+    date: "2026-12-20",
+    slot: "pm",
+    modality: "lift",
+    workoutType: "legs_a",
+    templateId: null,
+    intent: "key",
+    status: "planned",
+    generatedBy: "engine@stub-1",
+  };
+
+  async function swappedCard(
+    fromEquipment: string[],
+    toEquipment: string[],
+    itemTargets: Record<string, unknown>,
+  ): Promise<LiftCard> {
+    const planned = testExercise({ name: "Planned", equipment: fromEquipment });
+    const replacement = testExercise({
+      name: "Replacement",
+      equipment: toEquipment,
+    });
+    const item: PlannedItem = {
+      id: newId(),
+      userId: 1,
+      createdAt: 0,
+      updatedAt: 0,
+      deletedAt: null,
+      serverSeq: 1,
+      plannedSessionId: session.id,
+      position: 0,
+      kind: "exercise",
+      exerciseId: planned.id,
+      targets: itemTargets,
+      reasons: [],
+    };
+    await Promise.all(db.tables.map((t) => t.clear()));
+    await db.rows("exercise").bulkPut([planned, replacement]);
+    await db.rows("planned_item").put(item);
+    await swapExercise(db, item, session, replacement.id);
+    const view: SessionView = {
+      session,
+      planned: { date: session.date, slot: session.slot },
+      inProgress: false,
+      title: "Legs A",
+      items: [item],
+      exerciseNames: new Map(),
+      combineCandidates: [],
+    };
+    const { cards } = await readLiftSession(db, view);
+    return cards[0]!;
+  }
+
+  it("drops the band and shows a weight picker for a band to dumbbell swap", async () => {
+    const c = await swappedCard(
+      ["band"],
+      ["dumbbell"],
+      targets({ band: "Red" }),
+    );
+    expect(c.targets.band).toBeNull();
+    expect(c.targets.load).toBeNull();
+    expect(isWeighted(c)).toBe(true);
+    expect(isBanded(c)).toBe(false);
+  });
+
+  it("drops the band for a band to barbell swap", async () => {
+    const c = await swappedCard(
+      ["band"],
+      ["barbell"],
+      targets({ band: "Red" }),
+    );
+    expect(c.targets.band).toBeNull();
+    expect(isWeighted(c)).toBe(true);
+    expect(isBanded(c)).toBe(false);
+  });
+
+  it("drops the load and shows bands for a weighted to band swap", async () => {
+    const c = await swappedCard(["dumbbell"], ["band"], {
+      ...targets({ load: { value: 50, unit: "lb" } }),
+    });
+    expect(c.targets.load).toBeNull();
+    expect(isWeighted(c)).toBe(false);
+    expect(isBanded(c)).toBe(true);
+  });
+
+  it("keeps the load for a dumbbell to dumbbell swap", async () => {
+    const c = await swappedCard(["dumbbell"], ["dumbbell"], {
+      ...targets({ load: { value: 50, unit: "lb" } }),
+    });
+    expect(c.targets.load).toEqual({ value: 50, unit: "lb" });
+    expect(isWeighted(c)).toBe(true);
+  });
+
+  it("drops the load for a dumbbell to barbell swap", async () => {
+    const c = await swappedCard(["dumbbell"], ["barbell"], {
+      ...targets({ load: { value: 50, unit: "lb" } }),
+    });
+    expect(c.targets.load).toBeNull();
+    expect(isWeighted(c)).toBe(true);
+    expect(isBanded(c)).toBe(false);
   });
 });

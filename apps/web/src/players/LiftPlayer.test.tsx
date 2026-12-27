@@ -942,6 +942,65 @@ describe("swap, skip, add set and warm-ups", () => {
     );
   });
 
+  it("drops the band and shows a weight picker when a band exercise swaps to dumbbells", async () => {
+    const user = userEvent.setup();
+    const group = { substitutionGroup: "walk" };
+    const monsterWalk = testExercise({
+      name: "Monster Walk",
+      equipment: ["band"],
+      ...group,
+    });
+    const splitSquat = testExercise({
+      name: "Dumbbell Split Squat",
+      equipment: ["dumbbell"],
+      ...group,
+    });
+    await localDb.rows("exercise").bulkPut([monsterWalk, splitSquat]);
+    await localDb.rows("planned_item").put(
+      item(2, monsterWalk.id, {
+        sets: 2,
+        load: null,
+        band: "Light",
+        repMin: 10,
+        repMax: 15,
+        targetRir: 2,
+        restSec: 60,
+      }),
+    );
+    renderPlayer();
+    await screen.findByRole("article", { name: "Dumbbell Squat" });
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("article", { name: "Plank" });
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    const walkCard = await screen.findByRole("article", {
+      name: "Monster Walk",
+    });
+    expect(
+      within(walkCard).getByRole("radiogroup", { name: "Band" }),
+    ).toBeTruthy();
+    expect(
+      within(walkCard).queryByRole("button", { name: /Weight/ }),
+    ).toBeNull();
+
+    await user.click(within(walkCard).getByRole("button", { name: "Swap" }));
+    const sheet = await screen.findByRole("dialog", { name: "Swap exercise" });
+    await user.click(
+      within(
+        within(sheet).getByRole("list", { name: "Substitutes" }),
+      ).getByRole("button", { name: /Dumbbell Split Squat/ }),
+    );
+
+    const swapped = await screen.findByRole("article", {
+      name: "Dumbbell Split Squat",
+    });
+    expect(
+      within(swapped).getByRole("button", { name: /Weight per dumbbell: / }),
+    ).toBeTruthy();
+    expect(
+      within(swapped).queryByRole("radiogroup", { name: "Band" }),
+    ).toBeNull();
+  });
+
   it("swaps to any exercise by searching the library", async () => {
     const user = userEvent.setup();
     const press = testExercise({

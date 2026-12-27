@@ -184,7 +184,10 @@ export async function readLiftSession(
       skipped:
         overrides.skips.has(item.id) ||
         Boolean((item.targets as { dropped?: boolean }).dropped),
-      targets: item.targets as LiftTargets,
+      targets:
+        exercise?.id !== planned?.id
+          ? swappedTargets(item.targets as LiftTargets, planned, exercise)
+          : (item.targets as LiftTargets),
       reasons,
       sets: mine.filter((s) => !s.isWarmup),
       warmups: mine.filter((s) => s.isWarmup),
@@ -255,6 +258,36 @@ export function describeSet(
         ? `Bodyweight + ${load}`
         : load;
   return `${what} × ${set.reps}${timed ? " s" : ""}${set.rir === null ? "" : ` · RIR ${rirLabel(set.rir)}`}`;
+}
+
+/** What a target's load rides on: the weighted implement, a kettlebell, or nothing loadable. */
+const loadKind = (
+  exercise: Exercise | null,
+): WeightImplement | "kettlebell" | null =>
+  implementOf(exercise) ??
+  ((exercise?.equipment ?? []).includes("kettlebell") ? "kettlebell" : null);
+
+/**
+ * The item's targets fitted to the exercise on the card after a swap: a load
+ * only carries over to the same kind of resistance (a dumbbell target means
+ * nothing to a barbell), and a band only to a band exercise with no other
+ * load.
+ */
+function swappedTargets(
+  targets: LiftTargets,
+  planned: Exercise | null,
+  exercise: Exercise | null,
+): LiftTargets {
+  const kind = loadKind(exercise);
+  const load =
+    loadKind(planned) !== null && kind === loadKind(planned)
+      ? targets.load
+      : null;
+  const band =
+    (exercise?.equipment ?? []).includes("band") && kind === null
+      ? targets.band
+      : null;
+  return { ...targets, load, band };
 }
 
 const TIMED_HOLDS = new Set(["Plank", "Side_Bridge", "Kneeling_Hip_Flexor"]);
