@@ -13,6 +13,23 @@ test("a setup run programs the week's runs with paces", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByTestId("sync-chip")).toHaveText("Synced");
 
+  // On Sunday the default schedule places all runs on Tue/Wed/Sat, leaving no
+  // upcoming run in the current week to replan unless one is moved onto today.
+  const sunday = page.getByRole("listitem", { name: /^Sunday,/ });
+  if ((await sunday.getAttribute("aria-current")) === "date") {
+    await page.getByRole("button", { name: /^Long run, / }).click();
+    const sheet = page.getByRole("dialog", { name: "Long run" });
+    await sheet
+      .getByRole("radiogroup", { name: "Day" })
+      .getByRole("radio", { name: /^Sun / })
+      .click();
+    await sheet.getByRole("button", { name: /^Move/ }).click();
+    await expect(
+      sunday.getByRole("button", { name: /^Long run, / }),
+    ).toBeVisible();
+    await expect(page.getByTestId("sync-chip")).toHaveText("Synced");
+  }
+
   await page.goto("/onboarding");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
