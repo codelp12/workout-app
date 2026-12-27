@@ -2,6 +2,22 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-27: Only failure vs. not failure drives progression (#262)
+
+- **Logged effort is binary, owner-approved on #262.** The lift player and onboarding ask "To failure" (stored `rir` 0) or "Not to failure" (stored `rir` 1); previously logged 1/2/3 behave like 1 with no migration (`loggedRir` in `state.ts`). RIR itself is unchanged as a _target_: block RIR steps, `loadFor`, and the template editor's 0–4 options stay. `ENGINE_CONFIG.lift.maxRir` and `progression.beatRirMargin` are gone.
+- **e1RM:** a failure set gives an exact estimate at RIR 0; a not-to-failure set only gives a lower bound at RIR `min(notToFailureRir, maxRepsPlusRir - reps)` (`lift.notToFailureRir = 2`, the middle of the 1–3+ that count the same — chosen over 1, which lowered starting e1RM and main-lift targets and made the plateaued simulation flip six times) — it can raise the estimate but never lower it — except on a missed exposure, where the bound counts as exact so the short reps can lower it. After a layoff, not-to-failure sessions no longer recalibrate e1RM downward. The all-top no-failure "outgrown the load" rule keeps its capped rise. `judgeExposure` meets the effort target when `targetRir` is null or 0 or the set wasn't taken to failure; `beat` needs every at-target set above repMax. The falling-e1RM deload signal sees missed exposures the same way, and its unweighted-reps comparison uses `loggedRir`.
+- **Engine version is `lift-7`**, with a regenerated golden plan: the only diffs are Dumbbell Bench Press prescribed one step heavier (40→45, then 35→40) in the last two blocks, because not-to-failure sets now bound at RIR 2 while a missed exposure's sets count exact.
+
+## 2026-12-27: 15-rep cap and progression from the lifted weight (#261)
+
+- **Rep targets are capped at 15 (`ENGINE_CONFIG.lift.maxTargetReps`), owner-approved on #261; timed holds (`Plank`, `Side_Bridge`, `Kneeling_Hip_Flexor`, now in `@workout-app/shared` as `isTimedHold`) are exempt because their reps are seconds.** The cap applies in `progressExercise` before the slot is used, in `judgeExposure` for stored targets planned above it, and in `addedTargets` for exercises added in the app. A too-big jump at the cap adds a set, then holds (`jump_too_big`) — the owner chose "wait for my lead" on #261: the plan never forces a jump over `maxJump` (25%); once reps and sets are used up it holds and builds from the heavier weight once logged. (§5.1)
+- **"Heavier than planned" is the weight more than half the loaded working sets reached** (`liftedLoad` in `progression.ts`): `double_progression` builds from it instead of the plan — extended reps and sets reset to the base scheme, and topping the lifted weight steps up from it — and `e1rm_rir` floors its derived load at it, counting only sets that reached repMin so a short heavy attempt can't raise a main lift — never after a miss or stall or under a mild pain flag, and for `e1rm_rir` not in a deload week or on yellow/red readiness. Sets heavier than prescribed that fall short of the range leave the exposure unjudged — neither a miss nor met, so no ramp set is earned. The `from_logged` reason states it in plain English. (§5.1)
+- **Engine version is `lift-6`,** with a regenerated golden plan (unchanged by the "wait for my lead" rework: the scripted athlete lifts what's planned, and no too-big jump fell inside the golden's 12 weeks).
+
+## 2026-12-27: Typing the weight in the lift player (#259)
+
+- **The load control is a field, not a grid** (owner-approved on #259). Tapping the weight selects it for typing; each change snaps to the nearest weight the equipment can make, and − / + still step through it. (§6.3)
+
 ## 2026-12-21: Replan on miss or move and Week UI warnings (#245)
 
 - **Pure replanner (`packages/engine/src/replan.ts`, `replanWeek`):** pins completed and owner-moved sessions, drops explicitly missed sessions without ever stacking make-up volume, blocks days before `fromWeekday` for remaining sessions, and trims droppable sessions strictly in `recovery` → `support` → `key` order (lightest intensity first) when remaining capacity cannot satisfy hard constraints. Every moved or dropped session carries a stated reason. (§5.4)

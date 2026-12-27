@@ -1,5 +1,6 @@
 import {
   addDays,
+  isTimedHold,
   type Exercise,
   type ProgressionModel,
   type StressTag,
@@ -32,6 +33,7 @@ import {
   isCalibrating,
   loadFor,
   type ExerciseState,
+  type Outcome,
   type PlateauAction,
 } from "./state.js";
 
@@ -45,6 +47,7 @@ export type ProgressionExercise = Pick<
   | "increment"
 > & {
   stressTags?: readonly StressTag[];
+  sourceId?: Exercise["sourceId"];
 };
 
 /** The slot's scheme for this week, after the block's RIR step and sets ({@link weekScheme}). */
@@ -141,6 +144,60 @@ function allSetsAtLoad(
   );
 }
 
+/**
+ * The heaviest load more than half of the loaded working sets reached: the
+ * middle of the loads sorted heaviest first. With `minReps`, only sets that
+ * met it count — but they must still number more than half of ALL loaded
+ * sets, so a short heavy attempt doesn't qualify.
+ */
+function liftedLoad(
+  sets: readonly LiftSet[],
+  unit: EngineContext["weightUnit"],
+  minReps?: number,
+): Weight | null {
+  const loaded = sets
+    .filter((s): s is LiftSet & { load: Weight } => s.load !== null)
+    .sort((a, b) => toWeightUnit(b.load, unit) - toWeightUnit(a.load, unit));
+  const pool =
+    minReps === undefined ? loaded : loaded.filter((s) => s.reps >= minReps);
+  return pool[Math.floor(loaded.length / 2)]?.load ?? null;
+}
+
+/**
+ * The load the last session actually lifted past plan, when the prescription
+ * may build from it (§5.1): not after a miss or stall, and not with mild pain.
+ * `minReps` restricts the count to sets that hit the range (e1RM floor only).
+ */
+function liftedAbovePlan(
+  last: LiftExposure,
+  target: LiftTarget | null,
+  lastOutcome: Outcome | null,
+  mildPain: PainFlag | null,
+  ctx: EngineContext,
+  minReps?: number,
+): Weight | null {
+  if (
+    mildPain !== null ||
+    lastOutcome === "missed" ||
+    lastOutcome === "stalled" ||
+    target?.load == null
+  ) {
+    return null;
+  }
+  const lifted = liftedLoad(last.sets, ctx.weightUnit, minReps);
+  return lifted !== null &&
+    toWeightUnit(lifted, ctx.weightUnit) >
+      toWeightUnit(target.load, ctx.weightUnit) + EPSILON
+    ? lifted
+    : null;
+}
+
+/** The reason logged whenever a prescription builds from a lifted-past-plan load (§5.1). */
+const fromLoggedReason = (load: Weight): Reason => ({
+  code: "from_logged",
+  text: `You lifted ${fmt(load)} last time, more than planned, so this builds from there.`,
+});
+
 /** `load` in the context's unit, rounded to what the equipment can make. */
 function loadable(
   load: Weight,
@@ -233,7 +290,7 @@ function shiftedScheme(slot: SlotScheme, shift: number): SlotScheme {
 export function progressExercise(
   state: ExerciseState | undefined,
   exercise: ProgressionExercise,
-  slot: SlotScheme,
+  slotRange: SlotScheme,
   ctx: EngineContext,
   candidates: readonly ProgressionExercise[] = [],
   layoffHold = false,
@@ -241,6 +298,14 @@ export function progressExercise(
   const config = ctx.config.lift;
   const rules = config.progression;
   const loading = loadingOf(exercise, ctx);
+  // Rep targets never pass the cap; a timed hold's "reps" are seconds (§5.1).
+  const slot = isTimedHold(exercise)
+    ? slotRange
+    : {
+        ...slotRange,
+        repMin: Math.min(slotRange.repMin, config.maxTargetReps),
+        repMax: Math.min(slotRange.repMax, config.maxTargetReps),
+      };
   const reasons: Reason[] = [];
   const plateau = isPlateauActive(state, ctx.date, rules)
     ? state.plateau.action
@@ -344,6 +409,7 @@ export function progressExercise(
       last,
       base,
       target,
+      lastOutcome,
       loading,
       ctx,
       mildPain,
@@ -444,6 +510,7 @@ function e1rmPrescription(
   last: LiftExposure,
   base: ExercisePrescription,
   target: LiftTarget | null,
+  lastOutcome: Outcome | null,
   loading: Loading & { kind: "weight" },
   ctx: EngineContext,
   mildPain: PainFlag | null,
@@ -519,6 +586,32 @@ function e1rmPrescription(
       text: `Pain ${mildPain.severity}/10 (${regionLabel}): freezing increases on ${exercise.name}.`,
     });
   }
+  // A lifted-past-plan load floors the e1RM one, but not on a deload or a
+  // yellow/red day, and only sets that reached repMin count, so a short
+  // heavy attempt can't raise a main lift (§5.1).
+  const lifted =
+    isDeloadWeek(ctx.weekType) ||
+    ctx.readiness === "yellow" ||
+    ctx.readiness === "red"
+      ? null
+      : liftedAbovePlan(
+          last,
+          target,
+          lastOutcome,
+          mildPain,
+          ctx,
+          target?.repMin,
+        );
+  const raised = lifted === null ? null : loadable(lifted, loading, ctx);
+  if (
+    lifted !== null &&
+    raised !== null &&
+    item.load !== null &&
+    raised.value > item.load.value + EPSILON
+  ) {
+    item.load = raised;
+    reasons.push(fromLoggedReason(lifted));
+  }
   return item;
 }
 
@@ -539,21 +632,32 @@ function doubleProgression(
     state.exposures.at(-1)!;
   const target = last.target ?? null;
   const top = topSet(last.sets);
-  const lastLoad = lastWorkingLoad(last, target, exercise, loading, ctx);
+  const lastOutcome =
+    state.blockStall?.status === "counted"
+      ? state.blockStall.progressionOutcome
+      : state.lastOutcome;
+  // Timed holds extend seconds freely; counted reps never pass the cap (§5.1).
+  const ceiling = isTimedHold(exercise)
+    ? slot.repMax + rules.maxExtraReps
+    : Math.min(slot.repMax + rules.maxExtraReps, ctx.config.lift.maxTargetReps);
+  const lifted = liftedAbovePlan(last, target, lastOutcome, mildPain, ctx);
+  const raised = lifted !== null ? loadable(lifted, loading, ctx) : null;
+  if (raised !== null) reasons.push(fromLoggedReason(raised));
+  const lastLoad =
+    raised ?? lastWorkingLoad(last, target, exercise, loading, ctx);
   const loadFromFallback = target === null || target.load === null;
   const lastBand = target ? target.band : (top?.band ?? null);
-  // Extra reps or sets from a step that was too big carry over until it's taken.
+  // Extra reps or sets from a step that was too big carry over until it's
+  // taken — and lifting a heavier load takes it, so they reset to the base
+  // scheme.
   const extended =
-    target !== null && target.repMin === base.repMin
+    raised === null && target !== null && target.repMin === base.repMin
       ? {
           sets: Math.min(
             Math.max(base.sets, target.sets),
             slot.sets + rules.maxExtraSets,
           ),
-          repMax: Math.min(
-            Math.max(base.repMax, target.repMax),
-            slot.repMax + rules.maxExtraReps,
-          ),
+          repMax: Math.min(Math.max(base.repMax, target.repMax), ceiling),
         }
       : { sets: base.sets, repMax: base.repMax };
   const held: ExercisePrescription = {
@@ -564,11 +668,6 @@ function doubleProgression(
   };
   const what = (load: Weight | null, band: string | null) =>
     load ? fmt(load) : (band ?? "bodyweight");
-
-  const lastOutcome =
-    state.blockStall?.status === "counted"
-      ? state.blockStall.progressionOutcome
-      : state.lastOutcome;
   if (layoffHold) return { ...held, sets: base.sets, repMax: base.repMax };
   if (lastOutcome === "stalled") {
     const onCut = ctx.dietPhase === "cut";
@@ -595,7 +694,7 @@ function doubleProgression(
     reasons.push({
       code: target ? "build_reps" : "repeat_last",
       text: target
-        ? `Same weight until every set reaches ${held.repMax} reps${held.targetRir === null ? "" : ` at ${held.targetRir} RIR or easier`}.`
+        ? `Same weight until every set reaches ${held.repMax} reps${held.targetRir === null || held.targetRir === 0 ? "" : " without going to failure"}.`
         : `Same as last time (${last.date}): ${what(held.load, held.band)}.`,
     });
     return held;
@@ -612,6 +711,7 @@ function doubleProgression(
 
   const beat = lastOutcome === "beat";
   let next: { load: Weight | null; band: string | null } | null = null;
+  let tooBigStep: Weight | null = null;
   if (loading.kind === "band" && lastBand) {
     const band =
       bandStep(lastBand, beat ? 2 : 1, ctx) ?? bandStep(lastBand, 1, ctx);
@@ -632,9 +732,7 @@ function doubleProgression(
     const tooBig =
       load !== null && load.value - from > from * rules.maxJump + EPSILON;
     if (load && !tooBig) next = { load, band: null };
-    else if (load && tooBig && !canExtend(held, slot, rules)) {
-      next = { load, band: null };
-    }
+    else if (load && tooBig) tooBigStep = load;
   }
 
   if (next) {
@@ -655,9 +753,9 @@ function doubleProgression(
     });
     return { ...base, load: held.load, band: held.band };
   }
-  if (canExtend(held, slot, rules)) {
-    const repMax = held.repMax + rules.extraRepsStep;
-    if (repMax <= slot.repMax + rules.maxExtraReps) {
+  if (canExtend(held, slot, rules, ceiling)) {
+    if (held.repMax < ceiling) {
+      const repMax = Math.min(held.repMax + rules.extraRepsStep, ceiling);
       reasons.push({
         code: "progress_reps",
         text: `The next weight is too big a jump, so aim for ${repMax} reps first.`,
@@ -670,6 +768,13 @@ function doubleProgression(
     });
     return { ...held, sets: held.sets + 1 };
   }
+  if (tooBigStep !== null) {
+    reasons.push({
+      code: "jump_too_big",
+      text: `The next weight, ${fmt(tooBigStep)}, is more than ${Math.round(rules.maxJump * 100)}% heavier, so stay at ${what(held.load, held.band)}. Use it when you're ready and the plan builds from there.`,
+    });
+    return held;
+  }
   reasons.push({
     code: "harder_variation",
     text: `${what(held.load, held.band)} is as heavy as your equipment goes; try a harder variation, such as a single-arm or single-leg one.`,
@@ -681,9 +786,8 @@ const canExtend = (
   held: Pick<LiftTarget, "sets" | "repMax">,
   slot: SlotScheme,
   rules: Progression,
-) =>
-  held.repMax + rules.extraRepsStep <= slot.repMax + rules.maxExtraReps ||
-  held.sets < slot.sets + rules.maxExtraSets;
+  ceiling: number,
+) => held.repMax < ceiling || held.sets < slot.sets + rules.maxExtraSets;
 
 function variationFor(
   exercise: ProgressionExercise,

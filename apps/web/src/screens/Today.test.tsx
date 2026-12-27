@@ -311,7 +311,9 @@ describe("Today", () => {
     const player = within(
       await screen.findByRole("region", { name: "Lift player" }),
     );
-    await user.click(await player.findByRole("radio", { name: "2" }));
+    await user.click(
+      await player.findByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(player.getByRole("button", { name: "Log set" }));
     await player.findByRole("list", { name: "Sets" });
     await startLift(localDb, staleView, { timezone: "UTC" });
@@ -438,7 +440,7 @@ describe("Today", () => {
     await user.click(nav.getByRole("button", { name: /^Next$/ }));
     await screen.findByText(/^2 ×/);
     const second = within(screen.getByRole("article", { name: "Curl" }));
-    await user.click(second.getByRole("radio", { name: "2" }));
+    await user.click(second.getByRole("radio", { name: "Not to failure" }));
     await user.click(second.getByRole("button", { name: "Log set" }));
     await second.findByRole("list", { name: "Sets" });
     await user.click(nav.getByRole("button", { name: "Previous" }));

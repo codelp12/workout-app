@@ -199,6 +199,30 @@ describe("weekScheme", () => {
     expect(scheme(lastBlock, 1).rampSets).toBe(0);
   });
 
+  it("earns no ramp set for short reps at a heavier load", () => {
+    // 3×5 at 60 lb against a 50 lb plan: heavier and short, so the
+    // exposure is unjudged — neither a miss nor met targets.
+    const heavierShort: LiftSessionLog = {
+      session: { localDate: START },
+      sets: Array.from({ length: 3 }, (_, index) => ({
+        exerciseId: "bench",
+        index,
+        loadValue: 60,
+        loadUnit: "lb" as const,
+        band: null,
+        reps: 5,
+        rir: 2,
+        isWarmup: false,
+      })),
+      targets: { bench: target() },
+    };
+    const state = fold(heavierShort);
+    expect(state.exercises.bench?.lastOutcome).toBeNull();
+    expect(
+      weekScheme(slot, accessory, state.exercises.bench, at(1, 6), ctx),
+    ).toMatchObject({ rampSets: 0, rampGained: false });
+  });
+
   it("holds ramp sets in loading weeks 2 and 3 when readiness is red", () => {
     const week1 = fold(log(START, 12));
     const week2 = fold(log("2026-11-09", 12, { sets: 4, rampSets: 1 }));

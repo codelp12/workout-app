@@ -5,12 +5,12 @@ import {
   roundToLoadable,
   toWeightUnit,
   type WeightImplement,
-  ENGINE_CONFIG,
 } from "@workout-app/engine";
 import {
   localDateAt,
   newId,
   sessionLogId,
+  isTimedHold,
   type Exercise,
   type PlannedItem,
   type SessionLog,
@@ -24,12 +24,6 @@ import type { LiftTargets, SessionView } from "../plan/sessions";
 import type { LocalDb } from "../sync/local-db";
 import { deleteRow, saveRow } from "../sync/writes";
 import { absorbedTicks, mergeChecked } from "./checklist";
-
-/** The logger's top RIR chip, which means "or more" (§5.1). */
-export const MAX_RIR = ENGINE_CONFIG.lift.maxRir;
-
-export const rirLabel = (rir: number): string =>
-  rir >= MAX_RIR ? `${MAX_RIR}+` : String(rir);
 
 /** What the owner has dialled in for the next set. */
 export type SetValues = {
@@ -184,7 +178,10 @@ export async function readLiftSession(
       skipped:
         overrides.skips.has(item.id) ||
         Boolean((item.targets as { dropped?: boolean }).dropped),
-      targets: item.targets as LiftTargets,
+      targets:
+        exercise?.id !== planned?.id
+          ? swappedTargets(item.targets as LiftTargets, planned, exercise)
+          : (item.targets as LiftTargets),
       reasons,
       sets: mine.filter((s) => !s.isWarmup),
       warmups: mine.filter((s) => s.isWarmup),
@@ -236,7 +233,7 @@ function mergeDuplicateCards(cards: LiftCard[]): LiftCard[] {
 }
 
 /**
- * "60 lb × 8 · RIR 2", "Red band × 12", "Bodyweight × 10" or, for a
+ * "60 lb × 8 · to failure", "Red band × 12", "Bodyweight × 10" or, for a
  * bodyweight exercise with weight added, "Bodyweight + 20 lb × 8".
  */
 export function describeSet(
@@ -254,13 +251,40 @@ export function describeSet(
       : bodyweight
         ? `Bodyweight + ${load}`
         : load;
-  return `${what} × ${set.reps}${timed ? " s" : ""}${set.rir === null ? "" : ` · RIR ${rirLabel(set.rir)}`}`;
+  return `${what} × ${set.reps}${timed ? " s" : ""}${set.rir === 0 ? " · to failure" : ""}`;
 }
 
-const TIMED_HOLDS = new Set(["Plank", "Side_Bridge", "Kneeling_Hip_Flexor"]);
+/** What a target's load rides on: the weighted implement, a kettlebell, or nothing loadable. */
+const loadKind = (
+  exercise: Exercise | null,
+): WeightImplement | "kettlebell" | null =>
+  implementOf(exercise) ??
+  ((exercise?.equipment ?? []).includes("kettlebell") ? "kettlebell" : null);
 
-export const isTimedHold = (exercise: Exercise | null) =>
-  exercise?.sourceId != null && TIMED_HOLDS.has(exercise.sourceId);
+/**
+ * The item's targets fitted to the exercise on the card after a swap: a load
+ * only carries over to the same kind of resistance (a dumbbell target means
+ * nothing to a barbell), and a band only to a band exercise with no other
+ * load.
+ */
+function swappedTargets(
+  targets: LiftTargets,
+  planned: Exercise | null,
+  exercise: Exercise | null,
+): LiftTargets {
+  const kind = loadKind(exercise);
+  const load =
+    loadKind(planned) !== null && kind === loadKind(planned)
+      ? targets.load
+      : null;
+  const band =
+    (exercise?.equipment ?? []).includes("band") && kind === null
+      ? targets.band
+      : null;
+  return { ...targets, load, band };
+}
+
+export { isTimedHold };
 
 /** The implement an exercise is loaded on, if it's loaded by weight. */
 export function implementOf(exercise: Exercise | null): WeightImplement | null {
@@ -473,7 +497,7 @@ export function prefill(card: LiftCard, settings: PlayerSettings): SetValues {
     load: defaultSetLoad(card, settings),
     band: last ? last.band : card.targets.band,
     reps: last ? last.reps : card.targets.repMax,
-    rir: last?.rir == null ? null : Math.min(last.rir, MAX_RIR),
+    rir: last?.rir == null ? null : last.rir === 0 ? 0 : 1,
   });
 }
 
@@ -602,6 +626,49 @@ export async function logSet(
     },
     now,
   );
+}
+
+/**
+ * Deletes a logged set — working or warm-up — and renumbers the rest of its
+ * kind on the card so indexes stay 0..n-1 for the next set logged. The delete
+ * and the reindexing go through the outbox in one transaction.
+ */
+export async function deleteSet(
+  db: LocalDb,
+  card: LiftCard,
+  set: SetLog,
+  now = Date.now(),
+): Promise<void> {
+  const siblings = (set.isWarmup ? card.warmups : card.sets).filter(
+    (s) => s.id !== set.id,
+  );
+  await db.transaction("rw", db.rows("set_log"), db.outbox, async () => {
+    await deleteRow(db, "set_log", set.id, now);
+    for (const [index, sibling] of siblings.entries()) {
+      if (sibling.index === index) continue;
+      await saveRow(
+        db,
+        "set_log",
+        {
+          id: sibling.id,
+          createdAt: sibling.createdAt,
+          updatedAt: now,
+          deletedAt: sibling.deletedAt,
+          sessionLogId: sibling.sessionLogId,
+          exerciseId: sibling.exerciseId,
+          index,
+          loadValue: sibling.loadValue,
+          loadUnit: sibling.loadUnit,
+          band: sibling.band,
+          reps: sibling.reps,
+          rir: sibling.rir,
+          isWarmup: sibling.isWarmup,
+          completedAt: sibling.completedAt,
+        },
+        now,
+      );
+    }
+  });
 }
 
 /** What the owner says about the session when finishing it. */

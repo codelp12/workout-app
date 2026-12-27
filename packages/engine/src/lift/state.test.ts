@@ -187,7 +187,7 @@ describe("sessionEstimate", () => {
         "lb",
         config,
       ),
-    ).toBeCloseTo(e1rmOf(55, 8, 1));
+    ).toBeCloseTo(e1rmOf(55, 8, 2));
   });
 
   it.each([
@@ -198,7 +198,7 @@ describe("sessionEstimate", () => {
     expect(sessionEstimate(sets, "lb", config)).toBeNull();
   });
 
-  it("counts 3+ RIR, and reps + RIR over 12, as a lower bound", () => {
+  it("counts not-to-failure sets, at RIR min(2, 12 − reps), as a lower bound", () => {
     expect(sessionEstimates([set(35, 10, 3)], "lb", config)).toEqual({
       exact: null,
       bound: e1rmOf(35, 10, 2),
@@ -206,16 +206,33 @@ describe("sessionEstimate", () => {
     expect(sessionEstimates([set(30, 12, 1)], "lb", config).bound).toBe(
       e1rmOf(30, 12, 0),
     );
-    // Older sets logged at RIR 4 read as 3+.
-    expect(sessionEstimates([set(30, 6, 4)], "lb", config).bound).toBe(
-      e1rmOf(30, 6, 3),
-    );
+    // Older sets logged at RIR 2, 3 or 4 all read as "not to failure".
+    for (const rir of [1, 2, 3, 4]) {
+      expect(sessionEstimates([set(30, 6, rir)], "lb", config)).toEqual({
+        exact: null,
+        bound: e1rmOf(30, 6, 2),
+      });
+    }
     expect(sessionEstimate([set(30, 6, 2), set(30, 6, 4)], "lb", config)).toBe(
-      e1rmOf(30, 6, 3),
+      e1rmOf(30, 6, 2),
     );
   });
 
-  it("counts reps + RIR of exactly 12", () => {
+  it("counts a missed session's sets as exact, so they can lower the e1RM", () => {
+    expect(sessionEstimates([set(30, 6, 2)], "lb", config, true)).toEqual({
+      exact: e1rmOf(30, 6, 2),
+      bound: null,
+    });
+  });
+
+  it("counts a to-failure set as exact at RIR 0", () => {
+    expect(sessionEstimates([set(30, 6, 0)], "lb", config)).toEqual({
+      exact: e1rmOf(30, 6, 0),
+      bound: null,
+    });
+  });
+
+  it("counts a not-to-failure set at RIR 2", () => {
     expect(sessionEstimate([set(30, 10, 2)], "lb", config)).toBeCloseTo(42);
   });
 
@@ -290,7 +307,10 @@ describe("lift engine state", () => {
   it("starts from the onboarding answers", () => {
     const state = initLiftEngineState(onboarding, config);
     expect(state.exercises[squat]).toEqual({
-      e1rm: { value: expect.closeTo(66.667, 3) as number, unit: "lb" },
+      e1rm: {
+        value: expect.closeTo(e1rmOf(50, 8, 2), 3) as number,
+        unit: "lb",
+      },
       confidence: 0.3,
       exposures: [{ date: "", source: "onboarding", sets: [set(50, 8, 2)] }],
       firstLoggedDate: null,
@@ -327,13 +347,13 @@ describe("lift engine state", () => {
 
   it("smooths toward each session, capped tighter while calibrating", () => {
     let state = initLiftEngineState(onboarding, config);
-    // e1RM 66.67; a strong first session estimates 80 but calibration caps +1.5%.
+    // e1RM 66.7; a strong first session bounds 80 but calibration caps +1.5%.
     state = updateLiftEngineState(
       state,
       session("2026-11-02", squat, [{ load: 60, reps: 8, rir: 2 }]),
       config,
     );
-    const day1 = (200 / 3) * 1.015;
+    const day1 = e1rmOf(50, 8, 2) * 1.015;
     expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(day1);
     expect(state.exercises[squat]?.lastIncreaseDate).toBe("2026-11-02");
     expect(state.exercises[squat]?.confidence).toBeCloseTo(0.51);
@@ -344,21 +364,21 @@ describe("lift engine state", () => {
       config,
     );
     expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(day1 * 1.03);
-    // A bad day drops it by half the gap.
+    // A bad day to failure drops it by half the gap.
     const before = state.exercises[squat]?.e1rm?.value ?? 0;
     state = updateLiftEngineState(
       state,
-      session("2026-11-23", squat, [{ load: 40, reps: 8, rir: 2 }]),
+      session("2026-11-23", squat, [{ load: 40, reps: 8, rir: 0 }]),
       config,
     );
     expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(
-      before - 0.5 * (before - e1rmOf(40, 8, 2)),
+      before - 0.5 * (before - e1rmOf(40, 8, 0)),
     );
     expect(state.exercises[squat]?.lastIncreaseDate).toBe("2026-11-16");
   });
 
   it("recalibrates to a weaker session after 14+ days off", () => {
-    const after = (gap: number) => {
+    const after = (gap: number, rir: number | null = 0) => {
       let state = initLiftEngineState(null, config);
       state = updateLiftEngineState(
         state,
@@ -368,15 +388,18 @@ describe("lift engine state", () => {
       return updateLiftEngineState(
         state,
         session(addDays("2026-11-02", gap), squat, [
-          { load: 40, reps: 8, rir: 2 },
+          { load: 40, reps: 8, rir },
         ]),
         config,
       ).exercises[squat]?.e1rm?.value;
     };
-    expect(after(14)).toBeCloseTo(e1rmOf(40, 8, 2));
+    expect(after(14)).toBeCloseTo(e1rmOf(40, 8, 0));
     expect(after(13)).toBeCloseTo(
-      e1rmOf(60, 8, 2) - 0.5 * (e1rmOf(60, 8, 2) - e1rmOf(40, 8, 2)),
+      e1rmOf(60, 8, 2) - 0.5 * (e1rmOf(60, 8, 2) - e1rmOf(40, 8, 0)),
     );
+    // A session not to failure only bounds the e1RM, so it can't recalibrate
+    // downward after a layoff.
+    expect(after(14, 2)).toBeCloseTo(e1rmOf(60, 8, 2));
   });
 
   it("never lowers the e1RM below a session's lower bound", () => {
@@ -385,13 +408,13 @@ describe("lift engine state", () => {
     const state = updateLiftEngineState(
       start,
       session("2026-11-02", squat, [
-        { load: 40, reps: 8, rir: 2 },
+        { load: 40, reps: 8, rir: 0 },
         { load: 45, reps: 9, rir: 3 },
       ]),
       config,
     );
     expect(state.exercises[squat]?.e1rm?.value).toBeCloseTo(
-      before - 0.5 * (before - e1rmOf(45, 9, 3)),
+      before - 0.5 * (before - e1rmOf(45, 9, 2)),
     );
   });
 

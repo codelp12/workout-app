@@ -1,39 +1,56 @@
-import { formatAmount } from "@workout-app/engine";
-import { useId, useState } from "react";
-import { BottomSheet } from "./BottomSheet";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 type LoadPickerProps = {
   /** Visible label, also used to name the buttons ("Increase Weight"). */
   label: string;
   value: number;
-  /** Every load on offer, lightest first. `value` should be one of them. */
+  /** The loads − and + step through, lightest first; a typed value needn't be one. */
   options: readonly number[];
   unit: string;
+  /** Snaps a typed load to one the equipment can make; null keeps the value at focus. */
+  snap: (load: number) => number | null;
   onValueChange: (value: number) => void;
 };
 
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 
 /**
- * A weight that can only be one of `options`: − and + step to the next
- * lighter or heavier load, and tapping the weight opens a sheet listing them
- * all. Unlike the {@link Stepper} there's no typing, so it never shows a load
- * the equipment can't make (SPEC §6.3).
+ * A weight that can only be one the equipment makes: − and + step through
+ * `options`, and the number is a field to type into. Typing snaps to the
+ * nearest loadable weight on every change, so "Log set" uses it even if the
+ * blur never fires; blur or Enter closes the draft, Escape restores the
+ * weight the field was focused on (SPEC §6.3).
  */
 export function LoadPicker({
   label,
   value,
   options,
   unit,
+  snap,
   onValueChange,
 }: LoadPickerProps) {
   const labelId = useId();
-  const [open, setOpen] = useState(false);
-  const index = options.findIndex((option) => same(option, value));
-  const lighter = index > 0 ? options[index - 1] : undefined;
-  const heavier =
-    index >= 0 && index < options.length - 1 ? options[index + 1] : undefined;
-  const text = formatAmount(value, unit);
+  const [draft, setDraft] = useState<string | null>(null);
+  /** The value the field was focused on, for Escape and unsnappable input. */
+  const original = useRef(value);
+  const lighter = options
+    .filter((option) => option < value && !same(option, value))
+    .at(-1);
+  const heavier = options.find(
+    (option) => option > value && !same(option, value),
+  );
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Enter") {
+      setDraft(null);
+    } else if (event.key === "Escape") {
+      onValueChange(original.current);
+      setDraft(null);
+    } else {
+      return;
+    }
+    event.preventDefault();
+  }
 
   const buttonClass =
     "min-w-tap rounded-lg bg-surface-raised text-2xl leading-none text-fg active:opacity-80 disabled:opacity-40";
@@ -53,49 +70,37 @@ export function LoadPicker({
         >
           −
         </button>
-        <BottomSheet
-          title={`Pick a ${label.toLowerCase()}`}
-          open={open}
-          onOpenChange={setOpen}
-          trigger={
-            <button
-              type="button"
-              aria-label={`${label}: ${text}`}
-              className="min-h-tap min-w-0 flex-1 rounded-lg border border-border bg-surface px-2 text-2xl font-semibold text-fg tabular-nums active:opacity-80"
-            >
-              {text}
-            </button>
-          }
-        >
-          <ul
-            aria-label={`${label} options`}
-            className="grid grid-cols-4 gap-2"
-          >
-            {options.map((option) => {
-              const selected = same(option, value);
-              return (
-                <li key={option}>
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    ref={
-                      selected
-                        ? (el) => el?.scrollIntoView?.({ block: "center" })
-                        : undefined
-                    }
-                    className="min-h-tap w-full rounded-lg bg-surface-raised px-2 font-medium text-fg tabular-nums active:opacity-80 aria-pressed:bg-lift aria-pressed:text-bg"
-                    onClick={() => {
-                      if (!selected) onValueChange(option);
-                      setOpen(false);
-                    }}
-                  >
-                    {formatAmount(option, unit)}
-                  </button>
-                </li>
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-surface px-2">
+          <input
+            type="text"
+            role="spinbutton"
+            inputMode="decimal"
+            aria-labelledby={labelId}
+            aria-valuenow={value}
+            aria-valuetext={`${value} ${unit}`}
+            className="w-full min-w-0 bg-transparent text-center text-2xl font-semibold text-fg outline-none"
+            value={draft ?? String(value)}
+            onFocus={(event) => {
+              original.current = value;
+              event.currentTarget.select();
+            }}
+            onChange={(event) => {
+              const text = event.currentTarget.value;
+              setDraft(text);
+              const parsed = Number(text.trim().replace(",", "."));
+              onValueChange(
+                text.trim() !== "" && Number.isFinite(parsed) && parsed >= 0
+                  ? (snap(parsed) ?? original.current)
+                  : original.current,
               );
-            })}
-          </ul>
-        </BottomSheet>
+            }}
+            onBlur={() => setDraft(null)}
+            onKeyDown={onKeyDown}
+          />
+          <span aria-hidden="true" className="text-fg-muted">
+            {unit}
+          </span>
+        </div>
         <button
           type="button"
           className={buttonClass}

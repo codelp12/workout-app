@@ -113,7 +113,7 @@ describe("lift stub", () => {
     });
     expect(benchItem?.reasons[0]).toEqual({
       code: "from_setup",
-      text: "From your setup answers: 60 lb × 8 at 2 RIR.",
+      text: "From your setup answers: 60 lb × 8.",
     });
     expect(pressItem?.load).toBeNull();
     expect(codes(pressItem?.reasons ?? [])).toEqual(["no_history"]);
@@ -137,7 +137,7 @@ describe("lift stub", () => {
     expect(benchItem?.load).toEqual({ value: 65, unit: "lb" });
     expect(benchItem?.reasons[0]).toEqual({
       code: "repeat_last",
-      text: "Same as last time (2026-11-04): 65 lb × 8 at 2 RIR.",
+      text: "Same as last time (2026-11-04): 65 lb × 8.",
     });
 
     // An older session logged late doesn't replace the newer one.

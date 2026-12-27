@@ -188,8 +188,8 @@ describe("Logged session", () => {
     });
     const sets = within(exercise).getAllByRole("listitem");
     expect(sets.map((s) => s.textContent)).toEqual([
-      "Set 160 lb × 8 · RIR 2",
-      "Set 260 lb × 7 · RIR 1",
+      "Set 160 lb × 8",
+      "Set 260 lb × 7",
     ]);
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(await screen.findByRole("heading", { name: "Log" })).toBeTruthy();

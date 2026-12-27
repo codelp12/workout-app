@@ -114,6 +114,7 @@ describe("refreshFitnessState", () => {
     onboard();
     logSquat("2026-11-04", 50, 10, 2);
     expect(refresh()).toBe(2);
+    // Onboarding "not to failure" counts at RIR 2 (config.lift.notToFailureRir).
     const onboarding = 50 * (1 + 10 / 30);
     expect(live()).toEqual([
       ["2026-11-02", onboarding, "lb", 0.3],

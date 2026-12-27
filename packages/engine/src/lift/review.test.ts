@@ -162,9 +162,7 @@ describe("reviewLiftWeek", () => {
     const unweightedReview = byId.get("unweighted")!;
 
     expect(trainedReview.e1rmBefore?.unit).toBe("lb");
-    expect(trainedReview.e1rmBefore?.value).toBeGreaterThan(
-      100 * (1 + 10 / 30),
-    );
+    expect(trainedReview.e1rmBefore?.value).toBeGreaterThan(100 * (1 + 9 / 30));
     expect(trainedReview.e1rmAfter?.value).toBeGreaterThan(
       trainedReview.e1rmBefore!.value,
     );

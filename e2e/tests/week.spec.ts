@@ -131,7 +131,7 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
   await expect(preview).toHaveCount(0);
 
   const player = page.getByRole("region", { name: "Lift player" });
-  await player.getByRole("radio", { name: "2" }).click();
+  await player.getByRole("radio", { name: "Not to failure" }).click();
   await player.getByRole("button", { name: "Log set" }).click();
   await player.getByRole("button", { name: "Finish workout" }).click();
   const finish = page.getByRole("dialog", { name: "Finish workout" });
@@ -167,6 +167,9 @@ test("lift target reasons are available from Today and the player offline", asyn
   await move.getByRole("radio", { name: new RegExp(`^${today}`) }).click();
   await move.getByRole("radio", { name: "AM" }).click();
   await move.getByRole("button", { name: "Move", exact: true }).click();
+  // Navigating away while the move's IndexedDB write is still in flight rolls
+  // it back — the dialog only closes once the write has committed.
+  await expect(move).toBeHidden();
   await expect(page.getByTestId("sync-chip")).toHaveText("Synced");
 
   await page.goto("/");

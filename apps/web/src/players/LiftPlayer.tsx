@@ -32,6 +32,7 @@ import { WarmupChecklist } from "./WarmupChecklist";
 import {
   bandChoices,
   cardDone,
+  deleteSet,
   describeSet,
   discardLift,
   implementOf,
@@ -47,13 +48,12 @@ import {
   prefill,
   readLiftSession,
   savePosition,
+  snapLoad,
   takesAddedLoad,
   unitOf,
   warmupCards,
   warmupPlan,
   weightStep,
-  MAX_RIR,
-  rirLabel,
   type LiftCard,
   type LiftSession,
   type PlayerPosition,
@@ -72,10 +72,10 @@ const IMPLEMENT_NAMES: Record<WeightImplement, string> = {
   stack: "cable or machine stack",
 };
 
-const RIR_OPTIONS = Array.from({ length: MAX_RIR + 1 }, (_, rir) => ({
-  value: String(rir),
-  label: rirLabel(rir),
-}));
+const EFFORT_OPTIONS = [
+  { value: "0", label: "To failure" },
+  { value: "1", label: "Not to failure" },
+];
 
 // A horizontal drag this far (px) flips to the next or previous card.
 const SWIPE = 60;
@@ -224,20 +224,78 @@ function AddExerciseSheet({
   );
 }
 
+/** Confirms deleting one logged set or warm-up; the rest renumber. */
+function DeleteSetSheet({
+  label,
+  onDelete,
+}: {
+  /** e.g. "set 2" or "warm-up 1", used in the buttons' names. */
+  label: string;
+  onDelete: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  async function confirm() {
+    setSaving(true);
+    try {
+      await onDelete();
+      setOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <BottomSheet
+      title={`Delete ${label}?`}
+      description="The set is removed and the ones after it move up a number. This can't be undone."
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <button
+          type="button"
+          className={`${button} min-h-tap`}
+          aria-label={`Delete ${label}`}
+        >
+          Delete
+        </button>
+      }
+    >
+      <button
+        type="button"
+        className={`${buttonBase} min-h-tap bg-danger text-bg`}
+        disabled={saving}
+        onClick={() => void confirm()}
+      >
+        Delete {label}
+      </button>
+      <button
+        type="button"
+        className={`${button} min-h-tap`}
+        onClick={() => setOpen(false)}
+      >
+        Keep it
+      </button>
+    </BottomSheet>
+  );
+}
+
 function Warmups({
   view,
   card,
   settings,
   plan,
+  onDeleteSet,
 }: {
   view: SessionView;
   card: LiftCard;
   settings: SettingsData;
   plan: SetValues[];
+  onDeleteSet: (set: SetLog) => Promise<void>;
 }) {
   const [saving, setSaving] = useState(false);
   const unit = unitOf(card, settings);
   const logged = card.warmups.length;
+  const rows = Math.max(plan.length, logged);
   async function log(values: SetValues) {
     setSaving(true);
     try {
@@ -251,20 +309,21 @@ function Warmups({
   return (
     <details className="rounded-lg bg-surface-raised px-3 py-2">
       <summary className="min-h-tap cursor-pointer content-center font-medium">
-        Warm-up · {Math.min(logged, plan.length)} of {plan.length}
+        Warm-up · {logged} of {rows}
       </summary>
       <ol
         aria-label="Warm-up sets"
         className="flex flex-col gap-1 tabular-nums"
       >
-        {plan.map((values, i) => {
+        {Array.from({ length: rows }, (_, i) => {
           const set = card.warmups[i];
+          const values = plan[i];
           const what = describeSet(
             set ?? {
-              loadValue: values.load,
+              loadValue: values?.load ?? null,
               loadUnit: unit,
-              band: values.band,
-              reps: values.reps,
+              band: values?.band ?? null,
+              reps: values?.reps ?? 0,
               rir: null,
             },
           );
@@ -277,14 +336,20 @@ function Warmups({
                 <span className="text-fg-muted">Warm-up {i + 1}</span> {what}
               </span>
               {set ? (
-                <span className="text-lift">Done</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-lift">Done</span>
+                  <DeleteSetSheet
+                    label={`warm-up ${i + 1}`}
+                    onDelete={() => onDeleteSet(set)}
+                  />
+                </span>
               ) : (
                 <button
                   type="button"
                   className={`${button} min-h-tap`}
                   aria-label={`Log warm-up ${i + 1}`}
-                  disabled={saving || i !== logged}
-                  onClick={() => void log(values)}
+                  disabled={saving || i !== logged || !values}
+                  onClick={() => values && void log(values)}
                 >
                   Log
                 </button>
@@ -366,6 +431,7 @@ function SetRow({
           value={values.load}
           options={loads}
           unit={unit}
+          snap={(load) => snapLoad(card, settings, load)}
           onValueChange={(load) => onValues({ ...values, load })}
         />
       )}
@@ -434,15 +500,11 @@ function SetRow({
       />
       <ChipGroup
         type="single"
-        label="Reps in reserve"
+        label="Effort"
         showLabel
         modality="lift"
-        options={RIR_OPTIONS}
-        value={
-          values.rir === null
-            ? undefined
-            : String(Math.min(values.rir, MAX_RIR))
-        }
+        options={EFFORT_OPTIONS}
+        value={values.rir === null ? undefined : values.rir === 0 ? "0" : "1"}
         onValueChange={(rir) => onValues({ ...values, rir: Number(rir) })}
       />
       <button
@@ -530,6 +592,11 @@ function ExerciseCard({
     } finally {
       setSaving(false);
     }
+  }
+
+  async function removeSet(set: SetLog) {
+    await deleteSet(localDb, card, set);
+    syncSoon();
   }
 
   async function skip(next: boolean) {
@@ -642,19 +709,26 @@ function ExerciseCard({
           )}
         </div>
       )}
-      {warmupSets.length > 0 && (
+      {(warmupSets.length > 0 || card.warmups.length > 0) && (
         <Warmups
           view={view}
           card={card}
           settings={settings}
           plan={warmupSets}
+          onDeleteSet={removeSet}
         />
       )}
       <ol aria-label="Sets" className="flex flex-col gap-1 tabular-nums">
         {sets.map((set) => (
-          <li key={set.id} className="flex justify-between">
-            <span className="text-fg-muted">Set {set.index + 1}</span>
-            <span>{describeSet(set, bodyweight, timed)}</span>
+          <li key={set.id} className="flex items-center justify-between gap-2">
+            <span>
+              <span className="text-fg-muted">Set {set.index + 1}</span>{" "}
+              {describeSet(set, bodyweight, timed)}
+            </span>
+            <DeleteSetSheet
+              label={`set ${set.index + 1}`}
+              onDelete={() => removeSet(set)}
+            />
           </li>
         ))}
       </ol>

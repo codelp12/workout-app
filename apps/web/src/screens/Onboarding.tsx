@@ -158,7 +158,7 @@ function LiftsStep({
               onChange={(on) =>
                 set(
                   exerciseId,
-                  on ? { load: loadable(25), reps: 8, rir: 2 } : null,
+                  on ? { load: loadable(25), reps: 8, rir: 1 } : null,
                 )
               }
             >
@@ -184,10 +184,13 @@ function LiftsStep({
                   />
                   <ChipGroup
                     type="single"
-                    label={`${name} reps in reserve`}
-                    options={options([0, 1, 2, 3, 4])}
+                    label={`${name} effort`}
+                    options={[
+                      { value: "0", label: "To failure" },
+                      { value: "1", label: "Not to failure" },
+                    ]}
                     modality="lift"
-                    value={String(lift.rir)}
+                    value={lift.rir === 0 ? "0" : "1"}
                     onValueChange={(v) =>
                       set(exerciseId, { ...lift, rir: Number(v) })
                     }
