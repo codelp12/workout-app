@@ -248,7 +248,7 @@ export function replanUpcoming(tx: Tx, now: number): number {
   const effectiveDate = (session: typeof plannedSession.$inferSelect) =>
     latestMove.get(session.id)?.date ?? session.date;
   const existingDates = Object.fromEntries(
-    existingSessions.map((session) => [session.id, effectiveDate(session)]),
+    existingSessions.map((session) => [session.id, session.date]),
   );
 
   const plan = planWeek({
