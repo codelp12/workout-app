@@ -262,7 +262,7 @@ async function placedSessions(includeMoved = false): Promise<Placed[]> {
         ...s,
         date,
         slot,
-        status: finished && s.status === "planned" ? "done" : s.status,
+        status: finished ? "done" : s.status,
       },
       planned: { date: s.date, slot: s.slot },
       combinedWith: combinations.get(s.id),
