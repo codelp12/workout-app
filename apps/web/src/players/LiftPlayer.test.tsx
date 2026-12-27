@@ -1474,7 +1474,9 @@ describe("deleting sets", () => {
       within(sheet).getByRole("button", { name: "Delete set 2" }),
     );
 
-    const list = within(card).getByRole("list", { name: "Sets" });
+    // The open sheet hides the page from role queries until it has closed.
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const list = await within(card).findByRole("list", { name: "Sets" });
     await vi.waitFor(() => expect(list.querySelectorAll("li")).toHaveLength(2));
     const rows = within(list).getAllByRole("listitem");
     expect(rows[0]!.textContent).toContain("Set 1");
@@ -1521,9 +1523,11 @@ describe("deleting sets", () => {
         (await localDb.rows("set_log").get(warmup.id))?.deletedAt,
       ).not.toBeNull();
     });
-    expect(
-      within(card).queryByRole("button", { name: /Delete warm-up/ }),
-    ).toBeNull();
+    await vi.waitFor(() =>
+      expect(
+        within(card).queryByRole("button", { name: /Delete warm-up/ }),
+      ).toBeNull(),
+    );
   });
 
   it("leaves a loggable row after the only set is deleted", async () => {
