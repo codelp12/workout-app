@@ -45,7 +45,11 @@ test("a setup run programs the week's runs with paces", async ({
       .sort((a, b) => String(a.date).localeCompare(String(b.date)))
       .pop();
     if (!run) throw new Error("no run in the pulled plan");
-    const data = { ...run, date, updatedAt: Date.now() };
+    const data: Record<string, unknown> = {
+      ...run,
+      date,
+      updatedAt: Date.now(),
+    };
     delete data.userId;
     delete data.serverSeq;
     const res = await fetch("/api/sync/push", {
