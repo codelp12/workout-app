@@ -13,61 +13,22 @@ test("a setup run programs the week's runs with paces", async ({
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByTestId("sync-chip")).toHaveText("Synced");
 
-  // replanUpcoming only touches sessions dated today or later, and no run is
-  // ever planned on a Sunday — so on Sundays the replan has nothing to
-  // prescribe. Move the week's last run to today at the protocol level
-  // (client move overrides don't change the server-side date) so the
-  // assertion holds on any weekday.
-  const today = await page.evaluate(() => {
-    const d = new Date();
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  });
-  await page.evaluate(async (date) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const req = indexedDB.open("workout-app");
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error ?? new Error("open failed"));
-    });
-    const sessions = await new Promise<Record<string, unknown>[]>(
-      (resolve, reject) => {
-        const req = db
-          .transaction("planned_session")
-          .objectStore("planned_session")
-          .getAll();
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error ?? new Error("read failed"));
-      },
-    );
-    db.close();
-    const run = sessions
-      .filter((s) => s.modality === "run" && s.deletedAt === null)
-      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
-      .pop();
-    if (!run) throw new Error("no run in the pulled plan");
-    const data: Record<string, unknown> = {
-      ...run,
-      date,
-      updatedAt: Date.now(),
-    };
-    delete data.userId;
-    delete data.serverSeq;
-    const res = await fetch("/api/sync/push", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        ops: [
-          {
-            opId: crypto.randomUUID(),
-            entity: "planned_session",
-            action: "upsert",
-            data,
-          },
-        ],
-      }),
-    });
-    if (!res.ok) throw new Error(`move-to-today push failed: ${res.status}`);
-  }, today);
+  // On Sunday the default schedule places all runs on Tue/Wed/Sat, leaving no
+  // upcoming run in the current week to replan unless one is moved onto today.
+  const sunday = page.getByRole("listitem", { name: /^Sunday,/ });
+  if ((await sunday.getAttribute("aria-current")) === "date") {
+    await page.getByRole("button", { name: /^Long run, / }).click();
+    const sheet = page.getByRole("dialog", { name: "Long run" });
+    await sheet
+      .getByRole("radiogroup", { name: "Day" })
+      .getByRole("radio", { name: /^Sun / })
+      .click();
+    await sheet.getByRole("button", { name: /^Move/ }).click();
+    await expect(
+      sunday.getByRole("button", { name: /^Long run, / }),
+    ).toBeVisible();
+    await expect(page.getByTestId("sync-chip")).toHaveText("Synced");
+  }
 
   await page.goto("/onboarding");
   await page.getByRole("button", { name: "Next" }).click();
