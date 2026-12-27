@@ -794,3 +794,9 @@ Options considered:
 - **A volume tilt trims the limit session** to 3 problems and a 10-hard-attempt cap, with a 4-problem back-off at volume−2 to volume−1. A limit tilt gives the limit session 5 problems. Volume-session content otherwise stays unchanged.
 - **Deload and taper weeks keep about two thirds of the problems, rounded.** Limit work is limit−3 to limit−2 with no hard attempts. Volume layouts are clamped to limit−2 on the volume session's scale; a 4×4 keeps 4 problems and uses 3 rounds.
 - **Deload and taper sends still count toward grade and pyramid metrics**, but their logs do not move the limit band or volume progression, matching lifting.
+
+## Planner verification (#249)
+
+- **Invariants are checked independently.** `scheduler.invariants.test.ts` has its own hard-constraint checker and a brute-force "can a valid week exist?" search, so the scheduler isn't graded by its own `evaluateSchedule`.
+- **"A valid week" applies when one exists.** With too few slots or gym days for all 11 sessions (weekdays only, one slot a day, one gym day), only the 300 ms budget is asserted. What the planner should do there isn't decided, so no test pins it.
+- **Unified golden snapshot** (`apps/server/src/__planner_golden__/`): 12 weeks covering the calendar, placement explanations, replans, pain, readiness and a reactive deload. Named by engine versions like the lift golden, which covers per-exercise targets in more detail.

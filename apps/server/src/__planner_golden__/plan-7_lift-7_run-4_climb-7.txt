@@ -1,0 +1,333 @@
+# week 0 2026-01-05 #0 loading, score -20
+## 2026-01-05 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 35lb 2×8–10, - 2×8–10, - 2×10–15, - 2×12–15, - 2×20–30, - 2×8–12
+## 2026-01-05 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+## 2026-01-06 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 4.8mi
+## 2026-01-06 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 35lb 2×10–12, - 2×12–15, - 1×10–12
+## 2026-01-07 am quality threshold key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 4.7mi
+## 2026-01-07 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 40lb 3×6–10, 35lb 2×8–12, - 2×12–15, - 2×10–15
+## 2026-01-08 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 2×8–12, - 2×8–12, - 2×20–30, - 2×8–12, - 2×20–30
+## 2026-01-08 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 3×V1 1×V2
+## 2026-01-09 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 35lb 2×8–12, - 2×12–15, - 2×10–12
+## 2026-01-10 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 6.3mi
+## 2026-01-10 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 35lb 3×8–12, 35lb 2×8–12, - 2×12–15, - 2×10–15, - 2×8–12, - 2×8–12, - 2×8–12
+# week 1 2026-01-12 #1 loading, score -20
+## 2026-01-12 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 40lb 3×8–10, 25lb 3×8–12, - 3×10–15, 30lb 2×12–15, - 2×20–32, - 2×8–14
+## 2026-01-12 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+## 2026-01-13 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 5mi
+## 2026-01-13 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 35lb 3×10–12, 30lb 3×12–15, 30lb 1×10–12
+## 2026-01-14 am quality intervals key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 5mi
+## 2026-01-14 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 40lb 4×6–10, 40lb 3×8–12, 30lb 2×12–15, 30lb 2×10–15
+## 2026-01-15 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 3×8–14, - 2×8–12, - 2×20–32, - 2×8–14, - 2×20–32
+## 2026-01-15 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 8×V1 4×V2
+## 2026-01-16 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 40lb 3×8–12, 30lb 3×12–15, 30lb 2×10–12
+## 2026-01-17 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 6.6mi
+## 2026-01-17 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 40lb 4×8–12, 40lb 3×8–12, 30lb 2×12–15, 30lb 2×10–15, - 2×8–14, - 2×8–14, - 2×8–12
+missed: legs_a, easy
+dropped legs_a: Missed — skipped instead of stacking make-up volume.
+dropped easy: Missed — skipped instead of stacking make-up volume.
+# week 2 2026-01-19 #2 loading, score -20
+## 2026-01-19 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 35lb 2×8–10, 25lb 2×8–12, - 3×10–15, 25lb 2×12–15, - 2×20–34, - 2×8–14
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-19 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-20 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 3.5mi
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-20 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 35lb 2×10–12, 30lb 2×12–15, 30lb 1×10–12
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-21 am quality threshold key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 3.5mi
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-21 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 40lb 3×6–10, 40lb 2×8–12, 30lb 2×12–15, 30lb 2×10–15
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-22 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 2×8–15, - 2×8–12, - 2×20–34, - 2×8–15, - 2×20–34
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-22 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 3×V1 1×V2
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-23 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 40lb 2×8–12, 30lb 2×12–15, 30lb 2×10–12
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-24 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 4.6mi
+  Repeating last week's loads (2 sessions missed last week).
+## 2026-01-24 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 40lb 3×8–12, 40lb 2×8–12, 30lb 2×12–15, 30lb 2×10–15, - 2×8–15, - 2×8–15, - 2×8–12
+  Repeating last week's loads (2 sessions missed last week).
+# week 3 2026-01-26 #3 deload, score -20
+## 2026-01-26 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 30lb 1×8–10, 23lb 2×8–14, - 2×10–15, 20lb 1×12–15, - 2×20–34, - 2×8–15
+## 2026-01-26 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V1–V2
+## 2026-01-27 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 3.1mi
+## 2026-01-27 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 30lb 1×10–12, 20lb 1×12–15, 20lb 1×10–12
+## 2026-01-28 am quality intervals key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 3.1mi
+## 2026-01-28 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 35lb 2×6–10, 30lb 1×8–12, 20lb 1×12–15, 20lb 1×10–15
+## 2026-01-29 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 2×8–15, - 2×8–12, - 2×20–34, - 2×8–15, - 2×20–34
+## 2026-01-29 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 6×V1 3×V2
+## 2026-01-30 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 30lb 1×8–12, 20lb 1×12–15, 20lb 1×10–12
+## 2026-01-31 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 4.2mi
+## 2026-01-31 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 30lb 2×8–12, 30lb 1×8–12, 20lb 1×12–15, 20lb 1×10–15, - 2×8–15, - 2×8–15, - 2×8–12
+# week 4 2026-02-02 #0 loading, score -20
+## 2026-02-02 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 40lb 2×8–10, 25lb 2×8–14, - 3×10–15, 30lb 2×12–15, - 3×20–34, - 2×8–15
+## 2026-02-02 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+## 2026-02-03 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 4.2mi
+## 2026-02-03 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 35lb 2×10–12, 35lb 2×12–15, 35lb 1×10–12
+## 2026-02-04 am quality time_trial key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 5mi
+## 2026-02-04 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 40lb 3×6–10, 40lb 2×8–12, 35lb 2×12–15, 35lb 2×10–15
+## 2026-02-05 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 3×8–15, - 2×8–12, - 3×20–34, - 3×8–15, - 3×20–34
+## 2026-02-05 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 3×V1 1×V2
+## 2026-02-06 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 40lb 2×8–12, 35lb 2×12–15, 35lb 2×10–12
+## 2026-02-07 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 5.1mi
+## 2026-02-07 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 40lb 3×8–12, 40lb 2×8–12, 35lb 2×12–15, 35lb 2×10–15, - 3×8–15, - 3×8–15, - 2×8–12
+missed: pull_a
+dropped pull_a: Missed — skipped instead of stacking make-up volume.
+moved pull_b: Moved from Friday AM to Wednesday PM after missed and moved sessions (Wednesday PM: pull_b is clear of limit climbing.)
+moved volume: Moved from Thursday PM to Thursday AM after missed and moved sessions (Thursday AM: volume climb is clear of Pull days.)
+moved push_a: Moved from Wednesday PM to Thursday PM after missed and moved sessions (Thursday PM: push_a paired with volume.)
+moved long: Moved by owner from Saturday AM to Friday AM.
+moved push_b: Moved from Saturday PM to Saturday AM after missed and moved sessions (Saturday AM: push_b on an open lifting day.)
+moved legs_b: Moved from Thursday AM to Sunday AM after missed and moved sessions (Sunday AM: legs_b recovery lift spaced from hard runs.)
+# week 5 2026-02-09 #1 loading, score -20
+## 2026-02-09 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 40lb 3×8–10, 25lb 4×8–14, - 3×10–15, 35lb 2×12–15, - 3×20–34, - 3×8–15
+## 2026-02-09 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+## 2026-02-10 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 5.7mi
+## 2026-02-10 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 40lb 2×10–12, 40lb 3×12–15, 35lb 1×10–12
+## 2026-02-11 am quality threshold key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 4.4mi
+## 2026-02-11 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 45lb 4×6–10, 40lb 3×8–12, 40lb 2×12–15, 40lb 2×10–15
+## 2026-02-12 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 2×8–15, - 1×8–12, - 2×20–34, - 2×8–15, - 2×20–34
+  Red readiness: 2 of 3 light recovery sets at 3+ RIR, or take easy aerobic work, mobility or rest.
+  Red readiness: holding ramp sets this week.
+  Red readiness: 1 of 2 light recovery sets at 3+ RIR, or take easy aerobic work, mobility or rest.
+## 2026-02-12 pm volume volume recovery | Thursday PM: volume climb is clear of Pull days.
+- 6×V1 3×V2
+  Red readiness: easy volume well below limit, or take mobility or rest instead.
+## 2026-02-13 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 40lb 1×8–12, 40lb 1×12–15, 40lb 1×10–12
+  Red readiness: 1 of 2 light recovery sets at 3+ RIR, or take easy aerobic work, mobility or rest.
+  Red readiness: holding ramp sets this week.
+## 2026-02-14 am long cross_train recovery | Saturday AM: weekend long run, clear of Legs.
+- 59 min
+  Red readiness: easy aerobic work, mobility or rest instead.
+## 2026-02-14 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 40lb 2×8–12, 40lb 1×8–12, 40lb 1×12–15, 40lb 1×10–15, - 2×8–15, - 2×8–15, - 1×8–12
+  Red readiness: 2 of 3 light recovery sets at 3+ RIR, or take easy aerobic work, mobility or rest.
+  Red readiness: holding ramp sets this week.
+  Red readiness: 1 of 2 light recovery sets at 3+ RIR, or take easy aerobic work, mobility or rest.
+# week 6 2026-02-16 #2 deload, score -20
+## 2026-02-16 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 35lb 1×8–10, 23lb 2×8–14, - 2×10–15, 25lb 1×12–15, - 2×20–34, - 2×8–15
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 1 of 2 sets at 3+ RIR.
+## 2026-02-16 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V0–V1
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days).
+## 2026-02-17 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 2.8mi
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days).
+## 2026-02-17 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 35lb 1×10–12, 30lb 1×12–15, 35lb 1×10–12
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 1 of 2 sets at 3+ RIR.
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 1 of 1 sets at 3+ RIR.
+## 2026-02-18 am quality intervals key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 2.9mi
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days).
+## 2026-02-18 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 35lb 2×6–10, 35lb 1×8–12, 30lb 1×12–15, 30lb 1×10–15
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 2 of 3 sets at 3+ RIR.
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 1 of 2 sets at 3+ RIR.
+## 2026-02-19 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 2×8–15, - 1×8–12, - 2×20–34, - 2×8–15, - 2×20–34
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 1 of 2 sets at 3+ RIR.
+## 2026-02-19 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 4×V1
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days).
+## 2026-02-20 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 35lb 1×8–12, 30lb 1×12–15, 30lb 1×10–12
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 1 of 2 sets at 3+ RIR.
+## 2026-02-21 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 3.8mi
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days).
+## 2026-02-21 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 35lb 2×8–12, 35lb 1×8–12, 30lb 1×12–15, 30lb 1×10–15, - 2×8–15, - 2×8–15, - 1×8–12
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 2 of 3 sets at 3+ RIR.
+  Reactive deload pulled forward (readiness yellow or red on 4 of the last 7 days; persistent soreness on 4 of the last 7 days). 1 of 2 sets at 3+ RIR.
+# week 7 2026-02-23 #0 loading, score -20
+## 2026-02-23 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 40lb 2×8–10, 25lb 3×8–14, - 3×10–15, 40lb 2×12–15, - 3×20–34, - 3×8–15
+## 2026-02-23 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+## 2026-02-24 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 5.5mi
+## 2026-02-24 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 40lb 2×10–12, 45lb 2×12–15, 40lb 1×10–12
+## 2026-02-25 am quality threshold key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 3.9mi
+## 2026-02-25 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 45lb 3×6–10, 40lb 2×8–12, 45lb 2×12–15, 45lb 2×10–15
+## 2026-02-26 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 3×8–15, - 2×8–12, - 3×20–34, - 3×8–15, - 3×20–34
+## 2026-02-26 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 9×V1 5×V2
+## 2026-02-27 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 40lb 2×8–12, 45lb 2×12–15, 45lb 2×10–12
+## 2026-02-28 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 3.7mi
+## 2026-02-28 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 40lb 3×8–12, 40lb 2×8–12, 45lb 2×12–15, 45lb 2×10–15, - 3×8–15, - 3×8–15, - 2×8–12
+# week 8 2026-03-02 #1 loading, score -20
+## 2026-03-02 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 40lb 2×8–10, 25lb 3×8–14, - 2×10–15, 45lb 2×12–15, - 2×20–34, - 2×8–15
+  Yellow readiness: +1 RIR and 2 of 3 sets.
+  Yellow readiness: +1 RIR and 3 of 4 sets.
+  Yellow readiness: +1 RIR and 2 of 2 sets.
+## 2026-03-02 pm limit volume support | Monday PM: limit climb is clear of Pull days.
+- 3×V1 1×V2
+  Yellow readiness: a volume session instead of limit.
+## 2026-03-03 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 5.8mi
+## 2026-03-03 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 40lb 3×10–12, 50lb 3×12–15, 45lb 1×10–12
+## 2026-03-04 am quality cross_train recovery | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 37 min
+  Pain 6/10 (knee): non-impact aerobic work instead (bike, elliptical or pool) at easy effort, or rest.
+## 2026-03-04 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 45lb 2×6–10, 45lb 1×8–12, 50lb 1×12–15, 50lb 1×10–15
+  Red readiness: 2 of 3 light recovery sets at 3+ RIR, or take easy aerobic work, mobility or rest.
+  Red readiness: holding ramp sets this week.
+  Red readiness: 1 of 2 light recovery sets at 3+ RIR, or take easy aerobic work, mobility or rest.
+## 2026-03-05 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 4×8–15, - 2×8–12, - 3×20–34, - 3×8–15, - 3×20–34
+## 2026-03-05 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 3×V1 1×V2
+## 2026-03-06 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 40lb 2×8–12, 50lb 3×12–15, 45lb 2×10–12
+  Pain 2/10 (elbow): freezing increases on One-Arm Dumbbell Row.
+  Pain 2/10 (elbow): holding ramp sets this week.
+  Pain 2/10 (elbow): freezing increases on Hammer Curls.
+## 2026-03-07 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 3.6mi
+## 2026-03-07 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 45lb 4×8–12, 45lb 3×8–12, 50lb 2×12–15, 50lb 2×10–15, - 3×8–15, - 3×8–15, - 2×8–12
+# week 9 2026-03-09 #2 loading, score -20
+## 2026-03-09 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 45lb 4×8–10, 25lb 5×8–14, - 3×10–15, 50lb 2×12–15, - 3×20–34, - 3×8–15
+## 2026-03-09 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+## 2026-03-10 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 5.4mi
+## 2026-03-10 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 45lb 4×10–12, 55lb 4×12–15, 50lb 1×10–12
+## 2026-03-11 am quality intervals key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 3.9mi
+## 2026-03-11 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 50lb 4×6–10, 45lb 3×8–12, 55lb 2×12–15, 55lb 2×10–15
+## 2026-03-12 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 5×8–15, - 2×8–12, - 3×20–34, - 3×8–15, - 3×20–34
+## 2026-03-12 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 5×V1 11×V2
+## 2026-03-13 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 45lb 3×8–12, 55lb 4×12–15, 50lb 2×10–12
+## 2026-03-14 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 3.6mi
+## 2026-03-14 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 45lb 5×8–12, 45lb 4×8–12, 55lb 2×12–15, 55lb 2×10–15, - 3×8–15, - 3×8–15, - 2×8–12
+# week 10 2026-03-16 #3 deload, score -20
+## 2026-03-16 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 35lb 1×8–10, 23lb 2×8–14, - 2×10–15, 35lb 1×12–15, - 2×20–34, - 2×8–15
+## 2026-03-16 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V0–V1
+## 2026-03-17 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 2.8mi
+## 2026-03-17 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 35lb 1×10–12, 40lb 1×12–15, 35lb 1×10–12
+## 2026-03-18 am quality threshold key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 2.7mi
+## 2026-03-18 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 40lb 2×6–10, 35lb 1×8–12, 40lb 1×12–15, 40lb 1×10–15
+## 2026-03-19 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 2×8–15, - 2×8–12, - 2×20–34, - 2×8–15, - 2×20–34
+## 2026-03-19 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 4×V1
+## 2026-03-20 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 35lb 1×8–12, 40lb 1×12–15, 40lb 1×10–12
+## 2026-03-21 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 3.6mi
+## 2026-03-21 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 35lb 2×8–12, 35lb 1×8–12, 40lb 1×12–15, 40lb 1×10–15, - 2×8–15, - 2×8–15, - 2×8–12
+# week 11 2026-03-23 #0 loading, score -20
+## 2026-03-23 am legs_a legs_a key | Monday AM: Legs A is clear of quality and long runs.
+- 45lb 2×8–10, 25lb 3×8–14, - 3×10–15, 55lb 2×12–15, - 3×20–34, - 3×8–15
+## 2026-03-23 pm limit limit key | Monday PM: limit climb is clear of Pull days.
+- V3–V5
+## 2026-03-24 am easy easy support | Tuesday AM: easy run is 48 hours before Legs.
+- 3mi
+## 2026-03-24 pm pull_a pull_a support | Tuesday PM: Pull A is clear of limit climbing.
+- 40lb 2×10–12, 60lb 2×12–15, 55lb 1×10–12
+## 2026-03-25 am quality time_trial key | Wednesday AM: quality run is 24+ hours clear of Legs.
+- 5mi
+## 2026-03-25 pm push_a push_a support | Wednesday PM: Push A paired with quality run.
+- 50lb 3×6–10, 45lb 2×8–12, 60lb 2×12–15, 60lb 2×10–15
+## 2026-03-26 am legs_b legs_b recovery | Thursday AM: Legs B recovery lift spaced from hard runs.
+- - 3×8–15, - 2×5–9, - 3×20–34, - 3×8–15, - 3×20–34
+## 2026-03-26 pm volume volume support | Thursday PM: volume climb is clear of Pull days.
+- 5×V1 11×V2
+## 2026-03-27 am pull_b pull_b support | Friday AM: Pull B is clear of limit climbing.
+- 45lb 2×8–12, 60lb 2×12–15, 55lb 2×10–12
+## 2026-03-28 am long long key | Saturday AM: weekend long run, clear of Legs.
+- 4.5mi
+## 2026-03-28 pm push_b push_b support | Saturday PM: Push B paired with long run.
+- 45lb 3×8–12, 45lb 2×8–12, 60lb 2×12–15, 60lb 2×10–15, - 3×8–15, - 3×8–15, - 2×5–9
