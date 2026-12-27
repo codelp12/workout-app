@@ -17,6 +17,7 @@ import {
   weekStartOf,
   type PlannedItem,
   type PlannedSession,
+  type SessionLog,
   type Template,
 } from "@workout-app/shared";
 import { MemoryRouter } from "react-router";
@@ -27,6 +28,7 @@ import { Navigation } from "../Navigation";
 import { combineLifts } from "../plan/combine";
 import { moveSession } from "../plan/moves";
 import { readSession, weekPlan } from "../plan/sessions";
+import { readTrainingLoad } from "../plan/training-load";
 import {
   finishSession,
   logSet,
@@ -101,6 +103,22 @@ const climb = session({
   date: addDays(today, 1),
   modality: "climb",
   workoutType: "limit",
+});
+
+/** A finished 60-minute lift log worth RPE × 60 load. */
+const loadLog = (fields: Partial<SessionLog>): SessionLog => ({
+  id: newId(),
+  ...sync,
+  plannedSessionId: null,
+  modality: "lift",
+  startedAt: 0,
+  endedAt: 60 * 60 * 1000,
+  localDate: today,
+  timezone: "UTC",
+  rpe: 5,
+  notes: null,
+  checked: [],
+  ...fields,
 });
 
 beforeEach(async () => {
@@ -682,5 +700,41 @@ describe("Today", () => {
     expect(
       await screen.findByRole("heading", { name: "Session not found" }),
     ).toBeTruthy();
+  });
+
+  it("shows a soft training load warning when the week spikes", async () => {
+    const monday = weekStartOf(today);
+    await localDb.rows("session_log").bulkPut([
+      // A 5-week baseline of 300 a week, then 600 this week: +100%.
+      ...[5, 4, 3, 2, 1].map((w) =>
+        loadLog({ localDate: addDays(monday, -7 * w) }),
+      ),
+      loadLog({ rpe: 10 }),
+    ]);
+    renderAt("/");
+    const region = within(
+      await screen.findByRole("region", { name: "Training load" }),
+    );
+    expect(
+      region.getByText("This week's load is 100% above your 4-week average."),
+    ).toBeTruthy();
+    expect(
+      region.getByText("A heads-up, not an injury prediction."),
+    ).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Coach note" })).toBeTruthy();
+  });
+
+  it("shows no training load card when the week has no warnings", async () => {
+    const monday = weekStartOf(today);
+    await localDb.rows("session_log").bulkPut(
+      // A steady 300 every week, this one included: nothing to flag.
+      [6, 5, 4, 3, 2, 1, 0].map((w) =>
+        loadLog({ localDate: addDays(monday, -7 * w) }),
+      ),
+    );
+    expect((await readTrainingLoad(monday)).warnings).toEqual([]);
+    renderAt("/");
+    await screen.findByRole("region", { name: "Coach note" });
+    expect(screen.queryByRole("region", { name: "Training load" })).toBeNull();
   });
 });

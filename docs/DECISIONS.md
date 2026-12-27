@@ -2,6 +2,11 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-27: Session load and spike warnings (#246)
+
+- **Load is session RPE × minutes (`assessTrainingLoad`, `packages/engine/src/training-load.ts`),** from finished sessions that have an RPE. A run counts its logged duration; lifting, climbing and mobility count start to finish, capped at 240 minutes (`ENGINE_CONFIG.load.maxSessionMinutes`) so a session left open can't fake a spike. Weeks run Monday to Sunday by the log's `localDate`. (§5.5)
+- **Soft warnings only:** the week's total more than 25% above the average of the 4 weeks before it, or two consecutive weekly rises over 15% (`aboveAverage`, `weeklyRise`, `consecutiveRises`). Weeks with nothing logged count as zero, but neither weeks before logging began nor the first logged week (possibly partial) are a baseline, so warnings need history first. The current week can warn mid-week since its total only grows. Nothing in the plan changes. (§5.5)
+
 ## 2026-12-27: Only failure vs. not failure drives progression (#262)
 
 - **Logged effort is binary, owner-approved on #262.** The lift player and onboarding ask "To failure" (stored `rir` 0) or "Not to failure" (stored `rir` 1); previously logged 1/2/3 behave like 1 with no migration (`loggedRir` in `state.ts`). RIR itself is unchanged as a _target_: block RIR steps, `loadFor`, and the template editor's 0–4 options stay. `ENGINE_CONFIG.lift.maxRir` and `progression.beatRirMargin` are gone.

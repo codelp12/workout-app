@@ -57,6 +57,19 @@ export type EngineConfig = {
     /** Minimum sore days in the lookback window for Signal 4. */
     minSoreDays: number;
   };
+  /** Session load tracking and soft spike warnings (SPEC §5.5). */
+  load: {
+    /** Weeks before the evaluated one that make up the trailing average. */
+    trailingWeeks: number;
+    /** Warn when the week is more than this fraction above that average. */
+    aboveAverage: number;
+    /** A week-over-week rise above this fraction counts towards the streak. */
+    weeklyRise: number;
+    /** Consecutive rises that warn. */
+    consecutiveRises: number;
+    /** Most minutes one session counts, so one left open can't fake a spike. */
+    maxSessionMinutes: number;
+  };
   /** Weekly scheduler penalty weights and search budget (SPEC §5.4). */
   scheduler: {
     /** High soft penalty (quality/long run after Legs, Legs after long run, limit climb on/after Pull, 3 key days in a row). */
@@ -347,6 +360,13 @@ export const ENGINE_CONFIG: EngineConfig = {
     minLowReadinessDays: 3,
     sorenessMinLevel: 2,
     minSoreDays: 4,
+  },
+  load: {
+    trailingWeeks: 4,
+    aboveAverage: 0.25,
+    weeklyRise: 0.15,
+    consecutiveRises: 2,
+    maxSessionMinutes: 240,
   },
   scheduler: {
     highPenalty: 100,
