@@ -340,17 +340,19 @@ export async function applyReplanResult(
     ) {
       continue;
     }
-    const existing = await db.rows("planned_session").get(dropped.key);
-    if (!existing || existing.deletedAt !== null) continue;
-    const { userId, serverSeq, ...data } = existing;
-    void userId;
-    void serverSeq;
-    await saveRow(
-      db,
-      "planned_session",
-      { ...data, status: "skipped", updatedAt: now },
-      now,
-    );
+    for (const id of [dropped.key, ...(view.combinedWith ?? [])]) {
+      const existing = await db.rows("planned_session").get(id);
+      if (!existing || existing.deletedAt !== null) continue;
+      const { userId, serverSeq, ...data } = existing;
+      void userId;
+      void serverSeq;
+      await saveRow(
+        db,
+        "planned_session",
+        { ...data, status: "skipped", updatedAt: now },
+        now,
+      );
+    }
   }
 }
 
