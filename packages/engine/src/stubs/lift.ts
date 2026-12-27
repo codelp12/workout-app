@@ -291,7 +291,7 @@ function describe(set: LiftSet): string {
   const what = set.load
     ? formatAmount(set.load.value, set.load.unit)
     : (set.band ?? "bodyweight");
-  return `${what} × ${set.reps}${set.rir === null ? "" : ` at ${set.rir} RIR`}`;
+  return `${what} × ${set.reps}${set.rir === 0 ? " to failure" : ""}`;
 }
 
 function prefillLoad(

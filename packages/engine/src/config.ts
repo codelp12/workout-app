@@ -87,10 +87,10 @@ export type EngineConfig = {
     maxRise: number;
     /** Sets where reps + RIR exceed this don't estimate e1RM. */
     maxRepsPlusRir: number;
+    /** RIR assumed for a set not taken to failure: the middle of the 1–3+ that count the same. */
+    notToFailureRir: number;
     /** Rep targets never go above this; timed holds are exempt (§5.1). */
     maxTargetReps: number;
-    /** Highest RIR the logger offers; it reads as "or more" (§5.1). */
-    maxRir: number;
     /** Exposures kept per exercise. */
     exposuresKept: number;
     /** How far each exposure closes the gap between confidence and 1. */
@@ -104,8 +104,6 @@ export type EngineConfig = {
     };
     /** Progression rules (§5.1 Rules, Increments). */
     progression: {
-      /** RIR this far above target counts as beating it. */
-      beatRirMargin: number;
       /** Cap on a `double_progression` double increment, as a fraction of load. */
       maxDoubleRise: number;
       /** `double_progression` cut after a second consecutive miss. */
@@ -364,13 +362,12 @@ export const ENGINE_CONFIG: EngineConfig = {
     alphaDown: 0.5,
     maxRise: 0.03,
     maxRepsPlusRir: 12,
+    notToFailureRir: 2,
     maxTargetReps: 15,
-    maxRir: 3,
     exposuresKept: 6,
     confidenceStep: 0.3,
     calibration: { days: 14, maxRise: 0.015, missToleranceReps: 1 },
     progression: {
-      beatRirMargin: 2,
       maxDoubleRise: 0.05,
       cut: 0.075,
       stallsToPlateau: 3,

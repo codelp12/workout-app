@@ -54,8 +54,6 @@ import {
   warmupCards,
   warmupPlan,
   weightStep,
-  MAX_RIR,
-  rirLabel,
   type LiftCard,
   type LiftSession,
   type PlayerPosition,
@@ -74,10 +72,10 @@ const IMPLEMENT_NAMES: Record<WeightImplement, string> = {
   stack: "cable or machine stack",
 };
 
-const RIR_OPTIONS = Array.from({ length: MAX_RIR + 1 }, (_, rir) => ({
-  value: String(rir),
-  label: rirLabel(rir),
-}));
+const EFFORT_OPTIONS = [
+  { value: "0", label: "To failure" },
+  { value: "1", label: "Not to failure" },
+];
 
 // A horizontal drag this far (px) flips to the next or previous card.
 const SWIPE = 60;
@@ -502,15 +500,11 @@ function SetRow({
       />
       <ChipGroup
         type="single"
-        label="Reps in reserve"
+        label="Effort"
         showLabel
         modality="lift"
-        options={RIR_OPTIONS}
-        value={
-          values.rir === null
-            ? undefined
-            : String(Math.min(values.rir, MAX_RIR))
-        }
+        options={EFFORT_OPTIONS}
+        value={values.rir === null ? undefined : values.rir === 0 ? "0" : "1"}
         onValueChange={(rir) => onValues({ ...values, rir: Number(rir) })}
       />
       <button

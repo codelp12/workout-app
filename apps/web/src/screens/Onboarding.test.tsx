@@ -77,7 +77,7 @@ describe("Onboarding", () => {
         name: "Increase Dumbbell bench press reps",
       }),
     );
-    await user.click(radio("Dumbbell bench press reps in reserve", "1"));
+    await user.click(radio("Dumbbell bench press effort", "Not to failure"));
     await user.click(next());
 
     expect(screen.getByText("Step 3 of 4: Running")).toBeTruthy();

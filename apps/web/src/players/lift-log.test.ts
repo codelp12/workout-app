@@ -298,12 +298,15 @@ describe("set rows and added weight", () => {
   it("describes weight added to bodyweight", () => {
     const set = { loadValue: 20, loadUnit: "lb" as const, band: null, rir: 1 };
     expect(describeSet({ ...set, reps: 8 }, true)).toBe(
-      "Bodyweight + 20 lb × 8 · RIR 1",
+      "Bodyweight + 20 lb × 8",
     );
-    expect(describeSet({ ...set, reps: 8 })).toBe("20 lb × 8 · RIR 1");
+    expect(describeSet({ ...set, reps: 8 })).toBe("20 lb × 8");
     expect(
       describeSet({ ...set, loadValue: null, loadUnit: null, reps: 8 }, true),
-    ).toBe("Bodyweight × 8 · RIR 1");
+    ).toBe("Bodyweight × 8");
+    expect(describeSet({ ...set, reps: 8, rir: 0 })).toBe(
+      "20 lb × 8 · to failure",
+    );
   });
 });
 

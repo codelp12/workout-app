@@ -131,7 +131,7 @@ test("same-slot lifts combine offline after confirmation and appear once in hist
   await expect(preview).toHaveCount(0);
 
   const player = page.getByRole("region", { name: "Lift player" });
-  await player.getByRole("radio", { name: "2" }).click();
+  await player.getByRole("radio", { name: "Not to failure" }).click();
   await player.getByRole("button", { name: "Log set" }).click();
   await player.getByRole("button", { name: "Finish workout" }).click();
   const finish = page.getByRole("dialog", { name: "Finish workout" });

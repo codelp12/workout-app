@@ -694,7 +694,7 @@ function doubleProgression(
     reasons.push({
       code: target ? "build_reps" : "repeat_last",
       text: target
-        ? `Same weight until every set reaches ${held.repMax} reps${held.targetRir === null ? "" : ` at ${held.targetRir} RIR or easier`}.`
+        ? `Same weight until every set reaches ${held.repMax} reps${held.targetRir === null || held.targetRir === 0 ? "" : " without going to failure"}.`
         : `Same as last time (${last.date}): ${what(held.load, held.band)}.`,
     });
     return held;

@@ -242,7 +242,7 @@
 ## 2026-02-11 am run time_trial key
 - {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-02-11 pm lift push_a support
-- Dumbbell Bench Press: 40lb - 4×6–10 @2 [from_e1rm, block_rir, ramp_set]
+- Dumbbell Bench Press: 45lb - 4×6–10 @2 [from_e1rm, block_rir, ramp_set]
 - Standing Dumbbell Press: 40lb - 3×8–12 @2 [from_e1rm, block_rir, ramp_set]
 - Side Lateral Raise: 65lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 65lb - 2×10–15 @2 [increase]
@@ -287,7 +287,7 @@
 ## 2026-02-18 am run time_trial key
 - {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-02-18 pm lift push_a support
-- Dumbbell Bench Press: 40lb - 4×6–10 @2 [hold_after_miss, block_rir, ramp_hold]
+- Dumbbell Bench Press: 45lb - 4×6–10 @2 [hold_after_miss, block_rir, ramp_hold]
 - Standing Dumbbell Press: 40lb - 3×8–12 @2 [hold_after_miss, block_rir, ramp_hold]
 - Side Lateral Raise: 75lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 75lb - 2×10–15 @2 [increase]
@@ -377,7 +377,7 @@
 ## 2026-03-04 am run time_trial key
 - {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-03-04 pm lift push_a support
-- Dumbbell Bench Press: 35lb - 3×6–10 @3 [from_e1rm, stall, block_rir]
+- Dumbbell Bench Press: 40lb - 3×6–10 @3 [from_e1rm, stall, block_rir]
 - Standing Dumbbell Press: 35lb - 2×8–12 @3 [from_e1rm, stall, block_rir]
 - Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]
@@ -422,7 +422,7 @@
 ## 2026-03-11 am run time_trial key
 - {"workoutType":"time_trial","targetRpe":{"min":9,"max":10},"pace":null,"quality":null,"strides":null,"trial":null,"distance":null,"minutes":null} No weekly volume to build from yet. Fitness check: no race or time trial yet. Run 5 km all-out to set your paces.
 ## 2026-03-11 pm lift push_a support
-- Dumbbell Bench Press: 35lb - 3×6–10 @2 [from_e1rm, stall, block_rir]
+- Dumbbell Bench Press: 40lb - 3×6–10 @2 [from_e1rm, stall, block_rir]
 - Standing Dumbbell Press: 35lb - 2×8–12 @2 [from_e1rm, stall, block_rir]
 - Side Lateral Raise: 85lb - 2×12–15 @2 [increase]
 - Standing Dumbbell Triceps Extension: 85lb - 2×10–15 @2 [increase]

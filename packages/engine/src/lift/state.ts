@@ -19,7 +19,7 @@ import type {
 import { toWeightUnit } from "../units.js";
 
 /** Stored with every `fitness_state` row the lift engine writes. */
-export const LIFT_ENGINE_VERSION = "lift-6";
+export const LIFT_ENGINE_VERSION = "lift-7";
 
 /** One exercise's engine state (SPEC §5.1). */
 export type ExerciseState = {
@@ -120,37 +120,40 @@ export function prescribedLoad(
 }
 
 /**
- * A logged set's RIR for estimates: `maxRir` means "or more", so it and
- * anything older above it count as `maxRir`. No RIR counts as 0.
+ * A logged set's effort: 0 is "to failure" and any positive stored value,
+ * including the older 1–3, is "not to failure". No RIR counts as failure.
  */
-export const loggedRir = (set: LiftSet, config: Lift): number =>
-  Math.min(set.rir ?? 0, config.maxRir);
+export const loggedRir = (set: Pick<LiftSet, "rir">): number =>
+  set.rir === null || set.rir === 0 ? 0 : 1;
 
 /**
  * A session's e1RM estimates, in `unit`, from its best hard sets (§5.1).
- * `exact` comes from sets at RIR 0–2 within `maxRepsPlusRir`. `bound` comes
- * from "3+" sets, or sets past `maxRepsPlusRir` counted at RIR
- * `maxRepsPlusRir - reps`: the true e1RM is at least that. Sets without a
- * load or over `maxRepsPlusRir` reps are skipped. A set logged without RIR
- * counts as RIR 0, the lower estimate.
+ * `exact` comes from sets taken to failure — and, in a `missed` session,
+ * from every set, so the short reps can lower the estimate. `bound` comes
+ * from not-to-failure sets, counted at RIR `min(notToFailureRir, maxRepsPlusRir - reps)`:
+ * the true e1RM is at least that. Sets without a load or over
+ * `maxRepsPlusRir` reps are skipped.
  */
 export function sessionEstimates(
   sets: readonly LiftSet[],
   unit: WeightUnit,
   config: Lift,
+  missed = false,
 ): { exact: number | null; bound: number | null } {
   let exact: number | null = null;
   let bound: number | null = null;
   for (const set of sets) {
     if (set.load === null || set.load.value <= 0 || set.reps < 1) continue;
     if (set.reps > config.maxRepsPlusRir) continue;
-    const logged = loggedRir(set, config);
-    const rir = Math.min(logged, config.maxRepsPlusRir - set.reps);
+    const failure = loggedRir(set) === 0;
+    const rir = failure
+      ? 0
+      : Math.min(config.notToFailureRir, config.maxRepsPlusRir - set.reps);
     const estimate = e1rmOf(toWeightUnit(set.load, unit), set.reps, rir);
-    if (logged >= config.maxRir || rir < logged) {
-      if (bound === null || estimate > bound) bound = estimate;
-    } else if (exact === null || estimate > exact) {
-      exact = estimate;
+    if (failure || missed) {
+      if (exact === null || estimate > exact) exact = estimate;
+    } else if (bound === null || estimate > bound) {
+      bound = estimate;
     }
   }
   return { exact, bound };
@@ -256,12 +259,10 @@ export function judgeExposure(
           );
     return atLoad.length > 0 ? "missed" : null;
   }
-  const rirOf = (set: LiftSet) => loggedRir(set, config);
-  // A target above the top chip reads as 3+, which the logger can reach.
-  const targetRir =
-    target.targetRir === null
-      ? null
-      : Math.min(target.targetRir, config.maxRir);
+  // Effort is binary: a set meets the effort target unless the target asks
+  // for reps in reserve and the set went to failure (§5.1).
+  const meetsEffort = (set: LiftSet) =>
+    target.targetRir === null || target.targetRir === 0 || loggedRir(set) === 1;
   // RepMin over the cap means a timed hold; counted reps are judged at the cap.
   const repMax =
     target.repMin > config.maxTargetReps
@@ -269,15 +270,9 @@ export function judgeExposure(
       : Math.min(target.repMax, config.maxTargetReps);
   const top =
     atTarget.length >= target.sets &&
-    atTarget.every(
-      (s) => s.reps >= repMax && (targetRir === null || rirOf(s) >= targetRir),
-    );
+    atTarget.every((s) => s.reps >= repMax && meetsEffort(s));
   if (!top) return "done";
-  const margin = config.progression.beatRirMargin;
-  const beat = atTarget.every(
-    (s) =>
-      s.reps > repMax || (targetRir !== null && rirOf(s) >= targetRir + margin),
-  );
+  const beat = atTarget.every((s) => s.reps > repMax);
   return beat ? "beat" : "top";
 }
 
@@ -535,12 +530,27 @@ function foldExposure(
     previous.e1rm?.unit ??
     exposure.sets.find((s) => s.load !== null)?.load?.unit;
   if (unit === undefined) return next;
-  // A lower bound only moves the estimate up: a "3+" set shows the lifter
-  // is at least that strong, not how much stronger.
-  const { exact, bound } = sessionEstimates(exposure.sets, unit, config);
-  // Every set at the top of the range at 3+ hides how much stronger the
-  // lifter got, so take the full capped rise: smoothing toward the bound
-  // would only creep up to it and stall there.
+  // A missed session's sets count as exact, so the short reps can lower the
+  // estimate; a not-to-failure session can only raise it.
+  const target = foldedExposure.target ?? null;
+  const missed =
+    !foldedExposure.deload &&
+    target !== null &&
+    judgeExposure(
+      foldedExposure.sets,
+      target,
+      calibrating ? config.calibration.missToleranceReps : 0,
+      config,
+    ) === "missed";
+  const { exact, bound } = sessionEstimates(
+    exposure.sets,
+    unit,
+    config,
+    missed,
+  );
+  // Every set at the top of the range without failure hides how much
+  // stronger the lifter got, so take the full capped rise: smoothing toward
+  // the bound would only creep up to it and stall there.
   if (
     !foldedExposure.deload &&
     exact === null &&

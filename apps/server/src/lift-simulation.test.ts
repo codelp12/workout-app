@@ -380,10 +380,7 @@ function athleteRun(athlete: Athlete, weeks: number): SimRun {
       load: weighted ? load : null,
       band: weighted ? null : band,
       reps,
-      rir: Math.max(
-        0,
-        Math.min(ENGINE_CONFIG.lift.maxRir, Math.round(cap - reps)),
-      ),
+      rir: Math.round(cap - reps) > 0 ? 1 : 0,
     };
   };
   return simulate(weeks, onboarding, perform, athlete.missedWeeks);

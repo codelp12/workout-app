@@ -70,7 +70,7 @@ test("a set logs in two taps and the player resumes after a kill", async ({
     ).toBeInViewport();
     await sheet.getByRole("button", { name: "Close", exact: true }).click();
   }
-  await first.getByRole("radio", { name: "2" }).click();
+  await first.getByRole("radio", { name: "Not to failure" }).click();
   await first.getByRole("button", { name: "Log set" }).click();
   await expect(
     first.getByRole("list", { name: "Sets" }).getByRole("listitem"),
@@ -253,7 +253,7 @@ test("a finished session shows as done and syncs", async ({
   // The first test may have logged this card's only row already.
   await card.getByRole("button", { name: "Add set" }).click();
   const row = card.getByRole("region", { name: /^Set \d+$/ }).last();
-  await row.getByRole("radio", { name: "2" }).click();
+  await row.getByRole("radio", { name: "Not to failure" }).click();
   await row.getByRole("button", { name: "Log set" }).click();
 
   await player.getByRole("button", { name: "Finish workout" }).click();

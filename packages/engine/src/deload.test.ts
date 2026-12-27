@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ENGINE_CONFIG } from "./config.js";
 import { assessReactiveDeload, type ReactiveDeloadInput } from "./deload.js";
 import { updateLiftEngineState, type LiftEngineState } from "./lift/state.js";
+import type { LiftTarget } from "./stubs/lift.js";
 
 const BLOCK_START = "2026-11-02";
 const WEEK_3 = addDays(BLOCK_START, 14); // 2026-11-16 (index 2)
@@ -113,8 +114,9 @@ describe("assessReactiveDeload", () => {
     const liftState = foldLifts([
       liftLog(addDays(BLOCK_START, 0), "bench", 100, 8, 2),
       liftLog(addDays(BLOCK_START, 2), "squat", 120, 8, 2),
-      liftLog(addDays(BLOCK_START, 8), "bench", 95, 7, 1),
-      liftLog(addDays(BLOCK_START, 10), "squat", 110, 7, 1),
+      // The drop is to failure, so it reads as exact and can lower the e1RM.
+      liftLog(addDays(BLOCK_START, 8), "bench", 95, 7, 0),
+      liftLog(addDays(BLOCK_START, 10), "squat", 110, 7, 0),
     ]);
     const sessions = [
       { localDate: addDays(WEEK_3, -12), rpe: 6 },
@@ -151,8 +153,8 @@ describe("assessReactiveDeload", () => {
       liftLog(addDays(BLOCK_START, 0), "bench", 120, 8, 1),
       liftLog(addDays(BLOCK_START, 0), "squat", 150, 8, 1),
       ...[3, 7, 10, 14, 17, 21].flatMap((d) => [
-        liftLog(addDays(BLOCK_START, d), "bench", 100, 8, 1),
-        liftLog(addDays(BLOCK_START, d), "squat", 130, 8, 1),
+        liftLog(addDays(BLOCK_START, d), "bench", 100, 8, 0),
+        liftLog(addDays(BLOCK_START, d), "squat", 130, 8, 0),
       ]),
     ];
     const liftState = foldLifts(logs);
@@ -165,6 +167,32 @@ describe("assessReactiveDeload", () => {
         liftLogs: logs,
       }),
     );
+    expect(res.signals.map((s) => s.code)).toContain("falling_e1rm");
+  });
+
+  it("sees falling e1RM in a session missed at the prescribed load", () => {
+    const planned = (load: number): LiftTarget => ({
+      load: { value: load, unit: "lb" },
+      band: null,
+      sets: 1,
+      repMin: 8,
+      repMax: 12,
+      targetRir: 2,
+      rampSets: 0,
+    });
+    const withTarget = (log: ReturnType<typeof liftLog>, load: number) => ({
+      ...log,
+      targets: { [log.sets[0]!.exerciseId]: planned(load) },
+    });
+    const liftState = foldLifts([
+      liftLog(addDays(BLOCK_START, 0), "bench", 100, 8, 1),
+      liftLog(addDays(BLOCK_START, 2), "squat", 120, 8, 1),
+      // Not to failure but short of the planned reps: judged missed, so it
+      // counts as exact and can lower the e1RM.
+      withTarget(liftLog(addDays(BLOCK_START, 8), "bench", 95, 5, 1), 95),
+      withTarget(liftLog(addDays(BLOCK_START, 10), "squat", 110, 5, 1), 110),
+    ]);
+    const res = assessReactiveDeload(baseInput({ liftState }));
     expect(res.signals.map((s) => s.code)).toContain("falling_e1rm");
   });
 

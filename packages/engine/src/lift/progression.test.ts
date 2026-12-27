@@ -149,10 +149,13 @@ describe("judgeExposure", () => {
     ["done", sets(3, 25, 10), 0],
     ["top", sets(3, 25, 12), 0],
     ["done", sets(2, 25, 12), 0],
-    ["done", sets(3, 25, 12, 1), 0],
+    // A set not to failure meets a targetRir of 2.
+    ["top", sets(3, 25, 12, 1), 0],
+    // A set to failure doesn't, whatever its reps.
+    ["done", sets(3, 25, 12, 0), 0],
     ["done", sets(3, 25, 12, null), 0],
     ["beat", sets(3, 25, 13), 0],
-    // RIR 4 reads as 3+, one above target: not a beat.
+    // RIR 4 is "not to failure" too; only extra reps make a beat.
     ["top", sets(3, 25, 12, 4), 0],
     [null, sets(3, 20, 6), 0],
     ["top", sets(3, 30, 12), 0],
@@ -1154,9 +1157,9 @@ describe("pain flags and daily readiness adjustments", () => {
         band: null,
       },
       sets: [
-        [60, 10, 3],
-        [60, 10, 3],
-        [60, 10, 3],
+        [60, 12, 1],
+        [60, 12, 1],
+        [60, 12, 1],
       ],
     });
     const free = progressExercise(state, taggedBench, main, ctx());
@@ -1222,9 +1225,9 @@ describe("pain flags and daily readiness adjustments", () => {
         band: null,
       },
       sets: [
-        [70, 6, 1],
-        [70, 6, 1],
-        [70, 6, 1],
+        [70, 8, 1],
+        [70, 8, 1],
+        [70, 8, 1],
       ],
     });
     const hardMain: SlotScheme = {

@@ -198,9 +198,7 @@ describe("LiftPlayer", () => {
         "2 × 6–10 · 50 lb per dumbbell · RIR 2 · rest 2:30",
       ),
     ).toBeTruthy();
-    expect(
-      within(card).getByText("45 lb × 10 · RIR 2, 45 lb × 9 · RIR 2"),
-    ).toBeTruthy();
+    expect(within(card).getByText("45 lb × 10, 45 lb × 9")).toBeTruthy();
     expect(within(card).getByRole("list", { name: "Cues" }).textContent).toBe(
       "BraceKnees out",
     );
@@ -254,7 +252,9 @@ describe("LiftPlayer", () => {
     const log = within(card).getByRole("button", { name: "Log set" });
     expect((log as HTMLButtonElement).disabled).toBe(true);
 
-    await user.click(within(card).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(card).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(log);
 
     await logged(card);
@@ -277,7 +277,7 @@ describe("LiftPlayer", () => {
         loadValue: 50,
         loadUnit: "lb",
         reps: 10,
-        rir: 2,
+        rir: 1,
         isWarmup: false,
       }),
     ]);
@@ -286,26 +286,31 @@ describe("LiftPlayer", () => {
     expect(await openWorkout(localDb, today)).toBe(legs.id);
   });
 
-  it("carries the RIR over to the next set under a visible label", async () => {
+  it("carries the effort over to the next set under a visible label", async () => {
     const user = userEvent.setup();
     renderPlayer();
     const card = await screen.findByRole("article", { name: "Dumbbell Squat" });
     const rir = within(card).getByRole("radiogroup", {
-      name: "Reps in reserve",
+      name: "Effort",
     });
-    expect(within(card).getByText("Reps in reserve")).toBeTruthy();
-    await user.click(within(rir).getByRole("radio", { name: "3+" }));
+    expect(within(card).getByText("Effort")).toBeTruthy();
+    await user.click(within(rir).getByRole("radio", { name: "To failure" }));
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
     const nextSet = within(card).getByRole("region", { name: "Set 2" });
 
     expect(
       within(nextSet)
-        .getByRole("radio", { name: "3+" })
+        .getByRole("radio", { name: "To failure" })
         .getAttribute("aria-checked"),
     ).toBe("true");
     const log = within(nextSet).getByRole("button", { name: "Log set" });
     expect((log as HTMLButtonElement).disabled).toBe(false);
+
+    const sets = (await localDb.rows("set_log").toArray()).filter(
+      (s) => s.sessionLogId === sessionLogId(legs.id),
+    );
+    expect(sets[0]!.rir).toBe(0);
   });
 
   it("moves on with Next exercise and adds weight to bodyweight sets", async () => {
@@ -317,7 +322,9 @@ describe("LiftPlayer", () => {
     expect(
       within(squatCard).queryByRole("button", { name: "Next exercise" }),
     ).toBeNull();
-    await user.click(within(squatCard).getByRole("radio", { name: "1" }));
+    await user.click(
+      within(squatCard).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(
       within(squatCard).getByRole("button", { name: "Log set" }),
     );
@@ -378,7 +385,9 @@ describe("LiftPlayer", () => {
     const user = userEvent.setup();
     const first = renderPlayer();
     const card = await screen.findByRole("article", { name: "Dumbbell Squat" });
-    await user.click(within(card).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(card).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
     const nextSet = within(card).getByRole("region", { name: "Set 2" });
@@ -397,7 +406,7 @@ describe("LiftPlayer", () => {
     const again = await screen.findByRole("article", {
       name: "Dumbbell Squat",
     });
-    expect(within(again).getByText("50 lb × 10 · RIR 2")).toBeTruthy();
+    expect(within(again).getByText("50 lb × 10")).toBeTruthy();
     expect(within(again).getByRole("heading", { name: "Set 2" })).toBeTruthy();
     const resumedSet = within(again).getByRole("region", { name: "Set 2" });
     expect(
@@ -417,7 +426,9 @@ describe("LiftPlayer", () => {
         name: "Dumbbell Squat",
       });
       expect(screen.queryByRole("region", { name: "Rest timer" })).toBeNull();
-      await user.click(within(card).getByRole("radio", { name: "2" }));
+      await user.click(
+        within(card).getByRole("radio", { name: "Not to failure" }),
+      );
       await user.click(within(card).getByRole("button", { name: "Log set" }));
       const timer = await screen.findByRole("region", { name: "Rest timer" });
       expect(within(timer).getByRole("timer").textContent).toBe("2:30");
@@ -544,9 +555,11 @@ describe("LiftPlayer", () => {
           name: "Increase Weight per dumbbell",
         }),
       );
-      await user.click(within(card).getByRole("radio", { name: "2" }));
+      await user.click(
+        within(card).getByRole("radio", { name: "Not to failure" }),
+      );
       await user.click(within(card).getByRole("button", { name: "Log set" }));
-      expect(await within(card).findByText("55 lb × 10 · RIR 2")).toBeTruthy();
+      expect(await within(card).findByText("55 lb × 10")).toBeTruthy();
     });
 
     it("logs the snapped weight typed without ever blurring", async () => {
@@ -560,9 +573,11 @@ describe("LiftPlayer", () => {
       });
       await user.click(weight);
       await user.keyboard("57");
-      await user.click(within(card).getByRole("radio", { name: "2" }));
+      await user.click(
+        within(card).getByRole("radio", { name: "Not to failure" }),
+      );
       await user.click(within(card).getByRole("button", { name: "Log set" }));
-      expect(await within(card).findByText("55 lb × 10 · RIR 2")).toBeTruthy();
+      expect(await within(card).findByText("55 lb × 10")).toBeTruthy();
     });
 
     it("takes a typed barbell weight outside the window around the target", async () => {
@@ -587,9 +602,11 @@ describe("LiftPlayer", () => {
       expect(weight.value).toBe("100");
       await user.click(weight);
       await user.keyboard("400");
-      await user.click(within(card).getByRole("radio", { name: "2" }));
+      await user.click(
+        within(card).getByRole("radio", { name: "Not to failure" }),
+      );
       await user.click(within(card).getByRole("button", { name: "Log set" }));
-      expect(await within(card).findByText("400 lb × 10 · RIR 2")).toBeTruthy();
+      expect(await within(card).findByText("400 lb × 10")).toBeTruthy();
       const set = (await localDb.rows("set_log").toArray()).find(
         (s) => s.exerciseId === barbell.id,
       );
@@ -659,7 +676,7 @@ describe("LiftPlayer", () => {
         ).value,
       ).toBe("45");
       await user.click(card.getByRole("button", { name: "Log set" }));
-      expect(await card.findByText("45 lb × 8 · RIR 2")).toBeTruthy();
+      expect(await card.findByText("45 lb × 8")).toBeTruthy();
     });
 
     it("prefills the auto-opened set from the last logged weight", async () => {
@@ -680,7 +697,7 @@ describe("LiftPlayer", () => {
       await user.click(
         card.getByRole("button", { name: "Increase Weight per dumbbell" }),
       );
-      await user.click(card.getByRole("radio", { name: "2" }));
+      await user.click(card.getByRole("radio", { name: "Not to failure" }));
       await user.click(card.getByRole("button", { name: "Log set" }));
       await logged(squat);
       await localDb.rows("settings").put({
@@ -795,9 +812,11 @@ describe("LiftPlayer", () => {
           .getAttribute("aria-checked"),
       ).toBe("true");
       await user.click(within(bands).getByRole("radio", { name: "Heavy" }));
-      await user.click(within(card).getByRole("radio", { name: "2" }));
+      await user.click(
+        within(card).getByRole("radio", { name: "Not to failure" }),
+      );
       await user.click(within(card).getByRole("button", { name: "Log set" }));
-      expect(await within(card).findByText("Heavy × 10 · RIR 2")).toBeTruthy();
+      expect(await within(card).findByText("Heavy × 10")).toBeTruthy();
       const set = (await localDb.rows("set_log").toArray()).find(
         (s) => s.exerciseId === curl.id,
       );
@@ -972,7 +991,9 @@ describe("swap, skip, add set and warm-ups", () => {
     const ops = await localDb.outbox.toArray();
     expect(ops.some((o) => o.opId === override!.opId)).toBe(true);
 
-    await user.click(within(swapped).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(swapped).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(swapped).getByRole("button", { name: "Log set" }));
     await logged(swapped);
     expect((await sessionSets()).map((s) => s.exerciseId)).toEqual([
@@ -1038,7 +1059,7 @@ describe("swap, skip, add set and warm-ups", () => {
       name: "Dumbbell Split Squat",
     });
     expect(
-      within(swapped).getByRole("button", { name: /Weight per dumbbell: / }),
+      within(swapped).getByRole("spinbutton", { name: "Weight per dumbbell" }),
     ).toBeTruthy();
     expect(
       within(swapped).queryByRole("radiogroup", { name: "Band" }),
@@ -1172,7 +1193,9 @@ describe("swap, skip, add set and warm-ups", () => {
     const ops = await localDb.outbox.toArray();
     expect(ops.some((o) => o.opId === added!.opId)).toBe(true);
 
-    await user.click(within(card).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(card).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
     expect((await sessionSets()).map((s) => s.exerciseId)).toEqual([curl.id]);
@@ -1249,7 +1272,7 @@ describe("swap, skip, add set and warm-ups", () => {
 
     for (const name of ["Set 1", "Set 2"]) {
       const set = within(await within(card).findByRole("region", { name }));
-      await user.click(set.getByRole("radio", { name: "2" }));
+      await user.click(set.getByRole("radio", { name: "Not to failure" }));
       await user.click(set.getByRole("button", { name: "Log set" }));
       await within(within(card).getByRole("list", { name: "Sets" })).findByText(
         name,
@@ -1257,7 +1280,9 @@ describe("swap, skip, add set and warm-ups", () => {
     }
     expect(rows()).toEqual(["Set 3"]);
     await logged(card, 2);
-    await user.click(row("Set 3").getByRole("radio", { name: "1" }));
+    await user.click(
+      row("Set 3").getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(row("Set 3").getByRole("button", { name: "Log set" }));
     await logged(card, 3);
     expect(rows()).toEqual(["Set 4"]);
@@ -1272,7 +1297,9 @@ describe("swap, skip, add set and warm-ups", () => {
     const user = userEvent.setup();
     renderPlayer();
     const card = await screen.findByRole("article", { name: "Dumbbell Squat" });
-    await user.click(within(card).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(card).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
 
@@ -1289,7 +1316,7 @@ describe("swap, skip, add set and warm-ups", () => {
     ).toBe("10");
     expect(
       within(nextSet)
-        .getByRole("radio", { name: "2" })
+        .getByRole("radio", { name: "Not to failure" })
         .getAttribute("aria-checked"),
     ).toBe("true");
     expect(document.activeElement).toBe(nextSet);
@@ -1334,7 +1361,7 @@ describe("swap, skip, add set and warm-ups", () => {
     const returned = within(
       await screen.findByRole("article", { name: "Dumbbell Squat" }),
     );
-    await user.click(returned.getByRole("radio", { name: "2" }));
+    await user.click(returned.getByRole("radio", { name: "Not to failure" }));
     await user.click(returned.getByRole("button", { name: "Log set" }));
     await logged(screen.getByRole("article", { name: "Dumbbell Squat" }));
     expect(await sessionSets()).toHaveLength(1);
@@ -1348,9 +1375,7 @@ describe("swap, skip, add set and warm-ups", () => {
       .put({ ...lastSet(0, 8), id: newId(), loadValue: 20, isWarmup: true });
     renderPlayer();
     const card = await screen.findByRole("article", { name: "Dumbbell Squat" });
-    expect(
-      within(card).getByText("45 lb × 10 · RIR 2, 45 lb × 9 · RIR 2"),
-    ).toBeTruthy();
+    expect(within(card).getByText("45 lb × 10, 45 lb × 9")).toBeTruthy();
     const details = card.querySelector("details")!;
     expect(details.open).toBe(false);
     expect(within(card).getByText("Warm-up · 0 of 3")).toBeTruthy();
@@ -1384,7 +1409,9 @@ describe("swap, skip, add set and warm-ups", () => {
       }),
     ]);
 
-    await user.click(within(card).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(card).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
     const [, working] = await sessionSets();
@@ -1540,7 +1567,9 @@ describe("discarding", () => {
     expect(
       screen.queryByRole("button", { name: "Discard workout" }),
     ).toBeNull();
-    await user.click(within(card).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(card).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
 
@@ -1550,7 +1579,7 @@ describe("discarding", () => {
     });
     await user.click(within(sheet).getByRole("button", { name: "Keep going" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(within(card).getByText("50 lb × 10 · RIR 2")).toBeTruthy();
+    expect(within(card).getByText("50 lb × 10")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Discard workout" }));
     await user.click(
@@ -1591,7 +1620,9 @@ describe("discarding", () => {
     expect(await openWorkout(localDb, today)).toBeNull();
 
     // Logging again starts a new log under the same id.
-    await user.click(within(fresh).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(fresh).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(fresh).getByRole("button", { name: "Log set" }));
     await logged(fresh);
     const again = await localDb.rows("session_log").get(sessionLogId(legs.id));
@@ -1700,7 +1731,9 @@ describe("finishing", () => {
     const trigger = screen.getByRole("button", { name: "Finish workout" });
     expect((trigger as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Log a set to finish the workout.")).toBeTruthy();
-    await user.click(within(card).getByRole("radio", { name: "2" }));
+    await user.click(
+      within(card).getByRole("radio", { name: "Not to failure" }),
+    );
     await user.click(within(card).getByRole("button", { name: "Log set" }));
     await logged(card);
 

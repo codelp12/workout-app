@@ -7,12 +7,14 @@ import {
 import { ENGINE_CONFIG, type EngineConfig } from "./config.js";
 import { modelOf } from "./lift/progression.js";
 import {
+  judgeExposure,
+  loggedRir,
   sessionEstimate,
   sessionEstimates,
   type LiftEngineState,
 } from "./lift/state.js";
 import { assessReadiness, type ReadinessEntry } from "./readiness.js";
-import type { LiftSessionLog, LiftSet } from "./stubs/lift.js";
+import type { LiftSessionLog, LiftSet, LiftTarget } from "./stubs/lift.js";
 import { isDeloadWeek } from "./types.js";
 
 export type ReactiveDeloadSignalCode =
@@ -67,14 +69,17 @@ const mean = (xs: readonly number[]) =>
 
 function blockExposuresByExercise(
   input: ReactiveDeloadInput,
-): Map<string, LiftSet[][]> | null {
+): Map<string, { sets: LiftSet[]; target: LiftTarget | null }[]> | null {
   if (!input.liftLogs) return null;
   const deloadStarts = new Set(
     (input.priorWeeks ?? [])
       .filter((w) => w.deletedAt === null && isDeloadWeek(w.type))
       .map((w) => w.startDate),
   );
-  const byExercise = new Map<string, LiftSet[][]>();
+  const byExercise = new Map<
+    string,
+    { sets: LiftSet[]; target: LiftTarget | null }[]
+  >();
   const sorted = [...input.liftLogs].sort((a, b) =>
     a.session.localDate.localeCompare(b.session.localDate),
   );
@@ -99,7 +104,7 @@ function blockExposuresByExercise(
     }
     for (const [exerciseId, sets] of perExercise) {
       const list = byExercise.get(exerciseId) ?? [];
-      list.push(sets);
+      list.push({ sets, target: log.targets?.[exerciseId] ?? null });
       byExercise.set(exerciseId, list);
     }
   }
@@ -114,7 +119,10 @@ function fallingMainLifts(
   let count = 0;
   for (const exercise of input.exercises) {
     if (modelOf(exercise) !== "e1rm_rir") continue;
-    const sessionSets: readonly (readonly LiftSet[])[] = fromLogs
+    const sessionSets: readonly {
+      sets: readonly LiftSet[];
+      target: LiftTarget | null;
+    }[] = fromLogs
       ? (fromLogs.get(exercise.id) ?? [])
       : (input.liftState.exercises[exercise.id]?.exposures
           .filter(
@@ -124,10 +132,21 @@ function fallingMainLifts(
               exposure.date >= input.blockStart &&
               exposure.date < input.weekStart,
           )
-          .map((exposure) => exposure.sets) ?? []);
+          .map((exposure) => ({
+            sets: exposure.sets,
+            target: exposure.target ?? null,
+          })) ?? []);
     const estimates: { exact: number | null; best: number }[] = [];
-    for (const sets of sessionSets) {
-      const { exact, bound } = sessionEstimates(sets, "lb", config.lift);
+    for (const { sets, target } of sessionSets) {
+      const missed =
+        target !== null &&
+        judgeExposure(sets, target, 0, config.lift) === "missed";
+      const { exact, bound } = sessionEstimates(
+        sets,
+        "lb",
+        config.lift,
+        missed,
+      );
       const best =
         exact === null
           ? bound
@@ -194,7 +213,7 @@ function hasRecentLiftImprovement(
         for (const set of exposure.sets) {
           if (set.load !== null || set.reps < 1) continue;
           const key = set.band ?? "";
-          const rir = set.rir ?? 0;
+          const rir = loggedRir(set);
           const cur = priorBestUnweighted.get(key);
           if (
             !cur ||
@@ -209,7 +228,7 @@ function hasRecentLiftImprovement(
         for (const set of exposure.sets) {
           if (set.load !== null || set.reps < 1) continue;
           const prev = priorBestUnweighted.get(set.band ?? "");
-          if (prev && set.reps > prev.reps && (set.rir ?? 0) >= prev.rir) {
+          if (prev && set.reps > prev.reps && loggedRir(set) >= prev.rir) {
             return true;
           }
         }
