@@ -4,6 +4,7 @@ export * from "./grades.js";
 export * from "./readiness.js";
 export * from "./replan.js";
 export * from "./scheduler.js";
+export * from "./training-load.js";
 export * from "./climb/state.js";
 export * from "./climb/engine.js";
 export * from "./climb/emphasis.js";

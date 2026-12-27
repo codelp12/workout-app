@@ -1,6 +1,7 @@
 import {
   addDays,
   DAY_SLOTS,
+  MODALITIES,
   weekStartOf,
   type DaySlot,
   type Modality,
@@ -12,11 +13,13 @@ import {
   type LiftReview,
   type ReplanWeekResult,
   type ScheduleCandidate,
+  type TrainingLoad,
 } from "@workout-app/engine";
 import { useCallback, useId, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChipGroup } from "../components/ChipGroup";
+import { LoadWarnings } from "../components/LoadWarnings";
 import { Loading, Skeleton } from "../components/Skeleton";
 import { vocabLabel } from "../library/filter";
 import { modalityStyles } from "../modality";
@@ -35,6 +38,7 @@ import {
   isRaceSession,
   type ScheduleSettings,
 } from "../plan/schedule-ui";
+import { readTrainingLoad } from "../plan/training-load";
 import {
   formatLongDate,
   formatShortDay,
@@ -258,6 +262,89 @@ function Tally({
         </tbody>
       </table>
       <p className="text-sm text-fg-muted">Sessions done of planned.</p>
+    </section>
+  );
+}
+
+function TrainingLoadCard({
+  weekStart,
+  filter,
+}: {
+  weekStart: string;
+  filter: Filter;
+}) {
+  const id = useId();
+  const query = useCallback(() => readTrainingLoad(weekStart), [weekStart]);
+  const load = useLiveQuery<TrainingLoad | undefined>(query, undefined);
+  const last = load?.previous[load.previous.length - 1];
+  // Like the tally, a modality filter narrows the breakdown's rows; the
+  // totals and warnings are about the whole week, so they always show.
+  const rows = load
+    ? MODALITIES.filter(
+        (m) =>
+          (filter === "all" || m === filter) &&
+          (load.week.byModality[m] > 0 || (last?.byModality[m] ?? 0) > 0),
+      )
+    : [];
+  return (
+    <section aria-labelledby={id} className={`${card} flex flex-col gap-2`}>
+      <h2 id={id} className="font-semibold">
+        Training load
+      </h2>
+      {load ? (
+        <>
+          <table className="w-full text-left tabular-nums">
+            <caption className="sr-only">
+              Session load (RPE × minutes), last week and this week
+            </caption>
+            <thead className="text-sm text-fg-muted">
+              <tr>
+                <th scope="col" className="font-normal">
+                  <span className="sr-only">Modality</span>
+                </th>
+                <th scope="col" className="font-normal">
+                  Last week
+                </th>
+                <th scope="col" className="font-normal">
+                  This week
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => (
+                <tr key={m}>
+                  <th
+                    scope="row"
+                    className={`font-medium ${modalityStyles[m].text}`}
+                  >
+                    {modalityStyles[m].label}
+                  </th>
+                  <td>{Math.round(last?.byModality[m] ?? 0)}</td>
+                  <td>{Math.round(load.week.byModality[m] ?? 0)}</td>
+                </tr>
+              ))}
+              <tr>
+                <th scope="row" className="font-medium">
+                  Total
+                </th>
+                <td>{Math.round(last?.total ?? 0)}</td>
+                <td>{Math.round(load.week.total)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="text-sm text-fg-muted">
+            {load.average === null
+              ? "Needs a few more weeks of history for a 4-week average."
+              : `4-week average: ${Math.round(load.average)}.`}
+          </p>
+          <LoadWarnings warnings={load.warnings} />
+          <p className="text-sm text-fg-muted">
+            Load is session RPE × minutes.
+          </p>
+        </>
+      ) : (
+        <Skeleton className="h-24 w-full" />
+      )}
     </section>
   );
 }
@@ -926,6 +1013,7 @@ function Plan({
         }
       />
       <Tally tally={plan.tally} filter={filter} />
+      <TrainingLoadCard weekStart={weekStart} filter={filter} />
       {empty ? (
         <p className={`${card} text-fg-muted`}>
           Nothing planned this week yet.

@@ -218,7 +218,9 @@ describe("Week", () => {
     expect(
       screen.queryByRole("button", { name: "Limit climb, PM" }),
     ).toBeNull();
-    const tally = within(screen.getByRole("table"));
+    const tally = within(
+      screen.getByRole("region", { name: "Last week vs this week" }),
+    );
     expect(tally.getByRole("rowheader", { name: "Running" })).toBeTruthy();
     expect(tally.queryByRole("rowheader", { name: "Lifting" })).toBeNull();
     expect(
@@ -780,6 +782,90 @@ describe("Week", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("shows this week's training load, the average and a spike warning", async () => {
+    const hour = 60 * 60 * 1000;
+    await localDb.rows("session_log").bulkPut([
+      // A 5-week baseline of 300 a week (the oldest isn't itself a baseline).
+      ...[5, 4, 3, 2, 1].map((w) =>
+        log({ localDate: addDays(monday, -7 * w), rpe: 5, endedAt: hour }),
+      ),
+      // This week: a hard lift and a climb, 900 against a 300 average.
+      log({ rpe: 10, endedAt: hour }),
+      log({
+        modality: "climb",
+        localDate: addDays(monday, 2),
+        rpe: 5,
+        endedAt: hour,
+      }),
+    ]);
+    renderAt("/week");
+    const region = within(
+      await screen.findByRole("region", { name: "Training load" }),
+    );
+    const cells = (name: string) =>
+      within(region.getByRole("rowheader", { name }).closest("tr")!)
+        .getAllByRole("cell")
+        .map((c) => c.textContent);
+    expect(
+      await region.findByRole("rowheader", { name: "Total" }),
+    ).toBeTruthy();
+    expect(cells("Lifting")).toEqual(["300", "600"]);
+    expect(cells("Climbing")).toEqual(["0", "300"]);
+    expect(cells("Total")).toEqual(["300", "900"]);
+    expect(region.queryByRole("rowheader", { name: "Running" })).toBeNull();
+    expect(region.getByText("4-week average: 300.")).toBeTruthy();
+    expect(
+      region.getByText("This week's load is 200% above your 4-week average."),
+    ).toBeTruthy();
+    expect(
+      region.getByText("A heads-up, not an injury prediction."),
+    ).toBeTruthy();
+    expect(region.getByText("Load is session RPE × minutes.")).toBeTruthy();
+  });
+
+  it("shows zero load and the history note when there's no baseline", async () => {
+    renderAt("/week");
+    const region = within(
+      await screen.findByRole("region", { name: "Training load" }),
+    );
+    const total = within(
+      (await region.findByRole("rowheader", { name: "Total" })).closest("tr")!,
+    );
+    expect(total.getAllByRole("cell").map((c) => c.textContent)).toEqual([
+      "0",
+      "0",
+    ]);
+    expect(
+      region.getByText(
+        "Needs a few more weeks of history for a 4-week average.",
+      ),
+    ).toBeTruthy();
+    expect(region.queryByText(/heads-up/)).toBeNull();
+    expect(region.queryByRole("rowheader", { name: "Lifting" })).toBeNull();
+  });
+
+  it("narrows the load breakdown to the filtered modality", async () => {
+    const hour = 60 * 60 * 1000;
+    await localDb.rows("session_log").bulkPut([
+      log({ rpe: 8, endedAt: hour }),
+      log({
+        modality: "climb",
+        localDate: addDays(monday, 1),
+        rpe: 5,
+        endedAt: hour,
+      }),
+    ]);
+    renderAt("/week?show=climb");
+    const region = within(
+      await screen.findByRole("region", { name: "Training load" }),
+    );
+    expect(
+      await region.findByRole("rowheader", { name: "Climbing" }),
+    ).toBeTruthy();
+    expect(region.queryByRole("rowheader", { name: "Lifting" })).toBeNull();
+    expect(region.getByRole("rowheader", { name: "Total" })).toBeTruthy();
   });
 });
 

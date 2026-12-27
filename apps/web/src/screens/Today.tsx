@@ -1,6 +1,12 @@
-import type { DaySlot, WeightUnit } from "@workout-app/shared";
+import {
+  weekStartOf,
+  type DaySlot,
+  type WeightUnit,
+} from "@workout-app/shared";
+import type { TrainingLoad } from "@workout-app/engine";
 import { useCallback, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { LoadWarnings } from "../components/LoadWarnings";
 import { Loading, Skeleton } from "../components/Skeleton";
 import { WhyThisSheet, type WhyThisEntry } from "../components/WhyThisSheet";
 import { modalityStyles } from "../modality";
@@ -19,6 +25,7 @@ import {
   type DayPlan,
   type SessionView,
 } from "../plan/sessions";
+import { readTrainingLoad } from "../plan/training-load";
 import { useLocalDate } from "../plan/use-local-date";
 import {
   implementOf,
@@ -191,6 +198,23 @@ function CoachNote({ readiness }: { readiness: TodayReadiness | null }) {
   );
 }
 
+/** Soft load spike warnings for the current week; nothing without them. */
+function LoadNotice({ date }: { date: string }) {
+  const id = useId();
+  const weekStart = weekStartOf(date);
+  const query = useCallback(() => readTrainingLoad(weekStart), [weekStart]);
+  const load = useLiveQuery<TrainingLoad | undefined>(query, undefined);
+  if (!load || load.warnings.length === 0) return null;
+  return (
+    <section aria-labelledby={id} className={`${card} flex flex-col gap-2`}>
+      <h2 id={id} className="font-semibold">
+        Training load
+      </h2>
+      <LoadWarnings warnings={load.warnings} />
+    </section>
+  );
+}
+
 function Plan({
   date,
   weightUnit,
@@ -261,6 +285,7 @@ export function Today() {
         </Loading>
       )}
       <CoachNote readiness={date ? readiness : null} />
+      {date && <LoadNotice date={date} />}
     </Screen>
   );
 }
