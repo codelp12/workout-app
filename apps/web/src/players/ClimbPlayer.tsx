@@ -15,6 +15,7 @@ import { Link } from "react-router";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChipGroup } from "../components/ChipGroup";
 import { Debrief } from "../components/Debrief";
+import { Pyramid } from "../components/Pyramid";
 import { Stepper } from "../components/Stepper";
 import { WhyThisSheet } from "../components/WhyThisSheet";
 import {
@@ -39,7 +40,6 @@ import {
   isSend,
   logAscent,
   plural,
-  pyramid,
   readClimbSession,
   removeAscent,
   startClimb,
@@ -430,58 +430,6 @@ function AscentSheet({
         </button>
       )}
     </BottomSheet>
-  );
-}
-
-/** Sends per grade as bars, with totals and the hardest send. */
-export function Pyramid({
-  ascents,
-  discipline,
-  title = "Pyramid",
-}: {
-  ascents: readonly Ascent[];
-  discipline: ClimbDiscipline;
-  title?: string;
-}) {
-  const rows = pyramid(ascents, discipline);
-  const most = Math.max(1, ...rows.map((r) => r.sends));
-  const sends = ascents.filter((a) => isSend(a.style)).length;
-  const tries = ascents.reduce((sum, a) => sum + a.attempts, 0);
-  return (
-    <section aria-label={title} className={`${card} flex flex-col gap-2`}>
-      <h2 className="font-semibold">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="text-fg-muted">Your sends show up here.</p>
-      ) : (
-        <>
-          <ol className="flex flex-col gap-1">
-            {rows.map((row) => (
-              <li
-                key={row.grade}
-                aria-label={`${row.grade}: ${plural(row.sends, "send")}`}
-                className="flex items-center gap-2 tabular-nums"
-              >
-                <span className="w-12 shrink-0">{row.grade}</span>
-                <span className="flex flex-1 justify-center">
-                  <span
-                    aria-hidden="true"
-                    className="block h-4 rounded bg-climb"
-                    style={{
-                      width: row.sends ? `${(row.sends / most) * 100}%` : 0,
-                    }}
-                  />
-                </span>
-                <span className="w-6 shrink-0 text-right">{row.sends}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="text-fg-muted tabular-nums">
-            {plural(sends, "send")} · {plural(tries, "attempt")} · hardest{" "}
-            {rows[0]!.grade}
-          </p>
-        </>
-      )}
-    </section>
   );
 }
 

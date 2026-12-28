@@ -1,13 +1,16 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ENGINE_CONFIG } from "../config.js";
+import type { RunSessionLog } from "../stubs/run.js";
 import {
+  currentVdot,
   formatPace,
   paceAt,
   PACE_ZONES,
   trainingPaces,
   vdotFromRace,
   vdotFromSetup,
+  vdotSeries,
   velocityAtVo2,
   vo2AtVelocity,
 } from "./vdot.js";
@@ -148,5 +151,83 @@ describe("vdotFromSetup", () => {
     expect(
       vdotFromSetup({ ...run, distanceValue: 1.4, durationSec: 300 }),
     ).toBeNull();
+  });
+});
+
+describe("vdotSeries", () => {
+  const setup = {
+    distanceValue: 5,
+    distanceUnit: "km" as const,
+    durationSec: time(0, 20, 0),
+    rpe: 9,
+    weeklyDistance: 20,
+    date: "2026-11-01",
+  };
+  const log = (
+    localDate: string,
+    run: Partial<RunSessionLog["run"]> = {},
+    planned?: RunSessionLog["planned"],
+  ): RunSessionLog => ({
+    session: { localDate },
+    run: {
+      workoutType: "easy",
+      distanceValue: 5,
+      distanceUnit: "km",
+      durationSec: 1500,
+      ...run,
+    },
+    ...(planned ? { planned } : {}),
+  });
+
+  it("starts with the setup value, on the setup run's date", () => {
+    const series = vdotSeries(setup, [], config);
+    expect(series).toHaveLength(1);
+    expect(series[0]).toMatchObject({
+      on: "2026-11-01",
+      vdot: { source: "setup", date: "2026-11-01" },
+    });
+    expect(series[0]!.vdot.value).toBeCloseTo(49.8, 1);
+  });
+
+  it("adds an entry for each time trial long enough to read", () => {
+    const series = vdotSeries(
+      setup,
+      [
+        log("2026-11-10", { workoutType: "time_trial", durationSec: 1500 }),
+        log("2026-11-20", {
+          workoutType: "time_trial",
+          distanceValue: 1, // too short to read
+          durationSec: 240,
+        }),
+      ],
+      config,
+    );
+    expect(series.map((p) => p.on)).toEqual(["2026-11-01", "2026-11-10"]);
+    expect(series[1]!.vdot.source).toBe("time_trial");
+    expect(currentVdot(setup, [], config)).toEqual(series[0]!.vdot);
+  });
+
+  it("drops after failedSessions quality runs over target RPE, keeping the old date", () => {
+    const hard = (localDate: string) =>
+      log(
+        localDate,
+        { workoutType: "threshold", rpe: 9 },
+        { work: 3, advances: 1 },
+      );
+    const logs = [hard("2026-11-03"), hard("2026-11-05"), hard("2026-11-07")];
+    const series = vdotSeries(setup, logs, config);
+    expect(series).toHaveLength(2);
+    expect(series[1]).toMatchObject({
+      on: "2026-11-07",
+      // The date stays the setup run's — that is what "aged out" checks use.
+      vdot: { source: "quality_drop", date: "2026-11-01" },
+    });
+    expect(series[1]!.vdot.value).toBeCloseTo(series[0]!.vdot.value - 1, 6);
+    expect(currentVdot(setup, logs, config)).toEqual(series[1]!.vdot);
+  });
+
+  it("is empty without a setup run", () => {
+    expect(vdotSeries(null, [], config)).toEqual([]);
+    expect(currentVdot(null, [], config)).toBeNull();
   });
 });

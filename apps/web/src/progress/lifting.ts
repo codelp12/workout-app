@@ -7,7 +7,6 @@ import {
   toWeightUnit,
 } from "@workout-app/engine";
 import {
-  addDays,
   localDateAt,
   MAIN_LIFTS,
   weekId,
@@ -19,6 +18,7 @@ import {
 import { isBodyweight, isTimedHold } from "../players/lift-log";
 import { readSettings } from "../settings/settings";
 import type { LocalDb } from "../sync/local-db";
+import { recentWeeks } from "./weeks";
 
 /** How many weeks of hard sets are shown, the current one included. */
 export const HARD_SET_WEEKS = 12;
@@ -227,11 +227,7 @@ export async function readLiftingProgress(
         a.name.localeCompare(b.name),
     );
 
-  const thisWeek = weekStartOf(today);
-  const first = working[0] ? weekStartOf(working[0].date) : null;
-  const weeks = Array.from({ length: HARD_SET_WEEKS }, (_, i) =>
-    addDays(thisWeek, -7 * (HARD_SET_WEEKS - 1 - i)),
-  ).filter((week) => first !== null && week >= first);
+  const weeks = recentWeeks(today, working[0]?.date ?? null, HARD_SET_WEEKS);
   const liveExercises = new Map(
     exercises.filter((e) => e.deletedAt === null).map((e) => [e.id, e]),
   );

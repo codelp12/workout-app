@@ -124,3 +124,39 @@ describe("LineChart", () => {
     ]);
   });
 });
+
+describe("LineChart invert", () => {
+  const points = [
+    { date: "2026-11-02", value: 600 },
+    { date: "2026-11-09", value: 500 },
+    { date: "2026-11-16", value: 550 },
+  ];
+
+  it("draws lower values higher, with the axis labels following", () => {
+    const normal = render(
+      <LineChart label="Pace" data={points} formatValue={fmt} />,
+    );
+    const high = [...normal.container.querySelectorAll("circle")].map((c) =>
+      Number(c.getAttribute("cy")),
+    );
+    // Normally the smallest value (500) sits lowest.
+    expect(high[1]).toBeGreaterThan(high[0]!);
+    normal.unmount();
+
+    const inverted = render(
+      <LineChart label="Pace" data={points} formatValue={fmt} invert />,
+    );
+    const low = [...inverted.container.querySelectorAll("circle")].map((c) =>
+      Number(c.getAttribute("cy")),
+    );
+    // Inverted, the smallest value (fastest) sits highest.
+    expect(low[1]).toBeLessThan(low[0]!);
+    const labels = [...inverted.container.querySelectorAll("text")].map(
+      (t) => ({ text: t.textContent, y: Number(t.getAttribute("y")) }),
+    );
+    const max = labels.find((l) => l.text === "600 lb")!;
+    const min = labels.find((l) => l.text === "500 lb")!;
+    expect(max.y).toBeGreaterThan(min.y);
+    expectNoNaN(inverted.container);
+  });
+});

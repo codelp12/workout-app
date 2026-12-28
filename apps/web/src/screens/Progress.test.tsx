@@ -6,6 +6,8 @@ import {
   addDays,
   localDateAt,
   weekStartOf,
+  type Ascent,
+  type RunLog,
   type SetLog,
 } from "@workout-app/shared";
 import { MemoryRouter } from "react-router";
@@ -49,6 +51,24 @@ async function session(
   await localDb
     .rows("set_log")
     .bulkPut(sets.map((s, index) => rows.set(log, { index, ...s })));
+  return log;
+}
+
+/** Saves one finished run session on `date` with these run rows. */
+async function runSession(date: string, runs: Partial<RunLog>[] = [{}]) {
+  const log = rows.log({ localDate: date, modality: "run" });
+  await localDb.rows("session_log").put(log);
+  await localDb
+    .rows("run_log")
+    .bulkPut(runs.map((r, i) => rows.run(log, { updatedAt: i, ...r })));
+  return log;
+}
+
+/** Saves one finished climb session on `date` with these ascents. */
+async function climbSession(date: string, ascents: Partial<Ascent>[] = [{}]) {
+  const log = rows.log({ localDate: date, modality: "climb" });
+  await localDb.rows("session_log").put(log);
+  await localDb.rows("ascent").bulkPut(ascents.map((a) => rows.ascent(log, a)));
   return log;
 }
 
@@ -223,8 +243,196 @@ describe("Progress", () => {
     expect(weekTable.querySelectorAll("tr")).toHaveLength(13);
   });
 
-  it("shows a card for running while it has no progress view", async () => {
+  it("shows every section's empty state when nothing is logged", async () => {
+    renderAt("/log?view=progress");
+    expect(
+      await screen.findByRole("region", { name: "Consistency" }),
+    ).toBeTruthy();
+    expect(await screen.findByText("No sessions finished yet.")).toBeTruthy();
+    expect(await screen.findByText("No lifting logged yet.")).toBeTruthy();
+    expect(await screen.findByText("No running logged yet.")).toBeTruthy();
+    expect(
+      await screen.findByText("No climbing sends logged yet."),
+    ).toBeTruthy();
+  });
+
+  it("draws the consistency calendar with letters and a summary", async () => {
+    const day = today();
+    await session(day, [
+      { exerciseId: press.id, loadValue: 60, reps: 8, rir: 0 },
+    ]);
+    await session(day, []);
+    await runSession(day);
+    renderAt("/log?view=progress");
+    const region = await screen.findByRole("region", { name: "Consistency" });
+    const table = within(region).getByRole("table", {
+      name: "Consistency calendar",
+    });
+    expect(within(table).getByText(/: 2 Lifting, Running$/)).toBeTruthy();
+    expect(region.textContent).toContain("3 sessions on 1 day in the last");
+    // Legend letters for the modalities.
+    expect(region.textContent).toMatch(/Lifting.*Running.*Climbing.*Mobility/s);
+  });
+
+  it("shows running volume, pace and VDOT for logged runs", async () => {
+    const day = today();
+    await runSession(day, [
+      {
+        workoutType: "easy",
+        distanceValue: 3.1,
+        distanceUnit: "mi",
+        durationSec: 1581,
+      },
+    ]);
+    renderAt("/log?view=progress");
+    const volume = await screen.findByRole("region", {
+      name: "Running volume",
+    });
+    expect(
+      await within(volume).findByRole("img", {
+        name: /Weekly running distance \(mi\)/,
+      }),
+    ).toBeTruthy();
+    expect(volume.textContent).toContain("This week 3.1 mi so far");
+
+    const pace = screen.getByRole("region", { name: "Running pace" });
+    const type = within(pace).getByRole<HTMLSelectElement>("combobox", {
+      name: "Run type",
+    });
+    expect(type.value).toBe("easy");
+    expect(
+      await within(pace).findByRole("img", { name: /Average pace, Easy run/ }),
+    ).toBeTruthy();
+    expect(pace.textContent).toContain("8:30 /mi");
+
+    const vdot = screen.getByRole("region", { name: "VDOT" });
+    expect(vdot.textContent).toContain("No VDOT yet.");
+  });
+
+  it("switches the pace chart through the Run type select", async () => {
+    const day = today();
+    await runSession(day, [
+      { workoutType: "easy", distanceValue: 4, durationSec: 2160 },
+    ]);
+    await runSession(addDays(day, -1), [
+      { workoutType: "long", distanceValue: 8, durationSec: 4800 },
+    ]);
+    const user = userEvent.setup();
+    renderAt("/log?view=progress");
+    const pace = await screen.findByRole("region", { name: "Running pace" });
+    // "easy" is the default when present.
+    const type = within(pace).getByRole<HTMLSelectElement>("combobox", {
+      name: "Run type",
+    });
+    expect(type.value).toBe("easy");
+    await user.selectOptions(type, "Long run");
+    expect(
+      await within(pace).findByRole("img", { name: /Average pace, Long run/ }),
+    ).toBeTruthy();
+  });
+
+  it("shows the pyramid and hardest sends for logged climbs", async () => {
+    const day = today();
+    const log = await climbSession(day, [
+      { grade: "V3", style: "send" },
+      { grade: "V5", style: "flash" },
+      { grade: "5.11a", style: "onsight" },
+    ]);
+    renderAt("/log?view=progress");
+    const boulders = await screen.findByRole("region", {
+      name: "Boulder pyramid (V-scale)",
+    });
+    expect(boulders.textContent).toContain("2 sends");
+    expect(boulders.textContent).toContain("hardest V5");
+    const routes = screen.getByRole("region", { name: "Route pyramid (YDS)" });
+    expect(routes.textContent).toContain("hardest 5.11a");
+
+    const hardest = screen.getByRole("region", { name: "Hardest boulders" });
+    const rows = within(hardest).getAllByRole("link");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining("V5 · Flash"),
+      expect.stringContaining("V3 · Send"),
+    ]);
+    expect(rows[0]!.getAttribute("href")).toBe(`/log/${log.id}`);
+    expect(
+      screen.getByRole("region", { name: "Hardest routes" }).textContent,
+    ).toContain("5.11a · Onsight");
+  });
+
+  it("switches the pyramid between the last weeks and all time", async () => {
+    const old = addDays(weekStartOf(today()), -7 * 6);
+    await climbSession(old, [{ grade: "V4", style: "send" }]);
+    await climbSession(today(), [{ grade: "V2", style: "send" }]);
+    const user = userEvent.setup();
+    renderAt("/log?view=progress");
+    const pyramid = await screen.findByRole("region", {
+      name: "Boulder pyramid (V-scale)",
+    });
+    // Default is the last four weeks: only today's send.
+    expect(pyramid.textContent).toContain("1 send");
+    await user.click(screen.getByRole("radio", { name: "All time" }));
+    expect(
+      await screen.findByRole("region", { name: "Boulder pyramid (V-scale)" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("region", { name: "Boulder pyramid (V-scale)" })
+        .textContent,
+    ).toContain("2 sends");
+  });
+
+  it("shows the calendar and just lifting under the Lifting filter", async () => {
+    await session(today(), [
+      { exerciseId: press.id, loadValue: 60, reps: 8, rir: 0 },
+    ]);
+    await runSession(today());
+    renderAt("/log?view=progress&show=lift");
+    expect(
+      await screen.findByRole("region", { name: "Consistency" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "Estimated 1RM" }),
+    ).toBeTruthy();
+    // Only lifting counts in the calendar, and the run section is gone.
+    const table = screen.getByRole("table", { name: "Consistency calendar" });
+    expect(within(table).getByText(/: Lifting$/)).toBeTruthy();
+    expect(within(table).queryByText(/Running/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Running volume" })).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Hardest boulders" }),
+    ).toBeNull();
+  });
+
+  it("shows the calendar and just running under the Running filter", async () => {
+    await session(today(), [
+      { exerciseId: press.id, loadValue: 60, reps: 8, rir: 0 },
+    ]);
+    await runSession(today());
     renderAt("/log?view=progress&show=run");
-    expect(await screen.findByText("No running progress yet.")).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "Consistency" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "Running volume" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Estimated 1RM" })).toBeNull();
+    expect(
+      screen.queryByRole("region", { name: "Hardest boulders" }),
+    ).toBeNull();
+  });
+
+  it("shows the calendar and just climbing under the Climbing filter", async () => {
+    await session(today(), [
+      { exerciseId: press.id, loadValue: 60, reps: 8, rir: 0 },
+    ]);
+    await climbSession(today(), [{ grade: "V3", style: "send" }]);
+    renderAt("/log?view=progress&show=climb");
+    expect(
+      await screen.findByRole("region", { name: "Consistency" }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("region", { name: "Boulder pyramid (V-scale)" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Estimated 1RM" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Running volume" })).toBeNull();
   });
 });

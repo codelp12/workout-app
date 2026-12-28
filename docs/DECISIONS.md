@@ -2,6 +2,16 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Running and climbing progress (#269)
+
+- **The Progress view is complete:** under "all" it shows the consistency calendar, then lifting, running and climbing; a single filter shows the calendar for that modality plus its own sections. Everything reads IndexedDB, so it works offline and covers unsynced logs. (§6.6)
+- **Running volume is the latest `run_log` per run session, summed per week** (re-logging adds a newer row; `latestRun` picks it), converted into the settings distance unit, with cross-training excluded — the same counting as the log grid. The columns cover the last 12 weeks ending now, trimmed to the first week with counted distance. (§6.6)
+- **Pace is one point per day per run type** — total duration over total distance of that type that day — charted on a new `invert` flag on `LineChart` so a faster pace (fewer seconds) draws higher. The type select defaults to "easy" and lives in the `?pace=` param. (§6.6)
+- **The VDOT chart replays `vdotSeries`** (new in the engine, `currentVdot` is now its last entry): setup value first, then each time trial or quality drop on its date; an undated setup run is dated by the onboarding timestamp, and a setup point dated after the first logged point is dropped so the chart ends on the current VDOT. (§5.2, §6.6)
+- **Climbing shows one pyramid per grade scale** — V-scale and YDS never mix — over a selectable range: the last `pyramidDays` (28 days) or all time (`?pyramid=all`). "Hardest boulders/routes" lists the first send of each sent grade, hardest five, linked to its session log; a same-day tie goes onsight over flash over send. (§6.6)
+- **The consistency calendar counts finished sessions only** (`endedAt !== null`) in a real table of week rows over weekday columns, each day letter-chipped per modality (L/R/C/M) so it isn't colour-only, with a screen-reader line per day and a "N sessions on M days" summary for the weeks shown. (§6.6)
+- **Shared chart bits moved:** `Pyramid` now lives in `components/Pyramid.tsx` (with an `emptyText` prop) and the `Section`/`SelectField`/date helpers in `progress/`, plus `recentWeeks` for the 12-week windows. (§6.6)
+
 ## 2026-12-28: Auth hardening (#267)
 
 - **Security headers everywhere** via `hono/secure-headers` registered first on `app`, so `/healthz`, `/api` (including 401/404/413), media, static files and the SPA fallback all get them. Defaults stay; `Strict-Transport-Security` is `max-age=15552000` with no `includeSubDomains`, since it is for this host only. A CSP is deferred until the app is exposed beyond Tailscale.

@@ -14,7 +14,7 @@ const seedSession = (page: Page) =>
       open.onerror = () => reject(new Error("Couldn't open the database"));
     });
     const tx = db.transaction(
-      ["exercise", "session_log", "set_log"],
+      ["exercise", "session_log", "set_log", "run_log", "ascent"],
       "readwrite",
     );
     const all = tx.objectStore("exercise").getAll();
@@ -23,6 +23,7 @@ const seedSession = (page: Page) =>
         (e) => e.name === "Dumbbell Bench Press",
       )!;
       const now = Date.now();
+      const today = new Date().toLocaleDateString("en-CA");
       const row = () => ({
         id: crypto.randomUUID(),
         userId: 1,
@@ -31,22 +32,23 @@ const seedSession = (page: Page) =>
         deletedAt: null,
         serverSeq: 0,
       });
-      const log = {
+      const log = (modality: string) => ({
         ...row(),
         plannedSessionId: null,
-        modality: "lift",
+        modality,
         startedAt: now,
         endedAt: now,
-        localDate: new Date().toLocaleDateString("en-CA"),
+        localDate: today,
         timezone: "UTC",
         rpe: null,
         notes: null,
         checked: [],
-      };
-      tx.objectStore("session_log").put(log);
+      });
+      const lift = log("lift");
+      tx.objectStore("session_log").put(lift);
       tx.objectStore("set_log").put({
         ...row(),
-        sessionLogId: log.id,
+        sessionLogId: lift.id,
         exerciseId: bench.id,
         index: 0,
         loadValue: 115,
@@ -57,6 +59,37 @@ const seedSession = (page: Page) =>
         isWarmup: false,
         completedAt: now,
       });
+      const run = log("run");
+      tx.objectStore("session_log").put(run);
+      tx.objectStore("run_log").put({
+        ...row(),
+        sessionLogId: run.id,
+        workoutType: "easy",
+        distanceValue: 3.1,
+        distanceUnit: "mi",
+        durationSec: 1581,
+        avgHr: null,
+        elevationValue: null,
+        elevationUnit: null,
+        rpe: 4,
+        splits: [],
+        completed: true,
+      });
+      const climb = log("climb");
+      tx.objectStore("session_log").put(climb);
+      for (const ascent of [
+        { grade: "V3", style: "send" },
+        { grade: "V5", style: "flash" },
+      ]) {
+        tx.objectStore("ascent").put({
+          ...row(),
+          sessionLogId: climb.id,
+          projectId: null,
+          attempts: 1,
+          tags: [],
+          ...ascent,
+        });
+      }
     };
     await new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
@@ -103,6 +136,24 @@ test("lifting progress renders from local data, offline too", async ({
   ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Weekly hard sets" }),
+  ).toBeVisible();
+  // Consistency calendar plus the seeded run and climb, all read offline.
+  const consistency = page.getByRole("region", { name: "Consistency" });
+  await expect(
+    consistency.getByRole("table", { name: "Consistency calendar" }),
+  ).toBeVisible();
+  await expect(consistency).toContainText("sessions on");
+  await expect(
+    page.getByRole("region", { name: "Running volume" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Running pace" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Boulder pyramid (V-scale)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Hardest boulders" }),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("progress-lifting-390x844.png"),
