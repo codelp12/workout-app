@@ -14,7 +14,7 @@ import {
   isSend,
   plural,
 } from "../players/climb-log";
-import { isBodyweight } from "../players/lift-log";
+import { isBodyweight, isTimedHold } from "../players/lift-log";
 import { runFacts } from "../players/run-log";
 import type { LocalDb } from "../sync/local-db";
 
@@ -32,6 +32,8 @@ export type LoggedExercise = {
   name: string;
   /** Whether weight logged on it is added to bodyweight. */
   bodyweight: boolean;
+  /** Whether a set's count is seconds held, not reps. */
+  timed: boolean;
   sets: SetLog[];
   warmups: SetLog[];
 };
@@ -270,6 +272,7 @@ export async function readHistoryDetail(
         exerciseId,
         name: exercises[i]?.name ?? "Unknown exercise",
         bodyweight: isBodyweight(exercises[i] ?? null),
+        timed: isTimedHold(exercises[i] ?? null),
         sets: mine.filter((s) => !s.isWarmup).sort(byIndex),
         warmups: mine.filter((s) => s.isWarmup).sort(byIndex),
       };
@@ -278,6 +281,46 @@ export async function readHistoryDetail(
     ascents,
     projectNames: new Map(projects.flatMap((p) => (p ? [[p.id, p.name]] : []))),
   };
+}
+
+/** The sessions an exercise was done in, newest first, with its own sets. */
+export type ExerciseSession = {
+  log: SessionLog;
+  title: string;
+  sets: SetLog[];
+  warmups: SetLog[];
+};
+
+/**
+ * Every session holding a live set of `exerciseId`, from the device's copy,
+ * unfinished sessions included. Sets carry the exercise actually done, so a
+ * swapped-in exercise shows up under itself, not the planned one.
+ */
+export async function readExerciseHistory(
+  db: LocalDb,
+  exerciseId: string,
+): Promise<ExerciseSession[]> {
+  const allSets = await db.rows("set_log").toArray();
+  const mine = live(allSets).filter((s) => s.exerciseId === exerciseId);
+  if (mine.length === 0) return [];
+  const logIds = new Set(mine.map((s) => s.sessionLogId));
+  const logs = live(await db.rows("session_log").toArray())
+    .filter((l) => logIds.has(l.id))
+    .sort(
+      (a, b) =>
+        b.localDate.localeCompare(a.localDate) || b.startedAt - a.startedAt,
+    );
+  const { names } = await historyContext(db, logs, [], allSets);
+  const byIndex = (a: SetLog, b: SetLog) => a.index - b.index;
+  return logs.map((log) => {
+    const own = mine.filter((s) => s.sessionLogId === log.id);
+    return {
+      log,
+      title: names.get(log.id)!,
+      sets: own.filter((s) => !s.isWarmup).sort(byIndex),
+      warmups: own.filter((s) => s.isWarmup).sort(byIndex),
+    };
+  });
 }
 
 /** "45 min · RPE 7", or "Not finished" for a session still open. */

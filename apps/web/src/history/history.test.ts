@@ -3,7 +3,12 @@ import { combineOverrideId, newId, type Template } from "@workout-app/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { testExercise } from "../library/test-exercise";
 import { openLocalDb } from "../sync/local-db";
-import { readHistory, readHistoryDetail, sessionFacts } from "./history";
+import {
+  readExerciseHistory,
+  readHistory,
+  readHistoryDetail,
+  sessionFacts,
+} from "./history";
 import { rows } from "./test-rows";
 
 const db = openLocalDb("history-test");
@@ -192,5 +197,97 @@ describe("readHistoryDetail", () => {
     await db.rows("session_log").put(log);
     expect(await readHistoryDetail(db, log.id)).toBeNull();
     expect(await readHistoryDetail(db, newId())).toBeNull();
+  });
+});
+
+describe("readExerciseHistory", () => {
+  it("lists the exercise's sessions newest first, with warm-ups split", async () => {
+    const bench = testExercise({ name: "Bench Press" });
+    const curl = testExercise({ name: "Curl" });
+    const older = rows.log({ localDate: "2026-11-01", startedAt: 5 });
+    const sameDayEarly = rows.log({ localDate: "2026-11-10", startedAt: 1 });
+    const sameDayLate = rows.log({ localDate: "2026-11-10", startedAt: 9 });
+    const gone = rows.log({ deletedAt: 2, localDate: "2026-11-12" });
+    await db.rows("exercise").bulkPut([bench, curl]);
+    await db
+      .rows("session_log")
+      .bulkPut([older, sameDayEarly, sameDayLate, gone]);
+    const set = (log: Parameters<typeof rows.set>[0], fields = {}) =>
+      rows.set(log, { exerciseId: bench.id, ...fields });
+    await db.rows("set_log").bulkPut([
+      set(older, { index: 0 }),
+      set(sameDayEarly, { index: 1 }),
+      set(sameDayEarly, { index: 0, isWarmup: true }),
+      set(sameDayLate, { index: 0 }),
+      // Tombstoned rows never count.
+      set(sameDayLate, { index: 2, deletedAt: 1 }),
+      set(gone, { index: 0 }),
+      // Other exercises stay out.
+      rows.set(sameDayLate, { exerciseId: curl.id, index: 3 }),
+    ]);
+
+    const history = await readExerciseHistory(db, bench.id);
+    expect(history.map((s) => s.log.id)).toEqual([
+      sameDayLate.id,
+      sameDayEarly.id,
+      older.id,
+    ]);
+    const early = history[1]!;
+    expect(early.warmups.map((s) => s.index)).toEqual([0]);
+    expect(early.sets.map((s) => s.index)).toEqual([1]);
+    const late = history[0]!;
+    expect(late.sets.map((s) => s.index)).toEqual([0]);
+    expect(await readExerciseHistory(db, newId())).toEqual([]);
+  });
+
+  it("includes unfinished sessions", async () => {
+    const bench = testExercise();
+    const open = rows.log({ endedAt: null });
+    await db.rows("exercise").put(bench);
+    await db.rows("session_log").put(open);
+    await db.rows("set_log").put(rows.set(open, { exerciseId: bench.id }));
+    const history = await readExerciseHistory(db, bench.id);
+    expect(history).toHaveLength(1);
+    expect(history[0]!.log.endedAt).toBeNull();
+  });
+
+  it("files a swapped set under the exercise actually done", async () => {
+    const planned = testExercise({ name: "Planned Move" });
+    const swapped = testExercise({ name: "Swapped Move" });
+    const log = rows.log();
+    await db.rows("exercise").bulkPut([planned, swapped]);
+    await db.rows("session_log").put(log);
+    await db
+      .rows("set_log")
+      .put(rows.set(log, { exerciseId: swapped.id, index: 0 }));
+    expect(await readExerciseHistory(db, planned.id)).toEqual([]);
+    expect(await readExerciseHistory(db, swapped.id)).toHaveLength(1);
+  });
+
+  it("titles a combined session once with every plan name", async () => {
+    const bench = testExercise();
+    const primary = rows.planned();
+    const pull = rows.planned({ workoutType: "pull_a" });
+    const log = rows.log({ plannedSessionId: primary.id });
+    await db.rows("exercise").put(bench);
+    await db.rows("planned_session").bulkPut([primary, pull]);
+    await db.rows("session_log").put(log);
+    await db.rows("plan_override").put({
+      id: combineOverrideId(primary.id),
+      userId: 1,
+      createdAt: 0,
+      updatedAt: 1,
+      deletedAt: null,
+      serverSeq: 1,
+      kind: "combine",
+      plannedSessionId: primary.id,
+      weekId: null,
+      data: { otherSessionIds: [pull.id] },
+      opId: newId(),
+      supersededAt: null,
+    });
+    await db.rows("set_log").put(rows.set(log, { exerciseId: bench.id }));
+    const history = await readExerciseHistory(db, bench.id);
+    expect(history.map((s) => s.title)).toEqual(["Push A + Pull A"]);
   });
 });

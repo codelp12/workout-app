@@ -3,6 +3,7 @@ import { useCallback, useId, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Loading, Skeleton } from "../components/Skeleton";
 import { useToast } from "../components/toast-context";
+import { ExerciseHistory } from "../library/ExerciseHistory";
 import { ExercisePhotos } from "../library/ExercisePhotos";
 import { vocabLabel } from "../library/filter";
 import { localDb, save } from "../sync";
@@ -166,6 +167,7 @@ export function ExerciseDetail() {
       <ListSection title="Cues" items={exercise.cues} />
       <ListSection title="Common mistakes" items={exercise.commonMistakes} />
       <Notes key={exercise.id} exercise={exercise} />
+      <ExerciseHistory key={`history-${exercise.id}`} exercise={exercise} />
     </Screen>
   );
 }

@@ -2,6 +2,14 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Exercise history (#270)
+
+- **The Library detail page ends with a "History" card** listing every session that logged the exercise, read from IndexedDB so it works offline and covers unsynced logs. `readExerciseHistory` groups live `set_log` rows by their live `session_log`, newest first by `localDate` then `startedAt` — the Log's order — with unfinished sessions included and warm-ups split from working sets, each sorted by `index`. (§6.8)
+- **Titles come from the same `historyContext` as the Log**, so a combined session reads "Push A + Pull A" and a swapped set files under the exercise actually done (the set row carries it), never the planned one. (§6.8)
+- **Each row links to `/log/:id`** with title, date and a "Not finished" badge; under it sits an ordered set list ("Warm-up", then "Set N" by index) described by `describeSet`, so to-failure reads "· to failure" and timed holds read seconds. A muted line gives the session count plus whether loads are per dumbbell or total. (§6.8)
+- **Long histories page locally:** the newest 10 sessions show first and "Show older sessions" adds 10, in component state rather than the URL — a param would break the page's Back button. (§6.8)
+- **`LoggedSession` got the same `describeSet` `timed` flag** via a new `timed` on `LoggedExercise`, so a timed hold linked from history shows "30 s" there too, not "Bodyweight × 30". (§6.8)
+
 ## 2026-12-28: Running and climbing progress (#269)
 
 - **The Progress view is complete:** under "all" it shows the consistency calendar, then lifting, running and climbing; a single filter shows the calendar for that modality plus its own sections. Everything reads IndexedDB, so it works offline and covers unsynced logs. (§6.6)
