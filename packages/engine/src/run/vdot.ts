@@ -1,5 +1,6 @@
 import type { DistanceUnit, Onboarding } from "@workout-app/shared";
 import type { Range, Run } from "../config.js";
+import type { RunSessionLog } from "../stubs/run.js";
 import { toDistanceUnit } from "../units.js";
 
 // Daniels–Gilbert VDOT model (SPEC §5.2 Paces). Velocities are metres per
@@ -63,6 +64,61 @@ export function vdotFromSetup(run: Onboarding["run"]): Vdot | null {
     date: run.date ?? null,
     source: "setup",
   };
+}
+
+/**
+ * Current VDOT: the setup run's, replaced by any later time trial long enough
+ * to read, and dropped after a run of quality sessions over their target RPE
+ * (SPEC §5.2 open-block mode). Logs are read in the order given.
+ */
+export function currentVdot(
+  setup: Onboarding["run"],
+  logs: readonly RunSessionLog[],
+  config: Run,
+): Vdot | null {
+  const check = config.fitnessCheck;
+  let vdot = vdotFromSetup(setup);
+  let overTarget = 0;
+  for (const { session, run, planned } of logs) {
+    const type = run.workoutType;
+    if (
+      type === "time_trial" &&
+      run.distanceValue !== null &&
+      run.durationSec !== null &&
+      run.durationSec > 0
+    ) {
+      const metres =
+        toDistanceUnit(
+          { value: run.distanceValue, unit: run.distanceUnit },
+          "km",
+        ) * 1000;
+      if (metres >= MIN_VDOT_METRES) {
+        vdot = {
+          value: vdotFromRace(metres, run.durationSec),
+          date: session.localDate,
+          source: "time_trial",
+        };
+        overTarget = 0;
+      }
+    }
+    if (
+      (type === "threshold" || type === "intervals") &&
+      planned &&
+      typeof run.rpe === "number"
+    ) {
+      if (run.rpe > config.targetRpe[type].max) overTarget++;
+      else overTarget = 0;
+      if (vdot && overTarget >= check.failedSessions) {
+        vdot = {
+          ...vdot,
+          value: vdot.value - check.vdotDrop,
+          source: "quality_drop",
+        };
+        overTarget = 0;
+      }
+    }
+  }
+  return vdot;
 }
 
 /** Seconds per `unit` at `fraction` of VDOT. */

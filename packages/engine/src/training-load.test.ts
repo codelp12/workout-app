@@ -214,6 +214,28 @@ describe("assessTrainingLoad", () => {
     ]);
   });
 
+  it("names the assessed week in the warning when a label is given", () => {
+    const sessions = [
+      onWeek(5, { rpe: 5 }),
+      ...[4, 3, 2, 1].map((w) =>
+        onWeek(w, { rpe: 10, endedAt: 40 * MINUTE_MS }),
+      ),
+      session({ rpe: 10, endedAt: 52 * MINUTE_MS }),
+    ];
+    const load = assessTrainingLoad({
+      weekStart: MONDAY,
+      sessions,
+      runs: [],
+      weekLabel: "Last week's",
+    });
+    expect(load.warnings).toEqual([
+      {
+        code: "above_average",
+        text: "Last week's load is 30% above your 4-week average.",
+      },
+    ]);
+  });
+
   it("does not warn on rises of exactly 15%", () => {
     // Week -3 seeds history; -2 → -1 → 0 rise by exactly 15% each step
     // (529 is split over two sessions to stay whole minutes).

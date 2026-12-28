@@ -2,6 +2,13 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Unified weekly review (#248)
+
+- **The weekly review is its own screen at `/week/review`** (`apps/web/src/screens/WeeklyReview.tsx`), reading IndexedDB only so it works offline: this week's type and deload countdown, last week's done-vs-planned, the training-load table and warnings, and the per-modality reviews. Week links to it; the lift and climb review cards moved off Week into `apps/web/src/components/LastWeekLiftReview.tsx` / `LastWeekClimbReview.tsx`, so the review is their only home. (§5.5, §6)
+- **Compliance shares one source with the debrief:** `weekSessionEntries` in `plan/sessions.ts` gives each planned session where it sits with its covering log; `weekCompliance` in the engine counts planned/done per modality, a skipped session only as dropped, and finished logs no live planned session claims as extras. A partial first week (onboarding or the first finished log landing mid-week) ignores undone sessions before `from` and says so. (§5.5)
+- **The deload countdown comes from the current week row and its block,** except while race mode owns the calendar — then it walks `raceWeekAt` week by week to the next deload (the post-race recovery counts). No current week row means no countdown. (§5.2, §5.5)
+- **A device-local seen flag (`settings/weekly-review-seen.ts`) surfaces the review on Today from the week's rollover:** when last week had anything planned or finished logged and the flag isn't this week's Monday, a card offers "Open review" or "Dismiss"; otherwise Today shows a plain link. The flag isn't synced, so other devices still surface their own. A Plan-screen link waits for #271. (§5.5, §6)
+
 ## 2026-12-28: Progress view starts with lifting (#268)
 
 - **Progress is a third view in Log** (History / Grid / Progress at `?view=progress`), keeping five tabs; the "Show" modality chips stay and Running/Climbing show placeholder cards until #269. (§6.6)

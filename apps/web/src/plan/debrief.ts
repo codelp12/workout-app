@@ -8,12 +8,9 @@ import {
   type Reason,
   type RunTargets,
   type SlotScheme,
-  type StandingSession,
 } from "@workout-app/engine";
 import {
-  addDays,
   MAIN_LIFTS,
-  sessionLogId,
   weekId,
   weekStartOf,
   type SessionLog,
@@ -21,7 +18,7 @@ import {
 import { readRunWeek } from "../players/run-log";
 import { readSettings } from "../settings/settings";
 import { localDb } from "../sync";
-import { placedSessions } from "./sessions";
+import { weekSessionEntries } from "./sessions";
 
 const live = <T extends { deletedAt: number | null }>(rows: readonly T[]) =>
   rows.filter((r) => r.deletedAt === null);
@@ -215,44 +212,14 @@ export async function readDebrief(logId: string): Promise<Reason[]> {
       });
     }
 
+    // Skipped sessions were dropped from the plan, so they don't count.
+    const entries = (
+      await weekSessionEntries(weekStartOf(log.localDate), liveLogs)
+    ).filter((entry) => !entry.skipped);
     const standing = weekStanding(
-      await weekEntries(log, liveLogs),
+      entries.map(({ date, doneOn }) => ({ date, doneOn })),
       log.localDate,
     );
     return standing === null ? lines : [...lines, standing];
   });
-}
-
-/**
- * One entry per live planned session sitting in the log's week (moved sessions
- * excluded by {@link placedSessions}, skipped ones here), dated where it sits
- * and marked done by the finished log covering it — the primary's for a
- * combined lift. A `done` status without a log counts as done on its own date.
- */
-async function weekEntries(
-  log: SessionLog,
-  liveLogs: readonly SessionLog[],
-): Promise<StandingSession[]> {
-  const weekStart = weekStartOf(log.localDate);
-  const logsById = new Map(liveLogs.map((l) => [l.id, l]));
-  return (await placedSessions())
-    .filter(
-      (p) =>
-        p.session.status !== "skipped" &&
-        p.session.date >= weekStart &&
-        p.session.date <= addDays(weekStart, 6),
-    )
-    .map((p) => {
-      const primaryId = p.combinedInto ?? p.session.id;
-      const covering = logsById.get(sessionLogId(primaryId));
-      return {
-        date: p.session.date,
-        doneOn:
-          covering?.endedAt != null
-            ? covering.localDate
-            : p.session.status === "done"
-              ? p.session.date
-              : null,
-      };
-    });
 }

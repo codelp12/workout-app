@@ -77,7 +77,7 @@ import {
 } from "./run/plan.js";
 import type { QualityProgress } from "./run/quality.js";
 import { raceWarnings, raceWeekAt, type RaceWeek } from "./run/race.js";
-import { MIN_VDOT_METRES, vdotFromRace, vdotFromSetup } from "./run/vdot.js";
+import { currentVdot } from "./run/vdot.js";
 import {
   isDeloadWeek,
   type EngineContext,
@@ -1013,46 +1013,9 @@ function runHistory(
   // Open-block mode (§5.2): only time trials raise VDOT; a run of quality
   // sessions over target RPE lowers it.
   const check = config.run.fitnessCheck;
-  let vdot = vdotFromSetup(setup);
-  let overTarget = 0;
+  const vdot = currentVdot(setup, logs, config.run);
   for (const { session, run, planned } of logs) {
     const type = run.workoutType;
-    if (
-      type === "time_trial" &&
-      run.distanceValue !== null &&
-      run.durationSec !== null &&
-      run.durationSec > 0
-    ) {
-      const metres =
-        toDistanceUnit(
-          { value: run.distanceValue, unit: run.distanceUnit },
-          "km",
-        ) * 1000;
-      if (metres >= MIN_VDOT_METRES) {
-        vdot = {
-          value: vdotFromRace(metres, run.durationSec),
-          date: session.localDate,
-          source: "time_trial",
-        };
-        overTarget = 0;
-      }
-    }
-    if (
-      (type === "threshold" || type === "intervals") &&
-      planned &&
-      typeof run.rpe === "number"
-    ) {
-      if (run.rpe > config.run.targetRpe[type].max) overTarget++;
-      else overTarget = 0;
-      if (vdot && overTarget >= check.failedSessions) {
-        vdot = {
-          ...vdot,
-          value: vdot.value - check.vdotDrop,
-          source: "quality_drop",
-        };
-        overTarget = 0;
-      }
-    }
     if (
       (type === "threshold" || type === "intervals") &&
       session.localDate >= lastQualityDate

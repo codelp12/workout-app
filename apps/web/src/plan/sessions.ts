@@ -18,6 +18,7 @@ import {
   type Modality,
   type PlannedItem,
   type PlannedSession,
+  type SessionLog,
   type Week,
 } from "@workout-app/shared";
 import { localDb } from "../sync";
@@ -272,6 +273,59 @@ export async function placedSessions(includeMoved = false): Promise<Placed[]> {
       inProgress: s.status === "planned" && log?.endedAt === null,
     };
   });
+}
+
+/** A planned session of a week with what reviews count about it. */
+export type WeekEntry = {
+  sessionId: string;
+  modality: Modality;
+  /** Where the session sits, after any move by hand. */
+  date: string;
+  /** The date a finished log covers it, or null while it isn't done. */
+  doneOn: string | null;
+  skipped: boolean;
+};
+
+/**
+ * One entry per live planned session sitting in the week starting `weekStart`
+ * (moved sessions excluded by {@link placedSessions}), shared by the debrief's
+ * week standing and the weekly review's compliance. A `done` status without a
+ * finished log counts as done on its own date; a combined lift's other
+ * sessions are covered by the primary's log.
+ */
+export async function weekSessionEntries(
+  weekStart: string,
+  liveLogs?: readonly SessionLog[],
+): Promise<WeekEntry[]> {
+  const logsById = new Map(
+    (
+      liveLogs ??
+      (await localDb.rows("session_log").toArray()).filter(
+        (log) => log.deletedAt === null,
+      )
+    ).map((log) => [log.id, log]),
+  );
+  return (await placedSessions())
+    .filter(
+      (p) =>
+        p.session.date >= weekStart && p.session.date <= addDays(weekStart, 6),
+    )
+    .map((p) => {
+      const primaryId = p.combinedInto ?? p.session.id;
+      const covering = logsById.get(sessionLogId(primaryId));
+      return {
+        sessionId: p.session.id,
+        modality: p.session.modality,
+        date: p.session.date,
+        doneOn:
+          covering?.endedAt != null
+            ? covering.localDate
+            : p.session.status === "done"
+              ? p.session.date
+              : null,
+        skipped: p.session.status === "skipped",
+      };
+    });
 }
 
 const utc = (date: string) => {

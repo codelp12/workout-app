@@ -19,6 +19,7 @@ import { Settings } from "./screens/Settings";
 import { TemplateEditor } from "./screens/TemplateEditor";
 import { Today } from "./screens/Today";
 import { Week } from "./screens/Week";
+import { WeeklyReview } from "./screens/WeeklyReview";
 import { openWorkout } from "./players/lift-log";
 import { rememberScreen } from "./settings/problem-report";
 import { readSettings } from "./settings/settings";
@@ -186,6 +187,7 @@ export function Navigation({ header }: { header?: ReactNode }) {
         {tabs.map((tab) => (
           <Route key={tab.path} path={tab.path} element={tab.screen} />
         ))}
+        <Route path="/week/review" element={<WeeklyReview />} />
         <Route path="/library/:id" element={<ExerciseDetail />} />
         <Route path="/log/projects" element={<Projects />} />
         <Route path="/log/:id" element={<LoggedSession />} />
