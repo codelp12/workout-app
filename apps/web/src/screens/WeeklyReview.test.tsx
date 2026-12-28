@@ -265,6 +265,11 @@ describe("WeeklyReview", () => {
       await screen.findByRole("region", { name: "Training load" }),
     );
     expect(
+      await region.findByRole("img", {
+        name: /^Weekly training load: 5 weeks, \w+ \d+ to \w+ \d+, up to 900\.$/,
+      }),
+    ).toBeTruthy();
+    expect(
       await region.findByText(
         "Last week's load is 200% above your 4-week average.",
       ),

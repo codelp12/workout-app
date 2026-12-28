@@ -13,6 +13,7 @@ import {
   type WeekType,
 } from "@workout-app/shared";
 import { useCallback, useEffect, useId } from "react";
+import { ColumnChart } from "../components/ColumnChart";
 import { LastWeekClimbReview } from "../components/LastWeekClimbReview";
 import { LastWeekLiftReview } from "../components/LastWeekLiftReview";
 import { LoadWarnings } from "../components/LoadWarnings";
@@ -143,10 +144,17 @@ function DoneVsPlanned({
   );
 }
 
+/** "Nov 9" — a column label for a week's Monday. */
+const weekLabel = (weekStart: string) =>
+  new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${weekStart}T00:00:00Z`));
+
 function LoadSection({ load }: { load: TrainingLoad }) {
   const id = useId();
   const weeks = [...load.previous, load.week];
-  const max = Math.max(...weeks.map((w) => w.total), 1);
   const before = load.previous[load.previous.length - 1];
   const rows = MODALITIES.filter(
     (m) => load.week.byModality[m] > 0 || (before?.byModality[m] ?? 0) > 0,
@@ -156,37 +164,16 @@ function LoadSection({ load }: { load: TrainingLoad }) {
       <h2 id={id} className="font-semibold">
         Training load
       </h2>
-      <table className="w-full text-left tabular-nums">
-        <caption className="sr-only">
-          Session load (RPE × minutes) for the last five weeks
-        </caption>
-        <tbody>
-          {weeks.map((week) => (
-            <tr key={week.weekStart}>
-              <th
-                scope="row"
-                className="whitespace-nowrap pr-3 text-sm font-medium"
-              >
-                {formatWeekRange(week.weekStart)}
-              </th>
-              <td className="pr-3">{Math.round(week.total)}</td>
-              <td className="w-full">
-                <div
-                  aria-hidden="true"
-                  className="h-2 w-full rounded bg-surface-raised"
-                >
-                  <div
-                    className="h-2 rounded bg-accent"
-                    style={{
-                      width: `${Math.round((week.total / max) * 100)}%`,
-                    }}
-                  />
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ColumnChart
+        label="Weekly training load"
+        data={weeks.map((week) => ({
+          label: weekLabel(week.weekStart),
+          value: Math.round(week.total),
+        }))}
+        formatValue={(value) => `${value}`}
+        xHeader="Week"
+        valueHeader="Load"
+      />
       <table className="w-full text-left tabular-nums">
         <caption className="sr-only">
           Load by modality, the week before and last week
