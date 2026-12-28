@@ -8,6 +8,7 @@ import {
 } from "./entities.js";
 
 export const MAX_PUSH_OPS = 500;
+export const MAX_PUSH_BYTES = 10 * 1024 * 1024;
 export const DEFAULT_PULL_LIMIT = 500;
 export const MAX_PULL_LIMIT = 1000;
 

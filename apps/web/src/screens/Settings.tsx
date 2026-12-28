@@ -8,6 +8,7 @@ import { ExportData } from "../settings/ExportData";
 import { RaceGoal } from "../settings/RaceGoal";
 import { ReportProblem } from "../settings/ReportProblem";
 import { Section, Subsection } from "../settings/Sections";
+import { SignOutEverywhere } from "../settings/SignOutEverywhere";
 import {
   readSettings,
   updateSettings,
@@ -313,6 +314,7 @@ export function Settings() {
         <Skeleton className="h-96" />
       )}
       <ExportData />
+      <SignOutEverywhere />
       <AppUpdates />
       <ReportProblem />
       <ImportUnsynced />

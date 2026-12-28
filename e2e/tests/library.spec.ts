@@ -26,7 +26,9 @@ const resultCount = (page: Page) => page.getByText(/^\d+ exercises?$/);
 async function syncLibrary(page: Page) {
   await page.getByLabel("Password").fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeVisible();
   // The pull arrives in pages, so the count climbs before it settles.
   await expect
     .poll(async () =>

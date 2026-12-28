@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { eq, lt } from "drizzle-orm";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 import type { Db } from "./db.js";
@@ -22,6 +23,9 @@ export type AuthOptions = {
 };
 
 const loginBody = z.object({ password: z.string().min(1).max(1024) });
+// A valid login is small (password max is 1024 chars), so big bodies are
+// refused before they're read.
+const LOGIN_MAX_BYTES = 16 * 1024;
 
 const hashToken = (token: string) =>
   createHash("sha256").update(token).digest("hex");
@@ -94,42 +98,67 @@ export function createAuth(
     return next();
   };
 
+  // One JSON line per auth event; never includes the password or a token.
+  const log = (event: string, fields: Record<string, unknown> = {}) =>
+    console.warn(
+      JSON.stringify({
+        time: new Date(now()).toISOString(),
+        level: "warn",
+        event,
+        ...fields,
+      }),
+    );
+
   const routes = new Hono();
 
-  routes.post("/login", async (c) => {
-    const t = now();
-    const wait = lockedForSeconds(t);
-    if (wait > 0) {
-      c.header("Retry-After", String(wait));
-      return c.json({ error: "Too many attempts" }, 429);
-    }
-    const parsed = loginBody.safeParse(await c.req.json().catch(() => null));
-    if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
-    const row = db
-      .select()
-      .from(account)
-      .where(eq(account.id, ACCOUNT_ID))
-      .get();
-    const ok =
-      row !== undefined &&
-      (await verifyPassword(parsed.data.password, row.passwordHash));
-    if (!ok) {
+  routes.post(
+    "/login",
+    bodyLimit({
+      maxSize: LOGIN_MAX_BYTES,
+      onError: (c) => c.json({ error: "Request too large" }, 413),
+    }),
+    async (c) => {
+      const parsed = loginBody.safeParse(await c.req.json().catch(() => null));
+      if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+      const t = now();
+      const wait = lockedForSeconds(t);
+      if (wait > 0) {
+        log("login_blocked", { retryAfterSeconds: wait });
+        c.header("Retry-After", String(wait));
+        return c.json({ error: "Too many attempts" }, 429);
+      }
+      // Count the attempt before the awaits below, so concurrent logins
+      // each see the earlier ones and can't all slip past the lock.
       failures.push(t);
-      return c.json({ error: "Wrong password" }, 401);
-    }
-    failures.length = 0;
-    const token = randomBytes(32).toString("base64url");
-    db.delete(authSession).where(lt(authSession.expiresAt, t)).run();
-    db.insert(authSession)
-      .values({
-        id: hashToken(token),
-        createdAt: t,
-        expiresAt: t + SESSION_TTL,
-      })
-      .run();
-    writeCookie(c, token);
-    return c.json({ ok: true });
-  });
+      const attempt = failures.length;
+      const row = db
+        .select()
+        .from(account)
+        .where(eq(account.id, ACCOUNT_ID))
+        .get();
+      const ok =
+        row !== undefined &&
+        (await verifyPassword(parsed.data.password, row.passwordHash));
+      if (!ok) {
+        log("login_failed", { attempt });
+        if (attempt >= MAX_FAILED_LOGINS)
+          log("login_lockout", { retryAfterSeconds: lockedForSeconds(t) });
+        return c.json({ error: "Wrong password" }, 401);
+      }
+      failures.length = 0;
+      const token = randomBytes(32).toString("base64url");
+      db.delete(authSession).where(lt(authSession.expiresAt, t)).run();
+      db.insert(authSession)
+        .values({
+          id: hashToken(token),
+          createdAt: t,
+          expiresAt: t + SESSION_TTL,
+        })
+        .run();
+      writeCookie(c, token);
+      return c.json({ ok: true });
+    },
+  );
 
   routes.post("/logout", (c) => {
     const token = getCookie(c, SESSION_COOKIE);
@@ -137,6 +166,12 @@ export function createAuth(
       db.delete(authSession)
         .where(eq(authSession.id, hashToken(token)))
         .run();
+    deleteCookie(c, SESSION_COOKIE, { path: "/", secure: secureCookie });
+    return c.json({ ok: true });
+  });
+
+  routes.post("/logout-all", (c) => {
+    db.delete(authSession).run();
     deleteCookie(c, SESSION_COOKIE, { path: "/", secure: secureCookie });
     return c.json({ ok: true });
   });

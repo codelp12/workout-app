@@ -20,6 +20,8 @@ export function fakeServer() {
   const server = {
     mode: "up" as "up" | "down" | "401" | "lose-response",
     requests: 0,
+    /** Push request bodies, in the order they were sent. */
+    pushes: [] as string[],
     rows,
     onPull: undefined as (() => Promise<void>) | undefined,
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -29,6 +31,7 @@ export function fakeServer() {
       if (server.mode === "401") return new Response("{}", { status: 401 });
       const url = new URL(input as string, "http://test");
       if (url.pathname === "/api/sync/push") {
+        server.pushes.push(init?.body as string);
         const { ops } = JSON.parse(init?.body as string) as { ops: SyncOp[] };
         const results = ops.map((op): PushResult => {
           if (receipts.has(op.opId))

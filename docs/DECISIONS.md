@@ -2,6 +2,15 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Auth hardening (#267)
+
+- **Security headers everywhere** via `hono/secure-headers` registered first on `app`, so `/healthz`, `/api` (including 401/404/413), media, static files and the SPA fallback all get them. Defaults stay; `Strict-Transport-Security` is `max-age=15552000` with no `includeSubDomains`, since it is for this host only. A CSP is deferred until the app is exposed beyond Tailscale.
+- **Request bodies are capped at 10 MiB** (`MAX_PUSH_BYTES`) on `/api/*`, checked after CSRF and the session check so a signed-out request is refused before any body is read. The web push loop batches by bytes, not just `MAX_PUSH_OPS`, because the entity schemas don't cap string fields — it cuts the batch so `JSON.stringify({ ops })` fits, and an op too big to ever send goes to `rejected` ("Too large to sync") like a server rejection while the ops behind it still sync.
+- **Login gets its own 16 KiB limit**, far above what a valid body (max 1024-char password) needs.
+- **Failed-login attempts are counted before password verification**, not after: the lock check and `failures.push` run synchronously after the body parses, so N concurrent logins can't all slip past the lock. Malformed bodies still don't count, and a success clears the list as before.
+- **Auth events are logged as one JSON line each** (`login_failed` with the attempt number, `login_lockout` and `login_blocked` with `retryAfterSeconds`) via `console.warn`; passwords, tokens and request bodies are never logged.
+- **`POST /api/auth/logout-all` deletes every session** and clears this device's cookie, for Settings → Devices → "Sign out all devices". The web `signOutEverywhere` reports failure instead of swallowing it, and the queued outbox is left alone so unsynced changes survive. (§8)
+
 ## 2026-12-28: Reasons for moved and dropped sessions (#280)
 
 - **Plan overrides now carry a `drop` kind and optional move reasons:** `dropOverrideDataSchema` is `{ reason }` and `moveOverrideDataSchema.reason` is optional in `packages/shared`; `dropOverrideId` namespaces one live drop row per session like `moveOverrideId`. Older rows without reasons still parse and still sync through the existing `plan_override` op path, so no migration is needed. (§3.2, §5.4)
