@@ -798,5 +798,5 @@ Options considered:
 ## Planner verification (#249)
 
 - **Invariants are checked independently.** `scheduler.invariants.test.ts` has its own hard-constraint checker and a brute-force "can a valid week exist?" search, so the scheduler isn't graded by its own `evaluateSchedule`.
-- **"A valid week" applies when one exists.** With too few slots or gym days for all 11 sessions (weekdays only, one slot a day, one gym day), only the 300 ms budget is asserted. What the planner should do there isn't decided, so no test pins it.
+- **"A valid week" applies when one exists.** With too few slots or gym days for all 11 sessions (weekdays only, one slot a day, one gym day), only the 300 ms budget is asserted. Owner (#249): this is mainly a home-gym app, and if a usual gym is closed they train at home, so closed-gym weeks aren't a case to design for and no test pins one.
 - **Unified golden snapshot** (`apps/server/src/__planner_golden__/`): 12 weeks covering the calendar, placement explanations, replans, pain, readiness and a reactive deload. Named by engine versions like the lift golden, which covers per-exercise targets in more detail.
