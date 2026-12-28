@@ -45,6 +45,7 @@ export const OVERRIDE_KINDS = [
   "swap",
   "add",
   "combine",
+  "drop",
   "provisional_week",
 ] as const;
 export const ASCENT_STYLES = ["flash", "onsight", "send", "attempt"] as const;
@@ -414,12 +415,19 @@ export const planOverrideSchema = z.object({
 });
 export type PlanOverride = z.infer<typeof planOverrideSchema>;
 
-/** `data` of a `move` override: where the owner put the session. */
+/** `data` of a `move` override: where the owner put the session, and why. */
 export const moveOverrideDataSchema = z.object({
   date: localDate,
   slot: z.enum(DAY_SLOTS),
+  reason: z.string().optional(),
 });
 export type MoveOverrideData = z.infer<typeof moveOverrideDataSchema>;
+
+/** `data` of a `drop` override: why a replan dropped the session. */
+export const dropOverrideDataSchema = z.object({
+  reason: z.string(),
+});
+export type DropOverrideData = z.infer<typeof dropOverrideDataSchema>;
 
 /** `data` of a `swap` override: the exercise done in place of the planned one. */
 export const swapOverrideDataSchema = z.object({

@@ -1,10 +1,15 @@
+import "fake-indexeddb/auto";
 import {
+  dropOverrideId,
+  moveOverrideId,
   newId,
   type PlannedItem,
   type PlannedSession,
 } from "@workout-app/shared";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { localDb } from "../sync";
 import {
+  changeReason,
   formatLongDate,
   formatRange,
   climbDetail,
@@ -13,6 +18,7 @@ import {
   type ClimbTargets,
   sessionSummary,
   sessionTitle,
+  readSession,
   type SessionView,
 } from "./sessions";
 
@@ -297,5 +303,139 @@ describe("formatting", () => {
         restSec: 60,
       }),
     ).toBe("3 × 12 · Red · rest 1:00");
+  });
+});
+
+describe("changeReason", () => {
+  const emptyView = (fields: Partial<PlannedSession>): SessionView => {
+    const row = session(fields);
+    return {
+      ...view(row, []),
+      session: row,
+      planned: { date: row.date, slot: row.slot },
+    };
+  };
+  const movedView = (fields: Partial<PlannedSession>): SessionView => ({
+    ...emptyView({ date: "2026-11-11", ...fields }),
+    planned: { date: "2026-11-09", slot: "am" },
+  });
+
+  it("returns the stored drop reason for skipped sessions", () => {
+    const dropped = {
+      ...emptyView({ status: "skipped" }),
+      dropReason: "Dropped to keep key workouts.",
+    };
+    expect(changeReason(dropped, "2026-11-09")).toBe(
+      "Dropped to keep key workouts.",
+    );
+  });
+
+  it("explains an old skip whose reason was never saved", () => {
+    expect(changeReason(emptyView({ status: "skipped" }), "2026-11-09")).toBe(
+      "Dropped from the plan by an earlier replan; the reason wasn't saved.",
+    );
+  });
+
+  it("returns the stored move reason and a by-hand fallback", () => {
+    const moved = movedView({});
+    expect(
+      changeReason(
+        { ...moved, moveReason: "Moved after a schedule move." },
+        "2026-11-09",
+      ),
+    ).toBe("Moved after a schedule move.");
+    expect(changeReason(moved, "2026-11-09")).toBe("Moved by you.");
+  });
+
+  it("explains a missed planned session and stays quiet otherwise", () => {
+    expect(changeReason(emptyView({ date: "2026-11-08" }), "2026-11-09")).toBe(
+      "Missed — skipped instead of stacking make-up volume.",
+    );
+    expect(
+      changeReason(emptyView({ date: "2026-11-09" }), "2026-11-09"),
+    ).toBeNull();
+  });
+
+  it("calls a hand-moved session that wasn't done by its new day missed", () => {
+    const view = emptyView({ date: "2026-11-08" });
+    expect(
+      changeReason(
+        { ...view, planned: { date: "2026-11-07", slot: "am" } },
+        "2026-11-09",
+      ),
+    ).toBe("Missed — skipped instead of stacking make-up volume.");
+  });
+});
+
+describe("session override reasons", () => {
+  beforeEach(async () => {
+    await Promise.all([
+      localDb.rows("planned_session").clear(),
+      localDb.rows("planned_item").clear(),
+      localDb.rows("plan_override").clear(),
+      localDb.rows("session_log").clear(),
+      localDb.rows("set_log").clear(),
+    ]);
+  });
+
+  it("reads move and drop reasons from the latest live overrides", async () => {
+    const moved = session({ id: newId() });
+    const dropped = session({ id: newId(), status: "skipped" });
+    await localDb.rows("planned_session").bulkPut([moved, dropped]);
+    await localDb.rows("plan_override").bulkPut([
+      {
+        id: moveOverrideId(moved.id),
+        userId: 1,
+        createdAt: 0,
+        updatedAt: 2,
+        deletedAt: null,
+        serverSeq: 1,
+        kind: "move",
+        plannedSessionId: moved.id,
+        weekId: moved.weekId,
+        data: {
+          date: "2026-11-11",
+          slot: "pm",
+          reason: "Moved after a schedule move.",
+        },
+        opId: newId(),
+        supersededAt: null,
+      },
+      {
+        id: dropOverrideId(dropped.id),
+        userId: 1,
+        createdAt: 0,
+        updatedAt: 3,
+        deletedAt: null,
+        serverSeq: 1,
+        kind: "drop",
+        plannedSessionId: dropped.id,
+        weekId: dropped.weekId,
+        data: { reason: "Dropped to keep key workouts." },
+        opId: newId(),
+        supersededAt: null,
+      },
+      {
+        id: newId(),
+        userId: 1,
+        createdAt: 0,
+        updatedAt: 4,
+        deletedAt: null,
+        serverSeq: 1,
+        kind: "drop",
+        plannedSessionId: dropped.id,
+        weekId: dropped.weekId,
+        data: { reason: "Stale reason." },
+        opId: newId(),
+        supersededAt: 5,
+      },
+    ]);
+
+    expect((await readSession(moved.id))?.moveReason).toBe(
+      "Moved after a schedule move.",
+    );
+    expect((await readSession(dropped.id))?.dropReason).toBe(
+      "Dropped to keep key workouts.",
+    );
   });
 });

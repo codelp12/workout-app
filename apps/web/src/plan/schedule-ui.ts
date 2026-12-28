@@ -11,7 +11,9 @@ import {
 import {
   addDays,
   DEFAULT_AVAILABILITY,
+  dropOverrideId,
   isoWeekday,
+  newId,
   type DayAvailability,
   type Settings,
   type Template,
@@ -151,28 +153,29 @@ export function computeWeekSchedules(
   today: string,
   extraPinned: readonly PinnedPlacement[] = [],
 ): WeekScheduleContext {
-  if (views.length === 0) {
+  // Already-dropped sessions are never re-listed or called missed.
+  const remaining = views.filter((v) => v.session.status !== "skipped");
+  if (remaining.length === 0) {
     return { explanations: new Map(), options: [], replan: null };
   }
-  const sessions = toSchedulerSessions(views, templates);
-  const current = views.map((v) => ({
+  const sessions = toSchedulerSessions(remaining, templates);
+  const current = remaining.map((v) => ({
     key: v.session.id,
     weekday: isoWeekday(v.session.date),
     slot: v.session.slot,
   }));
   const fromWeekday = fromWeekdayFor(weekStart, today);
-  const missedKeys = views
+  const missedKeys = remaining
     .filter(
       (v) =>
-        v.session.status === "skipped" ||
-        (v.session.status === "planned" &&
-          !v.inProgress &&
-          !isRaceSession(v, settings) &&
-          v.session.date < today),
+        v.session.status === "planned" &&
+        !v.inProgress &&
+        !isRaceSession(v, settings) &&
+        v.session.date < today,
     )
     .map((v) => v.session.id);
   const missedSet = new Set(missedKeys);
-  const completedKeys = views
+  const completedKeys = remaining
     .filter(
       (v) =>
         !missedSet.has(v.session.id) &&
@@ -186,7 +189,7 @@ export function computeWeekSchedules(
   const extraPinnedMap = new Map(extraPinned.map((p) => [p.key, p]));
   const moved: PinnedPlacement[] = [
     ...extraPinned,
-    ...views
+    ...remaining
       .filter(
         (v) =>
           !extraPinnedMap.has(v.session.id) &&
@@ -245,12 +248,19 @@ export function computeWeekSchedules(
   };
 }
 
+/** What {@link replanForMove} computes, before anything is written. */
+export type MoveReplanPreview = {
+  replan: ReplanWeekResult;
+  /** Whether the owner's chosen move itself is allowed. */
+  canMove: boolean;
+};
+
 /**
  * Re-optimizes remaining days around a specific owner move via `replanWeek`
- * and persists the resulting `move` overrides (and any dropped sessions).
+ * without writing anything, so a sheet can preview the reasons before the
+ * move is applied ({@link applyMoveReplan} writes them).
  */
-export async function applyReplanForMove(
-  db: LocalDb,
+export function replanForMove(
   views: readonly SessionView[],
   templates: readonly Template[],
   settings: ScheduleSettings,
@@ -258,8 +268,7 @@ export async function applyReplanForMove(
   today: string,
   movedSessionId: string,
   to: Placement,
-  now = Date.now(),
-): Promise<ReplanWeekResult> {
+): MoveReplanPreview | null {
   const movedView = views.find((v) => v.session.id === movedSessionId);
   const canMove =
     movedView != null &&
@@ -283,22 +292,39 @@ export async function applyReplanForMove(
       ? [{ key: movedSessionId, weekday: isoWeekday(to.date), slot: to.slot }]
       : [],
   );
-  if (!replan) {
-    throw new Error("Cannot replan an empty week");
-  }
-  if (canMove) {
+  return replan ? { replan, canMove } : null;
+}
+
+/**
+ * Persists an owner move plus a {@link replanForMove} result: the move
+ * override, then the replan's `move` and `drop` overrides.
+ */
+export async function applyMoveReplan(
+  db: LocalDb,
+  views: readonly SessionView[],
+  settings: ScheduleSettings,
+  weekStart: string,
+  today: string,
+  movedSessionId: string,
+  to: Placement,
+  preview: MoveReplanPreview,
+  now = Date.now(),
+): Promise<void> {
+  const movedView = views.find((v) => v.session.id === movedSessionId);
+  if (preview.canMove && movedView) {
     await moveSession(db, movedView.session, movedView.planned, to, now);
   }
   await applyReplanResult(
     db,
-    canMove ? views.filter((v) => v.session.id !== movedSessionId) : views,
+    preview.canMove
+      ? views.filter((v) => v.session.id !== movedSessionId)
+      : views,
     settings,
     weekStart,
     today,
-    replan,
+    preview.replan,
     now,
   );
-  return replan;
 }
 
 /**
@@ -327,6 +353,7 @@ export async function applyReplanResult(
       penalties: replan.evaluation.penalties,
     },
     now,
+    new Map(replan.moved.map((m) => [m.key, m.reason])),
   );
   for (const dropped of replan.dropped) {
     if (dropped.missed) continue;
@@ -352,6 +379,28 @@ export async function applyReplanResult(
         { ...data, status: "skipped", updatedAt: now },
         now,
       );
+      const overrideId = dropOverrideId(id);
+      const previous = await db.rows("plan_override").get(overrideId);
+      const opId = newId();
+      await saveRow(
+        db,
+        "plan_override",
+        {
+          id: overrideId,
+          createdAt:
+            previous && previous.deletedAt === null ? previous.createdAt : now,
+          updatedAt: now,
+          deletedAt: null,
+          kind: "drop",
+          plannedSessionId: id,
+          weekId: existing.weekId,
+          data: { reason: dropped.reason },
+          opId,
+          supersededAt: null,
+        },
+        now,
+        opId,
+      );
     }
   }
 }
@@ -365,6 +414,7 @@ export async function applyScheduleOption(
   today: string,
   candidate: ScheduleCandidate,
   now = Date.now(),
+  reasons?: ReadonlyMap<string, string>,
 ): Promise<void> {
   const byKey = new Map(candidate.placements.map((p) => [p.key, p]));
   for (const v of views) {
@@ -383,6 +433,16 @@ export async function applyScheduleOption(
       slot: target.slot,
     };
     if (to.date < today) continue;
-    await moveSession(db, v.session, v.planned, to, now);
+    // A session already where the option puts it keeps its override (and its
+    // stored reason) untouched.
+    if (samePlacement(v.session, to)) continue;
+    await moveSession(
+      db,
+      v.session,
+      v.planned,
+      to,
+      now,
+      reasons?.get(v.session.id),
+    );
   }
 }

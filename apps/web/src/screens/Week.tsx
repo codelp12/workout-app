@@ -21,16 +21,19 @@ import { Loading, Skeleton } from "../components/Skeleton";
 import { modalityStyles } from "../modality";
 import { moveSession, samePlacement, type Placement } from "../plan/moves";
 import {
-  applyReplanForMove,
+  applyMoveReplan,
   applyReplanResult,
   applyScheduleOption,
   computeWeekSchedules,
   evaluateMove,
   isRaceSession,
+  replanForMove,
+  type MoveReplanPreview,
   type ScheduleSettings,
 } from "../plan/schedule-ui";
 import { readTrainingLoad } from "../plan/training-load";
 import {
+  changeReason,
   formatLongDate,
   formatShortDay,
   formatWeekRange,
@@ -367,10 +370,14 @@ function MoveForm({
     },
   );
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<
+    (MoveReplanPreview & { to: Placement }) | null
+  >(null);
   const movable = view.session.status === "planned";
   const style = modalityStyles[view.session.modality];
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const moving = movable && !samePlacement(to, view.session);
+  const reason = changeReason(view, today);
   const evaluation = useMemo(
     () =>
       moving
@@ -393,18 +400,21 @@ function MoveForm({
     }
   };
 
-  const moveAndReplan = async (placement: Placement) => {
+  const apply = async (
+    placement: Placement,
+    next: MoveReplanPreview & { to: Placement },
+  ) => {
     setSaving(true);
     try {
-      await applyReplanForMove(
+      await applyMoveReplan(
         localDb,
         allViews,
-        templates,
         settings,
         weekStart,
         today,
         view.session.id,
         placement,
+        next,
       );
       syncSoon();
       onDone();
@@ -412,6 +422,44 @@ function MoveForm({
       setSaving(false);
     }
   };
+
+  const moveAndReplan = (placement: Placement) => {
+    const next = replanForMove(
+      allViews,
+      templates,
+      settings,
+      weekStart,
+      today,
+      view.session.id,
+      placement,
+    );
+    if (!next) return;
+    // Apply at once when the replan only records the owner's move; anything
+    // else (other sessions moved or newly dropped) gets previewed first.
+    const otherChanges =
+      next.replan.moved.some((m) => m.key !== view.session.id) ||
+      next.replan.dropped.some((d) => !d.missed && d.key !== view.session.id);
+    if (otherChanges) {
+      setPreview({ ...next, to: placement });
+      return;
+    }
+    void apply(placement, { ...next, to: placement });
+  };
+
+  if (preview) {
+    return (
+      <ReplanSheet
+        replan={preview.replan}
+        allViews={allViews}
+        settings={settings}
+        weekStart={weekStart}
+        today={today}
+        onDone={onDone}
+        onApply={() => apply(preview.to, preview)}
+        onBack={() => setPreview(null)}
+      />
+    );
+  }
 
   return (
     <>
@@ -426,6 +474,7 @@ function MoveForm({
           {SLOT_LABELS[view.planned.slot]}.
         </p>
       )}
+      {reason && <p className="text-sm text-fg-muted">{reason}</p>}
       {movable ? (
         <>
           <section className="flex flex-col gap-2">
@@ -486,7 +535,7 @@ function MoveForm({
             type="button"
             className={`${button} min-h-tap`}
             disabled={saving || samePlacement(to, view.session)}
-            onClick={() => void moveAndReplan(to)}
+            onClick={() => moveAndReplan(to)}
           >
             Replan around this slot
           </button>
@@ -594,6 +643,8 @@ function ReplanSheet({
   weekStart,
   today,
   onDone,
+  onApply,
+  onBack,
 }: {
   replan: ReplanWeekResult;
   allViews: readonly SessionView[];
@@ -601,6 +652,10 @@ function ReplanSheet({
   weekStart: string;
   today: string;
   onDone: () => void;
+  /** Applies something other than a bare replan (e.g. an owner move + replan). */
+  onApply?: () => Promise<void>;
+  /** Steps back to the previous form without writing anything. */
+  onBack?: () => void;
 }) {
   const [applying, setApplying] = useState(false);
   const titleOf = (id: string) =>
@@ -608,14 +663,18 @@ function ReplanSheet({
   const apply = async () => {
     setApplying(true);
     try {
-      await applyReplanResult(
-        localDb,
-        allViews,
-        settings,
-        weekStart,
-        today,
-        replan,
-      );
+      if (onApply) {
+        await onApply();
+      } else {
+        await applyReplanResult(
+          localDb,
+          allViews,
+          settings,
+          weekStart,
+          today,
+          replan,
+        );
+      }
       syncSoon();
       onDone();
     } finally {
@@ -662,6 +721,16 @@ function ReplanSheet({
       >
         Apply replan
       </button>
+      {onBack && (
+        <button
+          type="button"
+          className={`${button} min-h-tap`}
+          disabled={applying}
+          onClick={onBack}
+        >
+          Back
+        </button>
+      )}
     </div>
   );
 }

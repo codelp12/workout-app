@@ -17,6 +17,7 @@ import {
   type TodayReadiness,
 } from "../readiness/readiness";
 import {
+  changeReason,
   climbDetail,
   dayPlan,
   formatLongDate,
@@ -51,7 +52,7 @@ const listWithAnd = (names: string[]) =>
     ? (names[0] ?? "")
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
-function SessionCard({ view }: { view: SessionView }) {
+function SessionCard({ view, today }: { view: SessionView; today: string }) {
   const navigate = useNavigate();
   const { session, title } = view;
   const [whyOpen, setWhyOpen] = useState(false);
@@ -112,6 +113,11 @@ function SessionCard({ view }: { view: SessionView }) {
           <span className="text-fg-muted tabular-nums">{summary}</span>
         )}
         {view.inProgress && <span className="font-medium">In progress</span>}
+        {changeReason(view, today) && (
+          <span className="text-sm text-fg-muted">
+            {changeReason(view, today)}
+          </span>
+        )}
         {view.combineCandidates.length > 0 && (
           <span className="text-sm text-fg-muted">
             Can combine with{" "}
@@ -160,7 +166,15 @@ function SessionCard({ view }: { view: SessionView }) {
   );
 }
 
-function Slot({ slot, sessions }: { slot: DaySlot; sessions: SessionView[] }) {
+function Slot({
+  slot,
+  sessions,
+  today,
+}: {
+  slot: DaySlot;
+  sessions: SessionView[];
+  today: string;
+}) {
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
@@ -172,7 +186,7 @@ function Slot({ slot, sessions }: { slot: DaySlot; sessions: SessionView[] }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {sessions.map((view) => (
-            <SessionCard key={view.session.id} view={view} />
+            <SessionCard key={view.session.id} view={view} today={today} />
           ))}
         </ul>
       )}
@@ -299,7 +313,12 @@ function Plan({
         </p>
       ) : (
         (["am", "pm"] as const).map((slot) => (
-          <Slot key={slot} slot={slot} sessions={plan.slots[slot]} />
+          <Slot
+            key={slot}
+            slot={slot}
+            sessions={plan.slots[slot]}
+            today={date}
+          />
         ))
       )}
       {!showReviewCard && (

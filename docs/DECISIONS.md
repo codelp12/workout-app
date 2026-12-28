@@ -2,6 +2,14 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Reasons for moved and dropped sessions (#280)
+
+- **Plan overrides now carry a `drop` kind and optional move reasons:** `dropOverrideDataSchema` is `{ reason }` and `moveOverrideDataSchema.reason` is optional in `packages/shared`; `dropOverrideId` namespaces one live drop row per session like `moveOverrideId`. Older rows without reasons still parse and still sync through the existing `plan_override` op path, so no migration is needed. (§3.2, §5.4)
+- **Applying a replan persists its stated reasons:** `applyReplanResult` writes each `replan.moved[].reason` onto the move override and writes a synced `drop` override for every session it marks skipped, including combined lift members. Re-applying an unchanged placement is a no-op so a stored reason cannot be wiped; hand moves and alternate plans still store no reason. (§5.4)
+- **Already-dropped sessions leave the scheduler's input:** `computeWeekSchedules` filters `skipped` views out of sessions, placements, missed/completed and moved lists, so a stored drop is never re-listed or mislabelled "Missed" and cannot keep "Replan remaining" visible by itself. (§5.4)
+- **The UI states the reason:** `SessionView` reads each session's latest live move/drop override reason, and `changeReason` falls back to honest wording for an old skip ("the reason wasn't saved"), a hand move ("Moved by you"), or a missed session ("skipped instead of stacking make-up volume"). Week's session sheet and Today's card show that line. (§5.4, §6.2)
+- **"Replan around this slot" previews real changes before writing:** the computation is split from persistence; when the owner's move causes other moves or new drops, the same ReplanSheet lists the reasons with "Apply replan" and "Back". Closing or backing out writes nothing; a move with no other effects still applies immediately. (§5.4, §6.2)
+
 ## 2026-12-28: Unified weekly review (#248)
 
 - **The weekly review is its own screen at `/week/review`** (`apps/web/src/screens/WeeklyReview.tsx`), reading IndexedDB only so it works offline: this week's type and deload countdown, last week's done-vs-planned, the training-load table and warnings, and the per-modality reviews. Week links to it; the lift and climb review cards moved off Week into `apps/web/src/components/LastWeekLiftReview.tsx` / `LastWeekClimbReview.tsx`, so the review is their only home. (§5.5, §6)

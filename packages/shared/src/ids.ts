@@ -77,6 +77,14 @@ export function combineOverrideId(sessionId: string): string {
 }
 
 /**
+ * The id of the `drop` override for a planned session: one per session, like
+ * the move override, so a re-drop updates the same row.
+ */
+export function dropOverrideId(sessionId: string): string {
+  return v5(`drop-override:${sessionId}`, LIBRARY_NAMESPACE);
+}
+
+/**
  * The id of the `swap` override for a planned item: one per item, so swapping
  * again updates the same row.
  */

@@ -10,6 +10,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import {
   addDays,
+  defaultSettings,
+  dropOverrideId,
+  isoWeekday,
   localDateAt,
   moveOverrideId,
   newId,
@@ -275,6 +278,106 @@ describe("Week", () => {
       .rows("plan_override")
       .get(moveOverrideId(push.id));
     expect(removed?.deletedAt).not.toBeNull();
+  });
+
+  it("previews a replan with reasons and writes nothing until Apply", async () => {
+    const weekday = isoWeekday(today);
+    const moveLift = session({ date: today, templateId: pushA.id });
+    const recoveryRun = session({
+      date: today,
+      slot: "pm",
+      modality: "run",
+      workoutType: "easy",
+      intent: "recovery",
+    });
+    const keyClimb = session({
+      date: today,
+      slot: "pm",
+      modality: "climb",
+      workoutType: "limit",
+      intent: "key",
+    });
+    await localDb.rows("planned_session").clear();
+    await localDb
+      .rows("planned_session")
+      .bulkPut([moveLift, recoveryRun, keyClimb]);
+    await localDb.rows("settings").put({
+      ...defaultSettings(deviceTimezone(), 0),
+      userId: 1,
+      serverSeq: 1,
+      availability: Array.from({ length: 7 }, (_, index) => ({
+        weekday: index + 1,
+        am: index + 1 === weekday,
+        pm: false,
+        gym: false,
+      })),
+    });
+
+    const user = userEvent.setup();
+    renderAt("/week");
+    const dayCell = await day(weekday - 1);
+    await user.click(
+      await dayCell.findByRole("button", { name: "Push A, AM" }),
+    );
+    let sheet = within(await screen.findByRole("dialog", { name: "Push A" }));
+    await user.click(radio("Time", "PM"));
+    await user.click(
+      sheet.getByRole("button", { name: "Replan around this slot" }),
+    );
+
+    expect(
+      await sheet.findByText(
+        /Dropped recovery session to keep key workouts without stacking volume\./,
+      ),
+    ).toBeTruthy();
+    expect(sheet.getByRole("button", { name: "Apply replan" })).toBeTruthy();
+    expect(sheet.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(await localDb.rows("plan_override").count()).toBe(0);
+    expect(await localDb.outbox.count()).toBe(0);
+
+    await user.click(sheet.getByRole("button", { name: "Back" }));
+    expect(
+      sheet.getByRole("button", { name: "Replan around this slot" }),
+    ).toBeTruthy();
+    expect(await localDb.rows("plan_override").count()).toBe(0);
+    expect(await localDb.outbox.count()).toBe(0);
+
+    await user.click(
+      sheet.getByRole("button", { name: "Replan around this slot" }),
+    );
+    await user.click(sheet.getByRole("button", { name: "Apply replan" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Push A" })).toBeNull(),
+    );
+
+    expect(
+      await localDb.rows("planned_session").get(recoveryRun.id),
+    ).toMatchObject({ status: "skipped" });
+    const drop = await localDb
+      .rows("plan_override")
+      .get(dropOverrideId(recoveryRun.id));
+    expect(drop).toMatchObject({
+      kind: "drop",
+      plannedSessionId: recoveryRun.id,
+      data: {
+        reason:
+          "Dropped recovery session to keep key workouts without stacking volume.",
+      },
+    });
+    expect(
+      await localDb.rows("plan_override").get(moveOverrideId(moveLift.id)),
+    ).toMatchObject({ kind: "move", data: { date: today, slot: "pm" } });
+    expect(await localDb.outbox.count()).toBeGreaterThan(0);
+
+    await user.click(
+      await dayCell.findByRole("button", { name: "Easy run, PM, Skipped" }),
+    );
+    sheet = within(await screen.findByRole("dialog", { name: "Easy run" }));
+    expect(
+      sheet.getByText(
+        "Dropped recovery session to keep key workouts without stacking volume.",
+      ),
+    ).toBeTruthy();
   });
 
   it("labels an open log and offers to resume it", async () => {
