@@ -701,12 +701,14 @@ export type E1rmPoint = {
  * Every exercise's e1RM after each day it was trained, oldest first, from the
  * onboarding answers (dated `onboardingDate`, or left out when that's null)
  * and the lift logs. A day with two sessions gives one point, after both.
+ * Pass `calendar` and logs with targets to get the planner's estimates.
  */
 export function e1rmSeries(
   onboarding: Onboarding | null,
   onboardingDate: string | null,
   logs: readonly LiftSessionLog[],
   config: Lift,
+  calendar?: LiftStateCalendar,
 ): E1rmPoint[] {
   let state = initLiftEngineState(onboarding, config);
   const points = new Map<string, E1rmPoint>();
@@ -724,7 +726,7 @@ export function e1rmSeries(
     a.session.localDate.localeCompare(b.session.localDate),
   );
   for (const log of ordered) {
-    state = updateLiftEngineState(state, log, config);
+    state = updateLiftEngineState(state, log, config, calendar);
     for (const set of log.sets) {
       if (!set.isWarmup) record(set.exerciseId, log.session.localDate);
     }

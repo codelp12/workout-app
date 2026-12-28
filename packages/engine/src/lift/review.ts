@@ -40,6 +40,23 @@ export type LiftReview = {
 
 const lastWeekStart = (weekStart: string) => addDays(weekStart, -7);
 
+/** Hard sets per primary muscle: every set that isn't a warm-up (§5.1). */
+export function hardSetsByMuscle(
+  sets: readonly { exerciseId: string; isWarmup: boolean }[],
+  exercises: ReadonlyMap<string, Pick<Exercise, "primaryMuscles">>,
+): Map<string, number> {
+  const muscles = new Map<string, number>();
+  for (const set of sets) {
+    if (set.isWarmup) continue;
+    for (const muscle of new Set(
+      exercises.get(set.exerciseId)?.primaryMuscles ?? [],
+    )) {
+      muscles.set(muscle, (muscles.get(muscle) ?? 0) + 1);
+    }
+  }
+  return muscles;
+}
+
 export function reviewLiftWeek(input: LiftReviewInput): LiftReview {
   const from = lastWeekStart(input.weekStart);
   const through = addDays(input.weekStart, -1);
@@ -86,14 +103,10 @@ export function reviewLiftWeek(input: LiftReviewInput): LiftReview {
       : null;
   };
 
-  const muscles = new Map<string, number>();
-  for (const [exerciseId, sets] of setsByExercise) {
-    for (const muscle of new Set(
-      exerciseById.get(exerciseId)?.primaryMuscles ?? [],
-    )) {
-      muscles.set(muscle, (muscles.get(muscle) ?? 0) + sets.length);
-    }
-  }
+  const muscles = hardSetsByMuscle(
+    [...setsByExercise.values()].flat(),
+    exerciseById,
+  );
 
   const exercises = [...setsByExercise].map(([exerciseId, sets]) => {
     const loaded = sets.filter(
