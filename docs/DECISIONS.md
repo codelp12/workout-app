@@ -2,6 +2,13 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Progress view starts with lifting (#268)
+
+- **Progress is a third view in Log** (History / Grid / Progress at `?view=progress`), keeping five tabs; the "Show" modality chips stay and Running/Climbing show placeholder cards until #269. (§6.6)
+- **Charts are small hand-written SVGs** (`components/LineChart.tsx`, `components/ColumnChart.tsx`) with no charting dependency, owner-approved on #268. They're laid out in the element's measured pixel width instead of a scaling viewBox, so text stays ≥12px at 390px and dots never distort. Each chart is a `role="img"` with a summarising name plus a "Show as table" `<details>` equivalent (newest first for the line chart), and takes only a label, data and a value formatter so #269 can reuse them for running volume, pace and VDOT.
+- **`readLiftingProgress` (`apps/web/src/progress/lifting.ts`) reads IndexedDB,** so the view works offline and covers unsynced sessions. The e1RM series is the planner's estimate, replayed with planned targets and deload weeks. It isn't read from `fitness_state`, which the server computes without them (so it can differ) and which lacks unsynced sessions; the records list (sets no other set matches in load and reps) links back to `/log/:id`. Weekly hard sets per muscle cap at the last 12 weeks with the current, unfinished week as the last column. (§6.6)
+- **Bodyweight moves and timed holds show no estimate** (a 1RM from added load means nothing there) but keep their records; lifts with sets but no estimate ask for a loaded set of 12 reps or fewer.
+
 ## 2026-12-27: Post-session debriefs (#247)
 
 - **Built on the device from the logs (`packages/engine/src/debrief.ts`), five lines at most,** shown after finishing and on `/log/:id`; a past session is compared only with what came before it. Nothing is stored. (§5.5)

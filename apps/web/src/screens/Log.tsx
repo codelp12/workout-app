@@ -10,6 +10,7 @@ import { localDb } from "../sync";
 import { button, card } from "../ui";
 import { useLiveQuery } from "../use-live-query";
 import { LogGrid } from "./LogGrid";
+import { Progress } from "./Progress";
 import { Screen } from "./Screen";
 
 const SHOWN = ["lift", "run", "climb"] as const satisfies Modality[];
@@ -23,8 +24,14 @@ const FILTERS: { value: Filter; label: string }[] = [
 const VIEWS = [
   { value: "history", label: "History" },
   { value: "grid", label: "Grid" },
+  { value: "progress", label: "Progress" },
 ] as const;
 type View = (typeof VIEWS)[number]["value"];
+
+function readView(params: URLSearchParams): View {
+  const view = params.get("view");
+  return VIEWS.find((v) => v.value === view)?.value ?? "history";
+}
 
 function readFilter(params: URLSearchParams): Filter {
   const show = params.get("show");
@@ -96,13 +103,13 @@ function byWeek(entries: HistoryEntry[]): [string, HistoryEntry[]][] {
   return [...weeks];
 }
 
-/** Past sessions of every modality, week by week, newest first, or the log grid (§6.7). */
+/** Past sessions week by week, newest first, or the grid or progress views (§6.6, §6.7). */
 export function Log() {
   const [params, setParams] = useSearchParams();
   const filter = readFilter(params);
   const query = useCallback(() => readHistory(localDb), []);
   const history = useLiveQuery<HistoryEntry[] | undefined>(query, undefined);
-  const view: View = params.get("view") === "grid" ? "grid" : "history";
+  const view = readView(params);
   const shown = history?.filter(
     (e) => filter === "all" || e.log.modality === filter,
   );
@@ -124,7 +131,7 @@ export function Log() {
         options={VIEWS}
         value={view}
         onValueChange={(next) =>
-          setParam("view", next === "grid" ? "grid" : null)
+          setParam("view", next === "history" ? null : next)
         }
       />
       <ChipGroup
@@ -136,6 +143,8 @@ export function Log() {
       />
       {view === "grid" ? (
         <LogGrid shown={filter} />
+      ) : view === "progress" ? (
+        <Progress shown={filter} />
       ) : !shown ? (
         <Loading label="Loading your history">
           <Skeleton className="h-20 w-full" />
