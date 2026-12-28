@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import {
   addDays,
   DEFAULT_EQUIPMENT,
+  dropOverrideId,
   localDateAt,
   newId,
   sessionLogId,
@@ -817,5 +818,30 @@ describe("Today weekly review card", () => {
       }),
     ).toBeTruthy();
     await waitFor(() => expect(weeklyReviewSeen()).toBe(monday));
+  });
+
+  it("shows a skipped session's drop reason", async () => {
+    const dropped = session({
+      modality: "climb",
+      workoutType: "limit",
+      status: "skipped",
+    });
+    await localDb.rows("planned_session").put(dropped);
+    await localDb.rows("plan_override").put({
+      id: dropOverrideId(dropped.id),
+      ...sync,
+      kind: "drop",
+      plannedSessionId: dropped.id,
+      weekId: dropped.weekId,
+      data: { reason: "Dropped to keep key workouts." },
+      opId: newId(),
+      supersededAt: null,
+    });
+    renderAt("/");
+    const card = within(
+      await screen.findByRole("listitem", { name: "Limit climb" }),
+    );
+    expect(card.getByText("Skipped")).toBeTruthy();
+    expect(card.getByText("Dropped to keep key workouts.")).toBeTruthy();
   });
 });

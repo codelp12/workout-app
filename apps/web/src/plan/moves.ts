@@ -62,6 +62,7 @@ export async function moveSession(
   planned: Placement,
   to: Placement,
   now = Date.now(),
+  reason?: string,
 ): Promise<void> {
   const id = moveOverrideId(session.id);
   if (samePlacement(planned, to)) {
@@ -71,6 +72,7 @@ export async function moveSession(
   const existing = await db.rows("plan_override").get(id);
   const opId = newId();
   const data: MoveOverrideData = { date: to.date, slot: to.slot };
+  if (reason !== undefined) data.reason = reason;
   await saveRow(
     db,
     "plan_override",

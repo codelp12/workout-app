@@ -9,7 +9,9 @@ import {
 } from "@workout-app/engine";
 import {
   addDays,
+  dropOverrideDataSchema,
   liftCombinations,
+  moveOverrideDataSchema,
   sessionLogId,
   DAY_SLOTS,
   weekId,
@@ -18,6 +20,7 @@ import {
   type Modality,
   type PlannedItem,
   type PlannedSession,
+  type PlanOverride,
   type SessionLog,
   type Week,
 } from "@workout-app/shared";
@@ -44,7 +47,36 @@ export type SessionView = {
   combinedWith?: string[];
   combinedIntent?: PlannedSession["intent"];
   combineCandidates: { id: string; title: string }[];
+  /** Why a replan moved it, if its live move override records a reason. */
+  moveReason?: string;
+  /** Why a replan dropped it, if its live drop override records a reason. */
+  dropReason?: string;
 };
+
+/**
+ * Why a session's placement or status changed, or `null` when nothing to say:
+ * a replan drop or move's stated reason, a by-hand move, or a missed session
+ * the week will drop rather than stack as make-up volume.
+ */
+export function changeReason(view: SessionView, today: string): string | null {
+  if (view.session.status === "skipped") {
+    return (
+      view.dropReason ??
+      "Dropped from the plan by an earlier replan; the reason wasn't saved."
+    );
+  }
+  if (
+    view.session.status === "planned" &&
+    !view.inProgress &&
+    view.session.date < today
+  ) {
+    return "Missed — skipped instead of stacking make-up volume.";
+  }
+  if (!samePlacement(view.session, view.planned)) {
+    return view.moveReason ?? "Moved by you.";
+  }
+  return null;
+}
 
 // Item targets are the engine's prescription minus its reasons (#47).
 export type LiftTargets = Omit<LiftItem, "exerciseId" | "reasons">;
@@ -358,7 +390,41 @@ export function formatDateRange(from: string, to: string): string {
 export const formatWeekRange = (weekStart: string) =>
   formatDateRange(weekStart, addDays(weekStart, 6));
 
+/** Each session's stated reason from its latest live override of `kind`. */
+function overrideReasons(
+  overrides: readonly PlanOverride[],
+  kind: "move" | "drop",
+): Map<string, string> {
+  const schema =
+    kind === "move" ? moveOverrideDataSchema : dropOverrideDataSchema;
+  const latest = new Map<string, PlanOverride>();
+  for (const o of overrides) {
+    if (
+      o.kind !== kind ||
+      o.plannedSessionId === null ||
+      o.deletedAt !== null ||
+      o.supersededAt !== null
+    )
+      continue;
+    const current = latest.get(o.plannedSessionId);
+    if (!current || o.updatedAt > current.updatedAt) {
+      latest.set(o.plannedSessionId, o);
+    }
+  }
+  const reasons = new Map<string, string>();
+  for (const [sessionId, o] of latest) {
+    const data = schema.safeParse(o.data);
+    if (data.success && data.data.reason) {
+      reasons.set(sessionId, data.data.reason);
+    }
+  }
+  return reasons;
+}
+
 async function views(placed: Placed[]): Promise<SessionView[]> {
+  const overrides = await localDb.rows("plan_override").toArray();
+  const moveReasons = overrideReasons(overrides, "move");
+  const dropReasons = overrideReasons(overrides, "drop");
   const sessions = placed.map((p) => p.session);
   const ids = new Set(sessions.map((s) => s.id));
   const items = (await localDb.rows("planned_item").toArray())
@@ -431,6 +497,8 @@ async function views(placed: Placed[]): Promise<SessionView[]> {
         combinedWith,
         combinedIntent,
         inProgress,
+        moveReason: moveReasons.get(session.id),
+        dropReason: dropReasons.get(session.id),
         combineCandidates: candidates.map(({ session: candidate }) => ({
           id: candidate.id,
           title: titleOf(candidate),

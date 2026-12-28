@@ -3,6 +3,7 @@ import {
   combineOverrideId,
   defaultSettings,
   defaultTemplateId,
+  dropOverrideId,
   MAX_PUSH_OPS,
   newId,
   plannedSessionId,
@@ -249,6 +250,32 @@ describe("POST /api/sync/push", () => {
     await second.pull();
     expect(second.rows.get(combination.id)).toMatchObject(combination);
   });
+  it("round-trips a drop override to another device", async () => {
+    const first = new Client();
+    const second = new Client();
+    const sessionId = newId();
+    const opId = newId();
+    const drop = {
+      id: dropOverrideId(sessionId),
+      createdAt: T0,
+      updatedAt: T0,
+      deletedAt: null,
+      kind: "drop",
+      plannedSessionId: sessionId,
+      weekId: null,
+      data: {
+        reason:
+          "Dropped support session to keep key workouts without stacking volume.",
+      },
+      opId,
+      supersededAt: null,
+    } satisfies UpsertData<"plan_override">;
+    first.queue(upsert("plan_override", drop, opId));
+    await first.push();
+    await second.pull();
+    expect(second.rows.get(drop.id)).toMatchObject(drop);
+  });
+
   it("applies upserts and stamps them with the owner and a server seq", async () => {
     const row = project();
     const op = upsert("project", {
