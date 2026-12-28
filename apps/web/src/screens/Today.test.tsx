@@ -36,6 +36,10 @@ import {
   startLift,
 } from "../players/lift-log";
 import { deviceTimezone } from "../settings/settings";
+import {
+  markWeeklyReviewSeen,
+  weeklyReviewSeen,
+} from "../settings/weekly-review-seen";
 import { localDb } from "../sync";
 
 beforeAll(() => {
@@ -736,5 +740,82 @@ describe("Today", () => {
     renderAt("/");
     await screen.findByRole("region", { name: "Coach note" });
     expect(screen.queryByRole("region", { name: "Training load" })).toBeNull();
+  });
+});
+
+describe("Today weekly review card", () => {
+  const monday = weekStartOf(today);
+  const lastMonday = addDays(monday, -7);
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("offers last week's review and dismiss marks it seen", async () => {
+    const user = userEvent.setup();
+    await localDb.rows("planned_session").put(session({ date: lastMonday }));
+    renderAt("/");
+    const card = within(
+      await screen.findByRole("region", { name: "Weekly review" }),
+    );
+    expect(card.getByText("Last week's review is ready.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Weekly review" })).toBeNull();
+
+    await user.click(card.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("region", { name: "Weekly review" }),
+      ).toBeNull(),
+    );
+    expect(weeklyReviewSeen()).toBe(monday);
+    expect(screen.getByRole("link", { name: "Weekly review" })).toBeTruthy();
+  });
+
+  it("resurfaces after the week rolls over even when last week's was seen", async () => {
+    // This device dismissed (or opened) last week's review: the flag holds
+    // last week's Monday, so a new week brings the card back.
+    markWeeklyReviewSeen(lastMonday);
+    await localDb.rows("planned_session").put(session({ date: lastMonday }));
+    renderAt("/");
+    expect(
+      await screen.findByRole("region", { name: "Weekly review" }),
+    ).toBeTruthy();
+  });
+
+  it("stays a link once this week's review was already seen", async () => {
+    markWeeklyReviewSeen(monday);
+    await localDb.rows("planned_session").put(session({ date: lastMonday }));
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: "Today" });
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Weekly review" })).toBeTruthy(),
+    );
+    expect(screen.queryByRole("region", { name: "Weekly review" })).toBeNull();
+  });
+
+  it("is only a link when last week had nothing to review", async () => {
+    renderAt("/");
+    await screen.findByRole("heading", { level: 1, name: "Today" });
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Weekly review" })).toBeTruthy(),
+    );
+    expect(screen.queryByRole("region", { name: "Weekly review" })).toBeNull();
+  });
+
+  it("opens the review from the card, which marks it seen", async () => {
+    const user = userEvent.setup();
+    await localDb.rows("planned_session").put(session({ date: lastMonday }));
+    renderAt("/");
+    const card = within(
+      await screen.findByRole("region", { name: "Weekly review" }),
+    );
+    await user.click(card.getByRole("button", { name: "Open review" }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Weekly review",
+      }),
+    ).toBeTruthy();
+    await waitFor(() => expect(weeklyReviewSeen()).toBe(monday));
   });
 });

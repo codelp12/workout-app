@@ -5,11 +5,12 @@ import {
 } from "@workout-app/shared";
 import type { TrainingLoad } from "@workout-app/engine";
 import { useCallback, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { LoadWarnings } from "../components/LoadWarnings";
 import { Loading, Skeleton } from "../components/Skeleton";
 import { WhyThisSheet, type WhyThisEntry } from "../components/WhyThisSheet";
 import { modalityStyles } from "../modality";
+import { weeklyReviewDue } from "../plan/weekly-review";
 import { ReadinessCard } from "../readiness/ReadinessCard";
 import {
   readTodayReadiness,
@@ -34,8 +35,12 @@ import {
   readLiftSession,
 } from "../players/lift-log";
 import { readSettings } from "../settings/settings";
+import {
+  markWeeklyReviewSeen,
+  weeklyReviewSeen,
+} from "../settings/weekly-review-seen";
 import { localDb } from "../sync";
-import { buttonBase, card } from "../ui";
+import { button, buttonBase, card } from "../ui";
 import { useLiveQuery } from "../use-live-query";
 import { Screen } from "./Screen";
 
@@ -215,6 +220,36 @@ function LoadNotice({ date }: { date: string }) {
   );
 }
 
+/** The rollover nudge: last week's review is ready, once per week per device. */
+function WeeklyReviewCard({ onDismiss }: { onDismiss: () => void }) {
+  const id = useId();
+  const navigate = useNavigate();
+  return (
+    <section aria-labelledby={id} className={`${card} flex flex-col gap-2`}>
+      <h2 id={id} className="font-semibold">
+        Weekly review
+      </h2>
+      <p className="text-fg-muted">Last week's review is ready.</p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className={`${buttonBase} min-h-tap bg-accent text-bg`}
+          onClick={() => void navigate("/week/review")}
+        >
+          Open review
+        </button>
+        <button
+          type="button"
+          className={`${button} min-h-tap`}
+          onClick={onDismiss}
+        >
+          Dismiss
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Plan({
   date,
   weightUnit,
@@ -226,6 +261,18 @@ function Plan({
 }) {
   const query = useCallback(() => dayPlan(date), [date]);
   const plan = useLiveQuery<DayPlan | undefined>(query, undefined);
+  const weekStart = weekStartOf(date);
+  const [reviewSeen, setReviewSeen] = useState(weeklyReviewSeen);
+  const reviewDueQuery = useCallback(
+    () => weeklyReviewDue(weekStart),
+    [weekStart],
+  );
+  const reviewDue = useLiveQuery(reviewDueQuery, false);
+  const showReviewCard = reviewDue && reviewSeen !== weekStart;
+  const dismissReview = () => {
+    markWeeklyReviewSeen(weekStart);
+    setReviewSeen(weekStart);
+  };
   if (!plan) {
     return (
       <Loading label="Loading today's sessions">
@@ -245,6 +292,7 @@ function Plan({
         )}
       </p>
       <ReadinessCard date={date} data={readiness} weightUnit={weightUnit} />
+      {showReviewCard && <WeeklyReviewCard onDismiss={dismissReview} />}
       {plan.slots.am.length + plan.slots.pm.length === 0 ? (
         <p className={`${card} text-fg-muted`}>
           Rest day: nothing planned today.
@@ -253,6 +301,16 @@ function Plan({
         (["am", "pm"] as const).map((slot) => (
           <Slot key={slot} slot={slot} sessions={plan.slots[slot]} />
         ))
+      )}
+      {!showReviewCard && (
+        <p>
+          <Link
+            to="/week/review"
+            className="font-medium text-accent underline underline-offset-4"
+          >
+            Weekly review
+          </Link>
+        </p>
       )}
     </>
   );

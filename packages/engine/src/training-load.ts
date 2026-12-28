@@ -64,6 +64,8 @@ export function assessTrainingLoad(
     weekStart: string;
     sessions: readonly LoadSession[];
     runs: readonly LoadRun[];
+    /** The assessed week's name in warnings, e.g. "Last week's" in a review. */
+    weekLabel?: string;
   },
   config: EngineConfig["load"] = ENGINE_CONFIG.load,
 ): TrainingLoad {
@@ -123,7 +125,7 @@ export function assessTrainingLoad(
   )
     warnings.push({
       code: "above_average",
-      text: `This week's load is ${percentAbove(week.total, average)}% above your ${config.trailingWeeks}-week average.`,
+      text: `${input.weekLabel ?? "This week's"} load is ${percentAbove(week.total, average)}% above your ${config.trailingWeeks}-week average.`,
     });
 
   const streak = Array.from({ length: config.consecutiveRises + 1 }, (_, i) =>
