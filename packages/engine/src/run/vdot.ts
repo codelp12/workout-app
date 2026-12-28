@@ -67,17 +67,20 @@ export function vdotFromSetup(run: Onboarding["run"]): Vdot | null {
 }
 
 /**
- * Current VDOT: the setup run's, replaced by any later time trial long enough
- * to read, and dropped after a run of quality sessions over their target RPE
- * (SPEC §5.2 open-block mode). Logs are read in the order given.
+ * The VDOT series, oldest first: the setup run's value (`on` its date), then
+ * one entry each time a later time trial long enough to read replaces it or a
+ * run of quality sessions over their target RPE drops it (`on` that log's
+ * date; SPEC §5.2 open-block mode). Logs are read in the order given.
  */
-export function currentVdot(
+export function vdotSeries(
   setup: Onboarding["run"],
   logs: readonly RunSessionLog[],
   config: Run,
-): Vdot | null {
+): { vdot: Vdot; on: string | null }[] {
   const check = config.fitnessCheck;
   let vdot = vdotFromSetup(setup);
+  const series: { vdot: Vdot; on: string | null }[] = [];
+  if (vdot) series.push({ vdot, on: vdot.date });
   let overTarget = 0;
   for (const { session, run, planned } of logs) {
     const type = run.workoutType;
@@ -99,6 +102,7 @@ export function currentVdot(
           source: "time_trial",
         };
         overTarget = 0;
+        series.push({ vdot, on: session.localDate });
       }
     }
     if (
@@ -115,10 +119,23 @@ export function currentVdot(
           source: "quality_drop",
         };
         overTarget = 0;
+        series.push({ vdot, on: session.localDate });
       }
     }
   }
-  return vdot;
+  return series;
+}
+
+/**
+ * Current VDOT: the last value of {@link vdotSeries}. A quality drop keeps
+ * `date` from the earlier value — the weekly fitness check relies on that.
+ */
+export function currentVdot(
+  setup: Onboarding["run"],
+  logs: readonly RunSessionLog[],
+  config: Run,
+): Vdot | null {
+  return vdotSeries(setup, logs, config).at(-1)?.vdot ?? null;
 }
 
 /** Seconds per `unit` at `fraction` of VDOT. */

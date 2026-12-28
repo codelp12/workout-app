@@ -42,6 +42,7 @@ export function LineChart({
   formatValue,
   valueHeader = "Value",
   className = "text-accent",
+  invert = false,
 }: {
   /** Accessible name, e.g. "Estimated 1RM for Squat". */
   label: string;
@@ -52,6 +53,11 @@ export function LineChart({
   valueHeader?: string;
   /** Text color class used for the line and dots, e.g. "text-lift". */
   className?: string;
+  /**
+   * Draw lower values higher, for measures where small is better (pace). The
+   * axis labels follow; the table lists the same raw values.
+   */
+  invert?: boolean;
 }) {
   const [ref, width] = useElementWidth();
   if (data.length === 0) return null;
@@ -79,7 +85,10 @@ export function LineChart({
     t1 === t0
       ? left + plotW / 2
       : left + ((timeOf(date) - t0) / (t1 - t0)) * plotW;
-  const y = (value: number) => TOP + (1 - (value - lo) / (hi - lo)) * plotH;
+  const y = (value: number) => {
+    const up = (value - lo) / (hi - lo);
+    return TOP + (invert ? up : 1 - up) * plotH;
+  };
 
   const yearsDiffer = first.date.slice(0, 4) !== last.date.slice(0, 4);
   const summary =

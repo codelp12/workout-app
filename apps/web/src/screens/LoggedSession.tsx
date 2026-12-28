@@ -1,6 +1,7 @@
 import { useCallback, useId } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { Debrief } from "../components/Debrief";
+import { Pyramid } from "../components/Pyramid";
 import { Loading, Skeleton } from "../components/Skeleton";
 import {
   readHistoryDetail,
@@ -11,7 +12,6 @@ import {
 import { modalityStyles } from "../modality";
 import { formatLongDate } from "../plan/sessions";
 import { describeAscent, disciplineOf, plural } from "../players/climb-log";
-import { Pyramid } from "../players/ClimbPlayer";
 import { describeSet } from "../players/lift-log";
 import { runFacts } from "../players/run-log";
 import { Splits } from "../players/RunPlayer";
