@@ -40,3 +40,12 @@ export async function signIn(password: string): Promise<SignInResult> {
 export async function signOut(): Promise<void> {
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
 }
+
+/** Unlike signOut, the caller needs to know whether every session really ended. */
+export async function signOutEverywhere(): Promise<boolean> {
+  try {
+    return (await fetch("/api/auth/logout-all", { method: "POST" })).ok;
+  } catch {
+    return false;
+  }
+}

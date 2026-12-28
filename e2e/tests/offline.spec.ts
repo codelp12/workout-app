@@ -25,7 +25,9 @@ async function waitForServiceWorker(page: Page) {
 async function signIn(page: Page) {
   await page.getByLabel("Password").fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeVisible();
 }
 
 const exerciseNames: Record<string, string[]> = {
@@ -137,7 +139,7 @@ test("exercise notes saved while signed out queue until sign-in", async ({
   const chip = page.getByTestId("sync-chip");
 
   await syncLibrary(page);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await openExercise(page, name);
   const exerciseId = new URL(page.url()).pathname.split("/").pop()!;

@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { MAX_PUSH_BYTES, type PushRequest } from "@workout-app/shared";
 import { describe, expect, it } from "vitest";
 import { chipLabel } from "./engine";
 import { device, fakeServer, project } from "./test-helpers";
@@ -108,6 +109,50 @@ describe("SyncEngine", () => {
     await laptop.engine.sync();
     expect((await phone.db.rows("project").get(p.id))?.name).toBe("Phone");
     expect((await laptop.db.rows("project").get(p.id))?.name).toBe("Phone");
+  });
+
+  it("splits a push over MAX_PUSH_BYTES into ordered bodies under the limit", async () => {
+    const server = fakeServer();
+    const { db, engine } = device(server);
+    const padded = (name: string) => ({
+      ...project(name),
+      notes: "x".repeat(MAX_PUSH_BYTES / 4),
+    });
+    for (const name of ["a", "b", "c", "d", "e"])
+      await saveRow(db, "project", padded(name));
+    await engine.sync();
+    expect(engine.getState()).toBe("idle");
+    expect(server.pushes.length).toBeGreaterThan(1);
+    const encoder = new TextEncoder();
+    const sent = server.pushes.flatMap((body) => {
+      expect(encoder.encode(body).length).toBeLessThanOrEqual(MAX_PUSH_BYTES);
+      return (JSON.parse(body) as PushRequest).ops.map(
+        (op) => (op.data as { name: string }).name,
+      );
+    });
+    expect(sent).toEqual(["a", "b", "c", "d", "e"]);
+    expect(await db.outbox.count()).toBe(0);
+    expect(server.rows.size).toBe(5);
+  });
+
+  it("rejects an op too big to ever send and syncs the ones behind it", async () => {
+    const server = fakeServer();
+    const { db, engine } = device(server);
+    await saveRow(db, "project", {
+      ...project("huge"),
+      notes: "x".repeat(MAX_PUSH_BYTES),
+    });
+    await saveRow(db, "project", project("fine"));
+    await engine.sync();
+    expect(engine.getState()).toBe("idle");
+    expect(await db.outbox.count()).toBe(0);
+    const rejected = await db.rejected.toArray();
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0]).toMatchObject({
+      error: "Too large to sync",
+      op: { entity: "project", data: { name: "huge" } },
+    });
+    expect(server.rows.size).toBe(1);
   });
 
   it("runs overlapping syncs one after another", async () => {

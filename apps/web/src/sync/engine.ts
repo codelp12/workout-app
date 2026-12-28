@@ -1,5 +1,6 @@
 import {
   ENTITY_NAMES,
+  MAX_PUSH_BYTES,
   MAX_PUSH_OPS,
   type PullResponse,
   type PushResponse,
@@ -91,20 +92,54 @@ export class SyncEngine {
   }
 
   private async push(): Promise<Failure | undefined> {
+    const encoder = new TextEncoder();
+    const envelope = encoder.encode(JSON.stringify({ ops: [] })).length;
     for (;;) {
       const batch = await this.db.outbox
         .orderBy("seq")
         .limit(MAX_PUSH_OPS)
         .toArray();
       if (batch.length === 0) return;
+      // Cut the batch where the request body would pass the server's byte
+      // limit; each op is encoded once, in outbox order.
+      let bodyBytes = envelope;
+      let count = 0;
+      while (count < batch.length) {
+        const opBytes =
+          encoder.encode(JSON.stringify(toOp(batch[count]!))).length +
+          (count > 0 ? 1 : 0); // the comma between ops
+        if (bodyBytes + opBytes > MAX_PUSH_BYTES) break;
+        bodyBytes += opBytes;
+        count++;
+      }
+      if (count === 0) {
+        // Like a server rejection, but for an op too big to ever send.
+        const entry = batch[0]!;
+        await this.db.transaction(
+          "rw",
+          this.db.outbox,
+          this.db.rejected,
+          async () => {
+            await this.db.rejected.put({
+              opId: entry.opId,
+              op: toOp(entry),
+              error: "Too large to sync",
+              rejectedAt: this.now(),
+            });
+            await this.db.outbox.delete(entry.seq!);
+          },
+        );
+        continue;
+      }
+      const ops = batch.slice(0, count);
       const res = await this.request("/api/sync/push", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ops: batch.map(toOp) }),
+        body: JSON.stringify({ ops: ops.map(toOp) }),
       });
       if (typeof res === "string") return res;
       const { results } = (await res.json()) as PushResponse;
-      const queued = new Map(batch.map((e) => [e.opId, e]));
+      const queued = new Map(ops.map((e) => [e.opId, e]));
       const done = results.filter((r) => queued.has(r.opId));
       if (done.length === 0) return "error";
       await this.db.transaction(

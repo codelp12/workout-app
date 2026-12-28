@@ -1,4 +1,15 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  MAX_PUSH_BYTES,
+  MAX_PUSH_OPS,
+  newId,
+  type PushResponse,
+  type SyncOp,
+  type UpsertData,
+} from "@workout-app/shared";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.js";
 import {
   FAILED_LOGIN_WINDOW,
@@ -159,5 +170,159 @@ describe("auth", () => {
       body: "password=x",
     });
     expect(res.status).toBe(403);
+  });
+
+  it("counts concurrent failed logins against the lock", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => Promise.resolve(login("nope"))),
+    );
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((s) => s === 401)).toHaveLength(MAX_FAILED_LOGINS);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(
+      20 - MAX_FAILED_LOGINS,
+    );
+  });
+
+  it("logs failed logins, the lockout and blocked attempts as JSON", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (let i = 0; i < MAX_FAILED_LOGINS; i++) await login("nope");
+      await login("still wrong");
+      const events = warn.mock.calls.map(
+        ([line]) => JSON.parse(String(line)) as Record<string, unknown>,
+      );
+      const failed = events.filter((e) => e.event === "login_failed");
+      expect(failed.map((e) => e.attempt)).toEqual([1, 2, 3, 4, 5]);
+      const lockouts = events.filter((e) => e.event === "login_lockout");
+      expect(lockouts).toHaveLength(1);
+      expect(lockouts[0]!.retryAfterSeconds).toBe(FAILED_LOGIN_WINDOW / 1000);
+      const blocked = events.filter((e) => e.event === "login_blocked");
+      expect(blocked).toHaveLength(1);
+      expect(blocked[0]!.retryAfterSeconds).toBe(FAILED_LOGIN_WINDOW / 1000);
+      for (const e of events) {
+        expect(e.level).toBe("warn");
+        expect(e.time).toBe(new Date(clock).toISOString());
+        expect(JSON.stringify(e)).not.toContain("nope");
+        expect(JSON.stringify(e)).not.toContain(PASSWORD);
+      }
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("ends every session on logout-all and needs a session itself", async () => {
+    const a = await signIn();
+    const b = await signIn();
+    const denied = await app.request("/api/auth/logout-all", {
+      method: "POST",
+      headers: { origin: "http://localhost" },
+    });
+    expect(denied.status).toBe(401);
+    const res = await app.request("/api/auth/logout-all", {
+      method: "POST",
+      headers: { cookie: a, origin: "http://localhost" },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(res.headers.get("set-cookie")).toContain("session=;");
+    expect((await get("/api/auth/session", a)).status).toBe(401);
+    expect((await get("/api/auth/session", b)).status).toBe(401);
+  });
+});
+
+describe("security headers", () => {
+  const expectSecure = (res: Response) => {
+    expect(res.headers.get("strict-transport-security")).toBe(
+      "max-age=15552000",
+    );
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    expect(res.headers.get("referrer-policy")).toBeTruthy();
+  };
+
+  it("sets them on health, API responses and media", async () => {
+    expectSecure(await app.request("/healthz"));
+    expectSecure(await get("/api/hello"));
+    expectSecure(await get("/api/hello", await signIn()));
+    expectSecure(await get("/api/nope", await signIn()));
+    expectSecure(await app.request("/media/exercises/Pushups/0.webp"));
+  });
+
+  it("sets them on static files and the SPA fallback", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "web-dist-"));
+    writeFileSync(join(dir, "index.html"), "<!doctype html><title>app</title>");
+    vi.stubEnv("WEB_DIST", dir);
+    try {
+      const staticApp = createApp(db, { now: () => clock });
+      const shell = await staticApp.request("/session/abc");
+      expect(shell.status).toBe(200);
+      expectSecure(shell);
+      const asset = await staticApp.request("/index.html");
+      expect(asset.status).toBe(200);
+      expectSecure(asset);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
+describe("request size limits", () => {
+  const project = (
+    fields: Partial<UpsertData<"project">> = {},
+  ): UpsertData<"project"> => ({
+    id: newId(),
+    createdAt: clock,
+    updatedAt: clock,
+    deletedAt: null,
+    name: "Blue overhang",
+    grade: "V5",
+    status: "active",
+    sentAt: null,
+    notes: null,
+    ...fields,
+  });
+
+  const push = (body: string, cookie?: string) =>
+    app.request("/api/sync/push", {
+      method: "POST",
+      headers: { ...json, ...(cookie ? { cookie } : {}) },
+      body,
+    });
+
+  it("rejects a push body over the limit only once signed in", async () => {
+    const body = JSON.stringify({ ops: [], pad: "x".repeat(MAX_PUSH_BYTES) });
+    expect((await push(body)).status).toBe(401);
+    const res = await push(body, await signIn());
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "Request too large" });
+  });
+
+  it("applies a maximum-size push just under the limit", async () => {
+    const cookie = await signIn();
+    const ops: SyncOp[] = Array.from({ length: MAX_PUSH_OPS }, () => ({
+      opId: newId(),
+      entity: "project",
+      action: "upsert",
+      data: project(),
+    }));
+    const pad = MAX_PUSH_BYTES - JSON.stringify({ ops }).length - 16;
+    (ops[0]!.data as UpsertData<"project">).notes = "x".repeat(pad);
+    const body = JSON.stringify({ ops });
+    expect(body.length).toBeLessThanOrEqual(MAX_PUSH_BYTES);
+    const res = await push(body, cookie);
+    expect(res.status).toBe(200);
+    const { results } = (await res.json()) as PushResponse;
+    expect(results).toHaveLength(MAX_PUSH_OPS);
+    expect(results.every((r) => r.status === "applied")).toBe(true);
+  });
+
+  it("rejects an oversized login body", async () => {
+    const res = await app.request("/api/auth/login", {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ password: "x".repeat(20 * 1024) }),
+    });
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "Request too large" });
   });
 });

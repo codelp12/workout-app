@@ -45,7 +45,9 @@ test("settings changed offline persist and sync after reconnecting", async ({
   await waitForServiceWorker(page);
   await page.getByLabel("Password").fill(E2E_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeVisible();
 
   await context.setOffline(true);
   await page.reload();
