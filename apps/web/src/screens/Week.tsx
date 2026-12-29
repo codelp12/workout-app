@@ -823,6 +823,9 @@ function Plan({
           )}
         </p>
         <div className="flex items-center gap-2">
+          <Link to="/week/plan" className={`${button} min-h-tap text-sm`}>
+            Plan
+          </Link>
           <Link to="/week/review" className={`${button} min-h-tap text-sm`}>
             Weekly review
           </Link>

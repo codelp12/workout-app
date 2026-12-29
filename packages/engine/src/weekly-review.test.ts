@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ENGINE_CONFIG } from "./config.js";
 import type { RunSessionLog } from "./stubs/run.js";
 import {
+  blockOutline,
   deloadCountdown,
   reviewRunWeek,
   weekCompliance,
@@ -282,5 +283,144 @@ describe("deloadCountdown", () => {
       race: race(addDays(MONDAY, 7), addDays(MONDAY, 21), 5),
     });
     expect(result).toBe(2);
+  });
+});
+
+describe("blockOutline", () => {
+  const outline = (fields: {
+    weekStart?: string;
+    block?: {
+      startDate: string;
+      weekCount: number;
+      name: string | null;
+    } | null;
+    race?: Goals["race"];
+    stored?: readonly {
+      startDate: string;
+      type: "loading" | "deload" | "taper" | "test";
+      deletedAt: number | null;
+    }[];
+  }) =>
+    blockOutline({
+      weekStart: fields.weekStart ?? MONDAY,
+      block:
+        fields.block === undefined
+          ? { startDate: addDays(MONDAY, -14), weekCount: 4, name: "Block A" }
+          : fields.block,
+      race: fields.race ?? null,
+      stored: fields.stored ?? [],
+      config: ENGINE_CONFIG,
+    });
+
+  it("is null without a block and without race mode", () => {
+    expect(outline({ block: null })).toBeNull();
+  });
+
+  it("lists the block's weeks, deload last, and where the week sits", () => {
+    const result = outline({});
+    expect(result).toMatchObject({
+      name: "Block A",
+      index: 2,
+      phase: null,
+      weeksToRace: null,
+    });
+    expect(result?.weeks).toEqual([
+      { startDate: addDays(MONDAY, -14), type: "loading" },
+      { startDate: addDays(MONDAY, -7), type: "loading" },
+      { startDate: MONDAY, type: "loading" },
+      { startDate: addDays(MONDAY, 7), type: "deload" },
+    ]);
+  });
+
+  it("has no deload for a one-week block", () => {
+    const result = outline({
+      block: { startDate: MONDAY, weekCount: 1, name: null },
+    });
+    expect(result?.name).toBeNull();
+    expect(result?.weeks).toEqual([{ startDate: MONDAY, type: "loading" }]);
+  });
+
+  it("lets a stored row speak for a past or current week only", () => {
+    const stored = (startDate: string, deletedAt: number | null = null) => ({
+      startDate,
+      type: "test" as const,
+      deletedAt,
+    });
+    const result = outline({
+      stored: [
+        stored(addDays(MONDAY, -7)),
+        stored(MONDAY),
+        stored(addDays(MONDAY, 7)),
+      ],
+    });
+    expect(result?.weeks.map((w) => w.type)).toEqual([
+      "loading",
+      "test",
+      "test",
+      "deload",
+    ]);
+    // Tombstoned rows don't override.
+    const gone = outline({ stored: [stored(MONDAY, 3)] });
+    expect(gone?.weeks.map((w) => w.type)).toEqual([
+      "loading",
+      "loading",
+      "loading",
+      "deload",
+    ]);
+  });
+
+  it("truncates the block where a saved race takes over", () => {
+    // Race mode starts next Monday: the four-week block's last (deload)
+    // week is where the race calendar takes over, so it never shows.
+    const result = outline({
+      race: race(addDays(MONDAY, 7), addDays(MONDAY, 28), 5),
+    });
+    expect(result?.weeks).toEqual([
+      { startDate: addDays(MONDAY, -14), type: "loading" },
+      { startDate: addDays(MONDAY, -7), type: "loading" },
+      { startDate: MONDAY, type: "loading" },
+    ]);
+    expect(result?.phase).toBeNull();
+  });
+
+  it("shows the race's own block, phase and weeks-to-race in race mode", () => {
+    // 5 km in 6 weeks starting this Monday: one block ending in a deload,
+    // then the taper.
+    const result = outline({
+      race: race(MONDAY, addDays(MONDAY, 35), 5),
+    });
+    expect(result).toMatchObject({ phase: "base", weeksToRace: 5 });
+    expect(result?.weeks.length).toBeGreaterThan(0);
+    expect(
+      result?.weeks.every((w, i) => w.startDate === addDays(MONDAY, 7 * i)),
+    ).toBe(true);
+    expect(result?.weeks[result.weeks.length - 1]?.type).toBe("deload");
+
+    // Taper week and recovery week get their own blocks and labels.
+    const taper = outline({
+      weekStart: addDays(MONDAY, 35),
+      block: null,
+      race: race(MONDAY, addDays(MONDAY, 35), 5),
+    });
+    expect(taper).toMatchObject({
+      name: "Half: taper",
+      phase: "taper",
+      weeksToRace: 0,
+    });
+    expect(taper?.weeks[0]?.type).toBe("taper");
+
+    const recovery = outline({
+      weekStart: addDays(MONDAY, 42),
+      block: null,
+      race: race(MONDAY, addDays(MONDAY, 35), 5),
+    });
+    expect(recovery).toMatchObject({
+      name: "Half: recovery",
+      phase: "recovery",
+      weeksToRace: -1,
+    });
+    expect(recovery?.weeks).toEqual([
+      { startDate: addDays(MONDAY, 42), type: "deload" },
+    ]);
   });
 });
