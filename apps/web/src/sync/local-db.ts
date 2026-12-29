@@ -17,7 +17,14 @@ export type OutboxEntry = SyncOp & {
 /** An op the server refused, keyed by `opId`. Kept so "export unsynced data" includes it. */
 export type RejectedEntry = RejectedOp & { opId: string };
 
-type Meta = { key: "cursor"; value: number };
+/**
+ * Device-local key-value rows. `key` is the only index, so new keys are new
+ * rows and need no schema version bump.
+ */
+export type Meta =
+  | { key: "cursor"; value: number }
+  | { key: "lastSyncAt"; value: number }
+  | { key: "lastError"; value: { at: number; message: string } };
 
 export type LocalDb = Dexie & {
   outbox: Table<OutboxEntry, number>;

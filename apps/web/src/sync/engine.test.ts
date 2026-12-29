@@ -1,9 +1,10 @@
 import "fake-indexeddb/auto";
-import { MAX_PUSH_BYTES, type PushRequest } from "@workout-app/shared";
-import { describe, expect, it } from "vitest";
-import { chipLabel } from "./engine";
+import { MAX_PUSH_BYTES, newId, type PushRequest } from "@workout-app/shared";
+import { describe, expect, it, vi } from "vitest";
+import { chipLabel, SyncEngine } from "./engine";
 import { device, fakeServer, project } from "./test-helpers";
 import { deleteRow, saveRow } from "./writes";
+import { openLocalDb } from "./local-db";
 
 describe("SyncEngine", () => {
   it("saves locally and keeps the op queued while offline", async () => {
@@ -162,6 +163,91 @@ describe("SyncEngine", () => {
     await Promise.all([engine.sync(), engine.sync(), engine.sync()]);
     // One run (push + pull), then one rerun for the calls that overlapped it.
     expect(server.requests).toBe(3);
+    expect(server.rows.size).toBe(1);
+  });
+
+  it("records lastSyncAt after a successful run", async () => {
+    const server = fakeServer();
+    const { db, engine } = device(server);
+    expect(await db.meta.get("lastSyncAt")).toBeUndefined();
+    await engine.sync();
+    const meta = await db.meta.get("lastSyncAt");
+    expect(meta?.key).toBe("lastSyncAt");
+    expect(typeof meta?.value).toBe("number");
+  });
+
+  it("records lastError for an HTTP failure, with path and status", async () => {
+    const db = openLocalDb(`test-${newId()}`);
+    const engine = new SyncEngine(db, () =>
+      Promise.resolve(new Response("nope", { status: 500 })),
+    );
+    await saveRow(db, "project", project("x"));
+    await engine.sync();
+    expect(engine.getState()).toBe("error");
+    const meta = await db.meta.get("lastError");
+    expect(meta?.key).toBe("lastError");
+    expect(meta?.value).toMatchObject({
+      message: "/api/sync/push returned HTTP 500",
+    });
+  });
+
+  it("records lastError for a 401 as signed-out", async () => {
+    const server = fakeServer();
+    server.mode = "401";
+    const { db, engine } = device(server);
+    await saveRow(db, "project", project("x"));
+    await engine.sync();
+    expect(engine.getState()).toBe("signed-out");
+    expect((await db.meta.get("lastError"))?.value).toMatchObject({
+      message: "/api/sync/push returned 401 (signed out)",
+    });
+  });
+
+  it("records lastError for a thrown error as '<name>: <message>'", async () => {
+    const db = openLocalDb(`test-${newId()}`);
+    // A 200 with a non-JSON body makes res.json() throw mid-pull.
+    const engine = new SyncEngine(db, () =>
+      Promise.resolve(new Response("not json", { status: 200 })),
+    );
+    await engine.sync();
+    expect(engine.getState()).toBe("error");
+    const meta = await db.meta.get("lastError");
+    expect(meta?.key).toBe("lastError");
+    expect((meta?.value as { message: string }).message).toMatch(
+      /^SyntaxError: /,
+    );
+  });
+
+  it("keeps a real error instead of overwriting it with offline", async () => {
+    const db = openLocalDb(`test-${newId()}`);
+    let mode: "http500" | "throw" = "http500";
+    const engine = new SyncEngine(db, () =>
+      mode === "throw"
+        ? Promise.reject(new TypeError("Failed to fetch"))
+        : Promise.resolve(new Response("x", { status: 500 })),
+    );
+    await engine.sync();
+    const recorded = (await db.meta.get("lastError"))?.value;
+    mode = "throw";
+    await engine.sync();
+    expect(engine.getState()).toBe("offline");
+    expect((await db.meta.get("lastError"))?.value).toEqual(recorded);
+  });
+
+  it("still syncs when the diagnostics write itself fails", async () => {
+    const server = fakeServer();
+    const { db, engine } = device(server);
+    // Only the diagnostics writes fail; the cursor write pull() needs works.
+    const put = db.meta.put.bind(db.meta);
+    vi.spyOn(db.meta, "put").mockImplementation((entry) =>
+      entry.key === "cursor"
+        ? put(entry)
+        : (Promise.reject(new Error("readonly")) as never),
+    );
+    const p = project("x");
+    await saveRow(db, "project", p);
+    await engine.sync();
+    expect(engine.getState()).toBe("idle");
     expect(server.rows.size).toBe(1);
   });
 });

@@ -12,11 +12,13 @@ import { ExerciseDetail } from "./screens/ExerciseDetail";
 import { Library } from "./screens/Library";
 import { Log } from "./screens/Log";
 import { LoggedSession } from "./screens/LoggedSession";
+import { EngineConfig } from "./screens/EngineConfig";
 import { Onboarding } from "./screens/Onboarding";
 import { Plan } from "./screens/Plan";
 import { Projects } from "./screens/Projects";
 import { Session } from "./screens/Session";
 import { Settings } from "./screens/Settings";
+import { SyncDebug } from "./screens/SyncDebug";
 import { TemplateEditor } from "./screens/TemplateEditor";
 import { Today } from "./screens/Today";
 import { Week } from "./screens/Week";
@@ -196,6 +198,8 @@ export function Navigation({ header }: { header?: ReactNode }) {
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/session/:id" element={<Session />} />
         <Route path="/settings/templates/:id" element={<TemplateEditor />} />
+        <Route path="/settings/engine" element={<EngineConfig />} />
+        <Route path="/settings/sync" element={<SyncDebug />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

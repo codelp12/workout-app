@@ -19,7 +19,7 @@ import { Templates } from "../settings/Templates";
 import { WEEKDAYS } from "../settings/weekdays";
 import { ImportUnsynced } from "../UnsyncedData";
 import { useAppUpdate, type UpdateStatus } from "../update/update-context";
-import { button, buttonBase } from "../ui";
+import { button, buttonBase, rowButton } from "../ui";
 import { useLiveQuery } from "../use-live-query";
 import { Screen } from "./Screen";
 
@@ -203,6 +203,19 @@ function AppUpdates() {
   );
 }
 
+function Diagnostics() {
+  return (
+    <Section title="Diagnostics">
+      <Link to="/settings/engine" className={rowButton}>
+        Engine config
+      </Link>
+      <Link to="/settings/sync" className={rowButton}>
+        Sync debug
+      </Link>
+    </Section>
+  );
+}
+
 export function Settings() {
   const settings = useLiveQuery(readSettings, null);
   return (
@@ -215,6 +228,7 @@ export function Settings() {
       <ExportData />
       <SignOutEverywhere />
       <AppUpdates />
+      <Diagnostics />
       <ReportProblem />
       <ImportUnsynced />
     </Screen>

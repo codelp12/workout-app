@@ -2,6 +2,14 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Engine config viewer and sync debug (#272)
+
+- **Diagnostics live in Settings** as a card with two links — `/settings/engine` and `/settings/sync` — both IndexedDB-only, so they work offline in the gym. `rememberScreen` ignores both paths (besides `/settings` itself), so opening the debug page while writing a problem report doesn't overwrite the screen the report is about; other `/settings/...` pages are still remembered. (§6.10)
+- **The engine config viewer is generated, not hand-written:** a pure module flattens `ENGINE_CONFIG` into labeled leaves ("Block › Hard set cap", `{min,max}` ranges as "6–8", object arrays as "key value; key value", `null` as "none") under one collapsible `<details>` per top-level group. The versions card shows the four engine version constants, `__APP_BUILD__`, and the `engineVersion` of this week's `week` row — the planner that actually produced the plan. (§6.10)
+- **`settings.engineConfig` overrides are shown but never applied** — no engine or the server reads them yet ("can be merged in later"). Dotted and nested keys flatten to the same leaf paths; a matching row is marked "Saved override: 18 (not applied yet)" and unmatching ones land in "Other saved overrides". (§6.10)
+- **The engine records two meta keys:** `lastSyncAt` after a fully successful run and `lastError` ({at, message} — path + HTTP status, or "<name>: <message>" for a thrown error, 300-char cap; times show in the device's zone, and the copy states its UTC offset) on `error`/`signed-out` and throws. `offline` is deliberately not recorded — it's the normal state in the gym and would bury the real error. Recording swallows its own failures and can never make `sync()` throw; `meta` is keyed rows, so the new keys need no schema version. (§3.4, §6.10)
+- **"Copy for a problem report" emits entity, action, short row id and time only** — never op payloads, so private notes can't leak into a pasted report — hard-capped at 3500 chars to fit the 4000-char report box; a copy failure falls back to a readonly textarea. The on-screen lists cap at 50 rendered ops. (§6.10)
+
 ## 2026-12-28: Plan screen (#271)
 
 - **Plan lives at `/week/plan`** behind a "Plan" link in the Week header — next to "Weekly review", with the five tab-bar entries unchanged — and carries the usual back button plus a link to the review. Everything reads IndexedDB, so it works offline and covers unsynced state. (§6.9)

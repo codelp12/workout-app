@@ -7,7 +7,7 @@ import {
   type SyncOp,
 } from "@workout-app/shared";
 import { dropReplacedProvisional } from "../plan/provisional";
-import type { LocalDb, OutboxEntry } from "./local-db";
+import type { LocalDb, Meta, OutboxEntry } from "./local-db";
 
 export type SyncState = "idle" | "syncing" | "offline" | "signed-out" | "error";
 type Failure = Exclude<SyncState, "idle" | "syncing">;
@@ -30,6 +30,10 @@ export class SyncEngine {
   private readonly listeners = new Set<() => void>();
   private running: Promise<void> | null = null;
   private again = false;
+  /** The last request's endpoint and status, when it failed this run. */
+  private httpFailure: { path: string; status: number } | null = null;
+  /** An error thrown mid-run, for the diagnostics record. */
+  private thrown: unknown = null;
 
   constructor(
     private readonly db: LocalDb,
@@ -69,11 +73,45 @@ export class SyncEngine {
 
   private async runOnce() {
     this.setState("syncing");
+    this.httpFailure = null;
+    this.thrown = null;
     try {
       this.setState((await this.push()) ?? (await this.pull()) ?? "idle");
     } catch (error) {
       console.error("Sync failed", error);
+      this.thrown = error;
       this.setState("error");
+    }
+    if (this.state === "idle") {
+      await this.recordMeta({ key: "lastSyncAt", value: this.now() });
+      return;
+    }
+    // "offline" is normal at the gym; recording it would bury the real error.
+    if (this.state === "offline") return;
+    await this.recordMeta({
+      key: "lastError",
+      value: { at: this.now(), message: this.failureMessage().slice(0, 300) },
+    });
+  }
+
+  // In its own method: this.httpFailure assigned here would otherwise narrow
+  // to `null` for the rest of runOnce (its mutations happen inside request()).
+  private failureMessage(): string {
+    if (this.thrown !== null) return describeThrown(this.thrown);
+    if (this.httpFailure !== null) {
+      return this.httpFailure.status === 401
+        ? `${this.httpFailure.path} returned 401 (signed out)`
+        : `${this.httpFailure.path} returned HTTP ${this.httpFailure.status}`;
+    }
+    return "Push response matched none of the sent changes";
+  }
+
+  /** Writes a diagnostics row. A failure here must never break sync. */
+  private async recordMeta(entry: Meta) {
+    try {
+      await this.db.meta.put(entry);
+    } catch {
+      // Ignore: diagnostics only.
     }
   }
 
@@ -87,6 +125,7 @@ export class SyncEngine {
     } catch {
       return "offline";
     }
+    if (!res.ok) this.httpFailure = { path, status: res.status };
     if (res.status === 401) return "signed-out";
     return res.ok ? res : "error";
   }
@@ -171,7 +210,8 @@ export class SyncEngine {
       this.db.meta,
     ];
     for (;;) {
-      const since = (await this.db.meta.get("cursor"))?.value ?? 0;
+      const cursor = await this.db.meta.get("cursor");
+      const since = cursor?.key === "cursor" ? cursor.value : 0;
       const res = await this.request(`/api/sync/pull?since=${since}`);
       if (typeof res === "string") return res;
       const page = (await res.json()) as PullResponse;
@@ -193,6 +233,12 @@ export class SyncEngine {
       }
     }
   }
+}
+
+/** "<name>: <message>" for a thrown error, without ever exposing request data. */
+function describeThrown(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  return String(error);
 }
 
 /** The status chip's text (SPEC §3.2). */

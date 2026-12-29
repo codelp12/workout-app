@@ -62,6 +62,17 @@ test("settings changed offline persist and sync after reconnecting", async ({
   await page.reload();
   await expect(bands).toContainText(band);
 
+  // The diagnostics pages render fully offline; the band change is pending.
+  await page.goto("/settings/engine");
+  await page.getByText(/^Lifting$/).click(); // opens the group
+  await expect(page.getByText("Block › Hard set cap")).toBeVisible();
+  await page.goto("/settings/sync");
+  await expect(page.getByText("(offline)")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: /^Pending ops \([1-9]/ }),
+  ).toBeVisible();
+  await page.goto("/settings");
+
   await page.screenshot({
     path: testInfo.outputPath("settings-390x844.png"),
     fullPage: true,
