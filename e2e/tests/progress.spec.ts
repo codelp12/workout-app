@@ -17,11 +17,13 @@ const seedSession = (page: Page) =>
       ["exercise", "session_log", "set_log", "run_log", "ascent"],
       "readwrite",
     );
+    let benchId = "";
     const all = tx.objectStore("exercise").getAll();
     all.onsuccess = () => {
       const bench = (all.result as { id: string; name: string }[]).find(
         (e) => e.name === "Dumbbell Bench Press",
       )!;
+      benchId = bench.id;
       const now = Date.now();
       const today = new Date().toLocaleDateString("en-CA");
       const row = () => ({
@@ -96,6 +98,7 @@ const seedSession = (page: Page) =>
       tx.onabort = () => reject(new Error("Seeding was aborted"));
     });
     db.close();
+    return benchId;
   });
 
 test("lifting progress renders from local data, offline too", async ({
@@ -115,7 +118,7 @@ test("lifting progress renders from local data, offline too", async ({
   await expect(
     page.getByRole("link", { name: /Dumbbell Bench Press/ }).first(),
   ).toBeVisible();
-  await seedSession(page);
+  const benchId = await seedSession(page);
 
   // Progress reads IndexedDB only, so it loads with no network.
   await context.setOffline(true);
@@ -159,5 +162,11 @@ test("lifting progress renders from local data, offline too", async ({
     path: testInfo.outputPath("progress-lifting-390x844.png"),
     fullPage: true,
   });
+
+  // The same local data feeds the exercise's History on its detail page.
+  await page.goto(`/library/${benchId}`);
+  const history = page.getByRole("region", { name: "History" });
+  await expect(history).toContainText("session");
+  await expect(history.getByText("115 lb × 7 · to failure")).toBeVisible();
   await context.setOffline(false);
 });

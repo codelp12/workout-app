@@ -5,6 +5,7 @@ import { sessionLogId } from "@workout-app/shared";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { rows } from "../history/test-rows";
+import { testExercise } from "../library/test-exercise";
 import { localDb } from "../sync";
 import { LoggedSession } from "./LoggedSession";
 
@@ -59,5 +60,27 @@ describe("LoggedSession", () => {
     renderAt(`/log/${open.id}`);
     await screen.findByRole("region", { name: "Summary" });
     expect(screen.queryByRole("list", { name: "Debrief" })).toBeNull();
+  });
+
+  it("reads a timed hold's count as seconds, not reps", async () => {
+    const plank = testExercise({
+      name: "Plank",
+      sourceId: "Plank",
+      equipment: ["bodyweight"],
+    });
+    const log = rows.log({ modality: "lift" });
+    await localDb.rows("exercise").put(plank);
+    await localDb.rows("session_log").put(log);
+    await localDb.rows("set_log").put(
+      rows.set(log, {
+        exerciseId: plank.id,
+        loadValue: null,
+        loadUnit: null,
+        reps: 45,
+      }),
+    );
+    renderAt(`/log/${log.id}`);
+    const sets = await screen.findByRole("list", { name: "Sets" });
+    expect(within(sets).getByText("Bodyweight × 45 s")).toBeTruthy();
   });
 });
