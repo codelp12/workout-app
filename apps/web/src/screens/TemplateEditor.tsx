@@ -7,7 +7,7 @@ import type {
   TemplateSlot,
 } from "@workout-app/shared";
 import { useCallback, useId, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChipGroup } from "../components/ChipGroup";
 import { ExercisePicker } from "../components/ExercisePicker";
@@ -49,11 +49,15 @@ const slotName = (slot: TemplateSlot, names: Names) =>
 
 function BackButton() {
   const navigate = useNavigate();
+  const location = useLocation();
   return (
     <button
       type="button"
       className={`${button} min-h-tap self-start`}
-      onClick={() => void navigate("/settings")}
+      // Back returns to Plan or Settings; a deep link has no history.
+      onClick={() =>
+        void (location.key === "default" ? navigate("/settings") : navigate(-1))
+      }
     >
       Back
     </button>

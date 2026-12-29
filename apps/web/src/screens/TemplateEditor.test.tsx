@@ -255,4 +255,35 @@ describe("template editor", () => {
       await screen.findByText("This template doesn't exist."),
     ).toBeTruthy();
   });
+
+  it("returns to the page that opened it, or Settings on a deep link", async () => {
+    const user = userEvent.setup();
+    // Arrived at from the Plan screen: Back goes back there.
+    render(
+      <ToastProvider>
+        <MemoryRouter
+          initialEntries={["/week/plan", `/settings/templates/${pushA.id}`]}
+          initialIndex={1}
+        >
+          <Navigation />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("heading", { name: "Plan" })).toBeTruthy();
+    cleanup();
+
+    // A deep link has no history: Back goes to Settings.
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={[`/settings/templates/${pushA.id}`]}>
+          <Navigation />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: "Back" }));
+    expect(
+      await screen.findByRole("heading", { name: "Settings" }),
+    ).toBeTruthy();
+  });
 });

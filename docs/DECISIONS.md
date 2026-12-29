@@ -2,6 +2,14 @@
 
 Newest first. Each entry gives the decision, why it was made, and the spec section it affects.
 
+## 2026-12-28: Plan screen (#271)
+
+- **Plan lives at `/week/plan`** behind a "Plan" link in the Week header — next to "Weekly review", with the five tab-bar entries unchanged — and carries the usual back button plus a link to the review. Everything reads IndexedDB, so it works offline and covers unsynced state. (§6.9)
+- **"Current block" comes from a new pure `blockOutline`** next to `deloadCountdown`: a live race goal owns the calendar from its first week on (week types via `raceWeekAt`); otherwise the block runs `loading` with its last week a `deload`, truncated before the first race-owned week. Live `week` rows override past and current weeks only — later weeks are computed. A missing week row shows "This week isn't planned yet." instead of failing the screen. (§5.7, §6.9)
+- **"This week" reuses `weekPlan`/`weekSessionEntries`**, so its done/skipped words agree with the Week screen and the review exactly; skipped sessions don't count in the total. (§6.9)
+- **Target lifts are display-only goals** (`settings.goals.targetLifts`): the engine never reads them. Each row compares the target's `e1rmOf(load, reps, 0)` with the latest e1RM point from `readLiftingProgress` — the same Epley estimate the Progress screen charts — capped at "Reached". Stored loads keep the unit they were entered in and convert for display. (§6.9)
+- **Settings keeps its editors; Plan shares them.** The Templates list and the Availability editor moved out of `screens/Settings.tsx` into `settings/` so both screens render the same components; `RaceGoal` is reused as-is. `TemplateEditor`'s Back now does `navigate(-1)` with `/settings` as the deep-link fallback, so it returns to whichever screen opened it. (§6.9)
+
 ## 2026-12-28: Exercise history (#270)
 
 - **The Library detail page ends with a "History" card** listing every session that logged the exercise, read from IndexedDB so it works offline and covers unsynced logs. `readExerciseHistory` groups live `set_log` rows by their live `session_log`, newest first by `localDate` then `startedAt` — the Log's order — with unfinished sessions included and warm-ups split from working sets, each sorted by `index`. (§6.8)

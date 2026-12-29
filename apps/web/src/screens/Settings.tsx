@@ -1,8 +1,9 @@
 import { vdotFromSetup } from "@workout-app/engine";
-import type { DayAvailability, Onboarding } from "@workout-app/shared";
+import type { Onboarding } from "@workout-app/shared";
 import { Link } from "react-router";
 import { ChipGroup } from "../components/ChipGroup";
 import { Skeleton } from "../components/Skeleton";
+import { Availability } from "../settings/Availability";
 import { EquipmentEditor } from "../settings/EquipmentEditor";
 import { ExportData } from "../settings/ExportData";
 import { RaceGoal } from "../settings/RaceGoal";
@@ -14,22 +15,13 @@ import {
   updateSettings,
   type SettingsData,
 } from "../settings/settings";
-import { liftTemplates } from "../templates/templates";
+import { Templates } from "../settings/Templates";
+import { WEEKDAYS } from "../settings/weekdays";
 import { ImportUnsynced } from "../UnsyncedData";
 import { useAppUpdate, type UpdateStatus } from "../update/update-context";
-import { button, buttonBase, rowButton, toggle } from "../ui";
+import { button, buttonBase } from "../ui";
 import { useLiveQuery } from "../use-live-query";
 import { Screen } from "./Screen";
-
-const WEEKDAYS = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-] as const;
 
 const dayOptions = [
   { value: "auto", label: "Any" },
@@ -74,70 +66,6 @@ function Units({ settings }: { settings: SettingsData }) {
   );
 }
 
-function Availability({ settings }: { settings: SettingsData }) {
-  const byDay = new Map(settings.availability.map((d) => [d.weekday, d]));
-  const slots = [
-    ["am", "AM"],
-    ["pm", "PM"],
-    ["gym", "Gym"],
-  ] as const;
-
-  function flip(weekday: number, slot: (typeof slots)[number][0]) {
-    void updateSettings((s) => {
-      const days = new Map(s.availability.map((d) => [d.weekday, d]));
-      const day: DayAvailability = days.get(weekday) ?? {
-        weekday,
-        am: false,
-        pm: false,
-        gym: false,
-      };
-      days.set(weekday, { ...day, [slot]: !day[slot] });
-      return {
-        availability: [...days.values()].sort((a, b) => a.weekday - b.weekday),
-      };
-    });
-  }
-
-  return (
-    <Subsection title="Weekly availability">
-      <p className="text-sm text-fg-muted">
-        When you can train, and which days you can get to the gym.
-      </p>
-      <div
-        role="list"
-        aria-label="Weekly availability"
-        className="flex flex-col gap-2"
-      >
-        {WEEKDAYS.map((name, i) => {
-          const weekday = i + 1;
-          const day = byDay.get(weekday);
-          return (
-            <div
-              key={name}
-              role="listitem"
-              className="grid grid-cols-[1fr_repeat(3,4rem)] items-center gap-2"
-            >
-              <span>{name}</span>
-              {slots.map(([slot, label]) => (
-                <button
-                  key={slot}
-                  type="button"
-                  className={toggle}
-                  aria-pressed={day?.[slot] ?? false}
-                  aria-label={`${name} ${label}`}
-                  onClick={() => flip(weekday, slot)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-    </Subsection>
-  );
-}
-
 function DayPreference({
   label,
   hint,
@@ -160,35 +88,6 @@ function DayPreference({
         onValueChange={(v) => onChange(v === "auto" ? null : Number(v))}
       />
     </Subsection>
-  );
-}
-
-function Templates() {
-  const templates = useLiveQuery(liftTemplates, null);
-  return (
-    <Section title="Lifting templates">
-      {templates === null ? (
-        <Skeleton className="h-24" />
-      ) : templates.length === 0 ? (
-        <p className="text-sm text-fg-muted">
-          The default templates arrive with your first sync.
-        </p>
-      ) : (
-        <ul aria-label="Lifting templates" className="flex flex-col gap-2">
-          {templates.map((t) => (
-            <li key={t.id}>
-              <Link to={`/settings/templates/${t.id}`} className={rowButton}>
-                <span>{t.name}</span>
-                <span className="text-sm text-fg-muted">
-                  {t.slots.length}{" "}
-                  {t.slots.length === 1 ? "exercise" : "exercises"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
   );
 }
 

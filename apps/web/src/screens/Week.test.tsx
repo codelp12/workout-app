@@ -209,6 +209,8 @@ describe("Week", () => {
       screen.queryByRole("region", { name: "Last week's climbing" }),
     ).toBeNull();
     expect(screen.getByRole("link", { name: "Weekly review" })).toBeTruthy();
+    const plan = screen.getByRole("link", { name: "Plan" });
+    expect(plan.getAttribute("href")).toBe("/week/plan");
 
     cleanup();
     renderAt("/week?show=climb");

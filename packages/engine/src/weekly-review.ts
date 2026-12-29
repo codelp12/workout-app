@@ -1,5 +1,6 @@
 import {
   addDays,
+  daysBetween,
   MODALITIES,
   type DistanceUnit,
   type Goals,
@@ -7,7 +8,7 @@ import {
   type WeekType,
 } from "@workout-app/shared";
 import type { EngineConfig } from "./config.js";
-import { raceWeekAt } from "./run/race.js";
+import { raceWeekAt, type RacePhase } from "./run/race.js";
 import type { RunSessionLog } from "./stubs/run.js";
 import { toDistanceUnit } from "./units.js";
 
@@ -170,4 +171,95 @@ export function deloadCountdown(input: {
     if (!race && n === blockWeeksLeft) return n;
   }
   return null;
+}
+
+/** The block calendar the Plan screen draws (SPEC §6.9). */
+export type BlockOutline = {
+  /** The block's name — its race's name in race mode. */
+  name: string | null;
+  /** The 0-based position of `weekStart` in the block. */
+  index: number;
+  /** The race phase when race mode owns the calendar, else null. */
+  phase: RacePhase | null;
+  /** Weeks to race week (0 in race week), or null outside race mode. */
+  weeksToRace: number | null;
+  /** The block's weeks in order, with the type each runs as. */
+  weeks: { startDate: string; type: WeekType }[];
+};
+
+/**
+ * The block the week starting `weekStart` belongs to, week by week. Race
+ * mode owns the calendar while it's active, so its block (and phase and
+ * weeks-to-race) stand in for the stored one; a race goal saved for a later
+ * week truncates a running block where it takes over. Stored week rows only
+ * speak for weeks already under way or done — later weeks are computed.
+ */
+export function blockOutline(input: {
+  weekStart: string;
+  block: { startDate: string; weekCount: number; name: string | null } | null;
+  race: Goals["race"];
+  stored: readonly {
+    startDate: string;
+    type: WeekType;
+    deletedAt: number | null;
+  }[];
+  config: EngineConfig;
+}): BlockOutline | null {
+  const raceAt = (weekStart: string) =>
+    raceWeekAt(
+      input.race,
+      weekStart,
+      input.config.run,
+      input.config.calendar.blockWeeks,
+    );
+  const storedType = new Map(
+    input.stored
+      .filter((w) => w.deletedAt === null)
+      .map((w) => [w.startDate, w.type]),
+  );
+  const typeAt = (startDate: string, computed: WeekType): WeekType =>
+    startDate <= input.weekStart
+      ? (storedType.get(startDate) ?? computed)
+      : computed;
+
+  const current = raceAt(input.weekStart);
+  if (current !== null) {
+    const { startDate, weekCount, name } = current.block;
+    const weeks: BlockOutline["weeks"] = [];
+    for (let i = 0; i < weekCount; i++) {
+      const at = addDays(startDate, 7 * i);
+      const race = raceAt(at);
+      if (race === null) break;
+      weeks.push({ startDate: at, type: typeAt(at, race.weekType) });
+    }
+    return {
+      name,
+      index: Math.floor(daysBetween(startDate, input.weekStart) / 7),
+      phase: current.phase,
+      weeksToRace: current.weeksToRace,
+      weeks,
+    };
+  }
+  if (input.block === null) return null;
+  const { startDate, weekCount, name } = input.block;
+  const weeks: BlockOutline["weeks"] = [];
+  for (let i = 0; i < weekCount; i++) {
+    const at = addDays(startDate, 7 * i);
+    // A race goal saved this week takes over the calendar from next Monday.
+    if (raceAt(at) !== null) break;
+    weeks.push({
+      startDate: at,
+      type: typeAt(
+        at,
+        weekCount > 1 && i === weekCount - 1 ? "deload" : "loading",
+      ),
+    });
+  }
+  return {
+    name,
+    index: Math.floor(daysBetween(startDate, input.weekStart) / 7),
+    phase: null,
+    weeksToRace: null,
+    weeks,
+  };
 }
