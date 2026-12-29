@@ -852,5 +852,9 @@ Options considered:
 
 ## Exercise network design
 
-- **Added at the owner's request** as [EXERCISE-NETWORK.md](EXERCISE-NETWORK.md), kept as drafted, with a pointer in SPEC §9. No behaviour changes yet.
+- **Added at the owner's request** as [EXERCISE-NETWORK.md](EXERCISE-NETWORK.md), with a pointer in SPEC §9. No behaviour changes yet.
+- **Estimates cover stale lifts too** (owner), not only never-logged ones: the point is to approximate lifts not done lately, and a session may get logged under the wrong variation. "Recent" is 120 days, a starting guess.
+- **Onboarding answers count as real history, and exercises added mid-workout get estimates** (owner).
+- **No weighted versions of bodyweight exercises in the progression web** (owner).
+- **Custom library entries are expected** (owner), since free-exercise-db is a basic set.
 - **Its "Current state" section was not written from the source.** Differences found in the code are recorded on the epic's tasks.
