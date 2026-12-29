@@ -6,7 +6,10 @@ let lastScreen: string | null = null;
 
 /** Called on every navigation, so a report knows the screen it's about. */
 export function rememberScreen(pathname: string): void {
-  if (pathname !== "/settings") lastScreen = pathname;
+  // Opening a diagnostics page while writing a report must not overwrite the
+  // screen the report is about.
+  const ignored = ["/settings", "/settings/engine", "/settings/sync"];
+  if (!ignored.includes(pathname)) lastScreen = pathname;
 }
 
 export type ReportDetails = Pick<
