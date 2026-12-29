@@ -857,3 +857,12 @@ Options considered:
 - **Invariants are checked independently.** `scheduler.invariants.test.ts` has its own hard-constraint checker and a brute-force "can a valid week exist?" search, so the scheduler isn't graded by its own `evaluateSchedule`.
 - **"A valid week" applies when one exists.** With too few slots or gym days for all 11 sessions (weekdays only, one slot a day, one gym day), only the 300 ms budget is asserted. Owner (#249): this is mainly a home-gym app, and if a usual gym is closed they train at home, so closed-gym weeks aren't a case to design for and no test pins one.
 - **Unified golden snapshot** (`apps/server/src/__planner_golden__/`): 12 weeks covering the calendar, placement explanations, replans, pain, readiness and a reactive deload. Named by engine versions like the lift golden, which covers per-exercise targets in more detail.
+
+## Exercise network design
+
+- **Added at the owner's request** as [EXERCISE-NETWORK.md](EXERCISE-NETWORK.md), with a pointer in SPEC §9. No behaviour changes yet.
+- **Estimates cover stale lifts too** (owner), not only never-logged ones: the point is to approximate lifts not done lately, and a session may get logged under the wrong variation. "Recent" is 120 days, a starting guess.
+- **Onboarding answers count as real history, and exercises added mid-workout get estimates** (owner).
+- **No weighted versions of bodyweight exercises in the progression web** (owner).
+- **Custom library entries are expected** (owner), since free-exercise-db is a basic set.
+- **Its "Current state" section was not written from the source.** Differences found in the code are recorded on the epic's tasks.

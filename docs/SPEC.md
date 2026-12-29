@@ -310,6 +310,12 @@ Every phase ends usable, tested and deployed.
 - Scope: charts, performance, accessibility, restore drill, auth hardening. Optional: FIT/GPX/TCX import, local-LLM narration of engine output, public-exposure design.
 - Acceptance: restore drill passes, Lighthouse PWA checks pass, owner signs off.
 
+### Exercise network
+
+- Scope: strength families that suggest a first load from a related lift, and a progression web with skill status, goal paths and history. The design is in [EXERCISE-NETWORK.md](EXERCISE-NETWORK.md); its ratios and thresholds are unreviewed starting guesses.
+- Not in v1: machine learning, a new progression model, automatic plan changes, climbing and running nodes.
+- Each task updates this spec for the rules it changes.
+
 ## 10. Testing and quality
 
 - Engine tests as in 5.6. Sync tests with two simulated clients, a flaky network, and duplicate or replayed ops against in-memory SQLite.
